@@ -21,7 +21,7 @@
     keyboards.default = {
       ids = [
         "046d:4023:0fd68248"
-        "0fac:0ade:bea394c0"
+        "248a:10ab:d68bf1db"
       ];
 
       settings = {
