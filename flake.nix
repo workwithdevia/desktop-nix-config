@@ -15,8 +15,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
-
     # ==========================================================
     # HOME MANAGER
     # ==========================================================
@@ -40,12 +38,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    danksearch = {
+    duxsearch = {
       url = "github:duxlabs-dev/dux-search";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    dankcalendar = {
+    duxcalendar = {
       url = "github:duxlabs-dev/dux-calendar";
       inputs.nixpkgs.follows = "nixpkgs";
     };
@@ -115,16 +113,6 @@
 
     zsh-system-clipboard = {
       url = "github:kutsan/zsh-system-clipboard";
-      flake = false;
-    };
-
-    parso-py315 = {
-      url = "github:davidhalter/parso/512e78c1a8f4968086af652394a9cd0a91c16e54";
-      flake = false;
-    };
-
-    jiter = {
-      url = "github:pydantic/jiter/v0.18.0";
       flake = false;
     };
   };

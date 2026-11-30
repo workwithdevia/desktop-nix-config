@@ -10,7 +10,7 @@
     ./git.nix
     ./fzf.nix
     ./chrome.nix
-    ./danksearch.nix
+    ./dsearch.nix
     ./dcal.nix
     ./direnv.nix
   ];

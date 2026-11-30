@@ -13,12 +13,6 @@ inputs: let
 
   pkgs = import inputs.nixpkgs {
     inherit system;
-
-    overlays = [
-      inputs.nur.overlays.default
-      inputs.nix-cachyos-kernel.overlays.pinned
-    ];
-
     config.allowUnfree = true;
   };
 
@@ -53,11 +47,6 @@ inputs: let
 
         {
           nixpkgs = {
-            overlays = [
-              inputs.nur.overlays.default
-              inputs.nix-cachyos-kernel.overlays.pinned
-            ];
-
             config.allowUnfree = true;
           };
         }
@@ -99,7 +88,7 @@ inputs: let
             sharedModules = [
               inputs.dms.homeModules.dank-material-shell
               inputs.dms-plugin-registry.homeModules.default
-              inputs.danksearch.homeModules.dsearch
+              inputs.duxsearch.homeModules.dsearch
               inputs.sops-nix.homeManagerModules.sops
             ];
 
