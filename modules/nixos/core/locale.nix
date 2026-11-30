@@ -19,7 +19,10 @@
     enable = true;
 
     keyboards.default = {
-      ids = ["*"];
+      ids = [
+        "046d:4023:0fd68248"
+        "0fac:0ade:bea394c0"
+      ];
 
       settings = {
         main = {
