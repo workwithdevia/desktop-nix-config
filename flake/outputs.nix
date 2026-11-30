@@ -78,6 +78,7 @@ inputs: let
                 ".config/sops"
                 ".local/share/keyrings"
                 ".config/chromium"
+                ".config/Bitwarden"
               ];
             };
           };
