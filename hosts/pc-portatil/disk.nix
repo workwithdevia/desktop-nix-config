@@ -3,18 +3,13 @@
     disk = {
       main = {
         type = "disk";
-        # IMPORTANTE: Cambia esto por tu dispositivo real
-        # (ej. "/dev/nvme0n1" si es NVMe, o "/dev/sda" si es SATA)
-        device = "/dev/nvme0n1";
+        # Tu hardware-configuration usa ahci/sd_mod (SATA), no nvme → /dev/sda.
+        # Verifica con `lsblk`; lo más seguro es usar /dev/disk/by-id/ata-<modelo>_<serial>
+        device = "/dev/sda";
         content = {
           type = "gpt";
           partitions = {
-            # Partición de arranque BIOS (opcional pero recomendada para compatibilidad)
-            bios = {
-              size = "1M";
-              type = "EF02";
-            };
-            # Partición EFI para el bootloader
+            # Partición EFI (tu /boot es vfat → arranque UEFI, no hace falta partición BIOS)
             esp = {
               size = "512M";
               type = "EF00";
@@ -22,10 +17,19 @@
                 type = "filesystem";
                 format = "vfat";
                 mountpoint = "/boot";
-                mountOptions = ["umask=0077"];
+                # Mismas opciones que en tu hardware-configuration.nix
+                mountOptions = ["fmask=0077" "dmask=0077"];
               };
             };
-            # Partición Raíz en ext4 (coincidiendo con tu hardware-configuration)
+            # Swap (tu hardware-configuration tenía swapDevices). Ajusta el tamaño.
+            swap = {
+              size = "8G";
+              content = {
+                type = "swap";
+                # resumeDevice = true; # solo si usas hibernación
+              };
+            };
+            # Raíz en ext4 con el resto del disco
             root = {
               size = "100%";
               content = {

@@ -14,18 +14,26 @@
 
   boot = {
     initrd = {
-      availableKernelModules = ["xhci_pci" "ahci" "nvme" "usb_storage" "sd_mod"];
+      availableKernelModules = ["xhci_pci" "ahci" "usb_storage" "sd_mod"];
       kernelModules = [];
     };
     kernelModules = ["kvm-intel"];
   };
 
   fileSystems."/" = {
-    device = "/dev/disk/by-uuid/77a2c9c7-f793-446b-b6b4-aee7a1b0b25b";
+    device = "/dev/disk/by-uuid/6850d1f9-2c30-4e77-b66f-b29bc65c18d4";
     fsType = "ext4";
   };
 
-  swapDevices = [];
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-uuid/1DE8-B516";
+    fsType = "vfat";
+    options = ["fmask=0077" "dmask=0077"];
+  };
+
+  swapDevices = [
+    {device = "/dev/disk/by-uuid/5ea91b65-254a-4c83-804b-102bab4025cd";}
+  ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
