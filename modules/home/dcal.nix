@@ -4,19 +4,13 @@
   inputs,
   lib,
   ...
-}: let
-  duxcalendarPackage = (inputs.duxcalendar.lib.mkDcal pkgs).overrideAttrs (_: {
-    vendorHash = "sha256-0dhVy8BNTRrNo1cFAVlR80yaUMqa2PCNbx4cYl04g9g=";
-  });
-in {
+}: {
   imports = [
-    inputs.duxcalendar.homeModules.dux-calendar
+    inputs.duxcalendar.homeModules.dank-calendar
   ];
 
-  programs.dux-calendar = {
+  programs.dank-calendar = {
     enable = true;
-
-    package = duxcalendarPackage;
 
     systemd = {
       enable = true;
