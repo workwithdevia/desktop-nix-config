@@ -115,6 +115,8 @@
       url = "github:kutsan/zsh-system-clipboard";
       flake = false;
     };
+
+    impermanence.url = "github:nix-community/impermanence";
   };
 
   outputs = inputs:

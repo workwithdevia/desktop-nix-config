@@ -40,6 +40,48 @@ inputs: let
         # ------------------------------------------------------
 
         ../hosts/${hostname}/configuration.nix
+        inputs.impermanence.nixosModules.impermanence
+
+        # ------------------------------------------------------
+        # Impermanence (aplica a pc-wwd y pc-portatil)
+        # ------------------------------------------------------
+        {
+          fileSystems."/home/${username}" = {
+            device = "tmpfs";
+            fsType = "tmpfs";
+            neededForBoot = true;
+            options = [
+              "defaults"
+              (
+                if isLaptop
+                then "size=4G"
+                else "size=8G"
+              )
+              "mode=700"
+              "uid=1000"
+              "gid=100"
+            ];
+          };
+
+          environment.persistence."/persist" = {
+            hideMounts = true;
+            directories = [
+              "/var/lib/nixos"
+            ];
+            users.${username} = {
+              directories = [
+                "Documents"
+                "Music"
+                "repos"
+                "desktop-nix-config"
+                ".ssh"
+                ".config/sops"
+                ".local/share/keyrings"
+                ".config/chromium"
+              ];
+            };
+          };
+        }
 
         # ------------------------------------------------------
         # Nixpkgs configuration
