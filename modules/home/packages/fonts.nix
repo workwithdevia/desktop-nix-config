@@ -2,27 +2,27 @@
   fonts.fontconfig.enable = true;
 
   home.packages = with pkgs; [
-    # Fuentes de código e íconos existentes
+    # Existing programming and icon fonts
     fira-code
     font-awesome
     nerd-fonts.jetbrains-mono
 
-    # Estándares de oficina (Reemplazos métricos para LibreOffice)
-    liberation_ttf # Reemplazo con exactitud métrica de Arial, Times New Roman y Courier New
-    dejavu_fonts # Cobertura completa de caracteres y símbolos clásicos en Linux
+    # Office standards (metric-compatible replacements for LibreOffice)
+    liberation_ttf # Metric-compatible replacements for Arial, Times New Roman, and Courier New
+    dejavu_fonts # Broad coverage of classic Linux characters and symbols
 
-    # Cobertura global de Unicode y Emojis
-    noto-fonts # Fuentes universales de Google para evitar caracteres rotos
-    noto-fonts-cjk-sans # Compatibilidad con caracteres asiáticos (Chino, Japonés, Coreano)
-    noto-fonts-color-emoji # Emojis en color para todo el sistema
+    # Broad Unicode and emoji coverage
+    noto-fonts # Google's universal fonts to prevent missing glyphs
+    noto-fonts-cjk-sans # Asian character support (Chinese, Japanese, Korean)
+    noto-fonts-color-emoji # System-wide color emoji
     google-fonts
 
-    # Tipografías UI populares en web y escritorio
-    inter # Tipografía estándar de interfaces modernas
-    roboto # Tipografía de Android / Material Design
-    cantarell-fonts # Tipografía predeterminada del escritorio GNOME
+    # Popular web and desktop UI typefaces
+    inter # Standard typeface for modern interfaces
+    roboto # Android / Material Design typeface
+    cantarell-fonts # Default GNOME desktop typeface
 
-    # Fuentes propietarios oficiales de Microsoft
+    # Official proprietary Microsoft fonts
     corefonts # Arial, Times New Roman, Georgia, Verdana, Trebuchet MS, etc.
   ];
 }

@@ -1,17 +1,20 @@
 # ==============================================================================
 # Makefile — nix-config
 #
-# Objetivos de build y despliegue para los hosts declarados en `flake.nix`.
-# Las recetas se ejecutan DENTRO de `nix develop` para usar las herramientas
-# instaladas en el devshell (nom, alejandra, statix, deadnix, nvd...).
+# Build and maintenance targets for the hosts declared in `flake.nix`.
+# Recipes run INSIDE `nix develop` to use tools installed in the devShell
+# (alejandra, shfmt, prettier, statix, deadnix, nvd...).
 #
-# Uso rapido:
-#   make help                     -> lista todos los objetivos
-#   make build                    -> build del host por defecto (pc-wwd)
-#   make build HOST=pc-portatil   -> build de un host concreto
-#   make build-all                -> build de todos los hosts
-#   make deploy                   -> build + nixos-rebuild switch
-#   make format / lint / check / update
+# Quick usage:
+#   make help                     -> list all targets
+#   make build                    -> build the default host (pc-wwd)
+#   make build HOST=pc-portatil   -> build a specific host
+#   make build-all                -> build all hosts
+#   make diff                     -> compare the build with the active system
+#   make specs                    -> list the host's specialisations
+#   make persist-audit            -> read-only persistence audit
+#   make lab-up / lab-down        -> start or stop the local SecurityAudit lab
+#   make format / lint / check
 # ==============================================================================
 
 SHELL := $(shell command -v bash)
@@ -21,40 +24,40 @@ SHELL := $(shell command -v bash)
 # Variables
 # ------------------------------------------------------------------------------
 
-# Host por defecto (sobrescribible: make build HOST=pc-portatil)
+# Default host (override with: make build HOST=pc-portatil)
 HOST  ?= pc-wwd
 HOSTS := pc-wwd pc-portatil
 
 FLAKE := .
 
-# Nix con flakes + nix-command (features experimentales)
+# Nix with flakes + nix-command (experimental features)
 NIX := nix --extra-experimental-features "nix-command flakes"
 
-# Ejecuta un comando dentro del entorno declarado en `flake.nix`
+# Run a command inside the environment declared in `flake.nix`
 DEV := nix develop -c
 
-# Build con salida de `nix build` (se muestra el log plano, sin TUI de nom)
+# Build with `nix build` output (plain logs, without nom's TUI)
 BUILD := $(DEV) nix build --no-link -L
 
-# Ruta del toplevel de un host en el flake (el `\#` evita que make lo trate como comentario)
+# Host toplevel path in the flake (`\#` prevents make from treating it as a comment)
 TOPLEVEL = .\#nixosConfigurations.$(HOST).config.system.build.toplevel
 
 # ------------------------------------------------------------------------------
 # Ayuda
 # ------------------------------------------------------------------------------
 
-help: ## Muestra esta ayuda
+help: ## Show this help
 	@echo "nix-config — objetivos disponibles:"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 	@echo ""
-	@echo "  Variable HOST = $(HOST)  (cambiala con: make build HOST=pc-portatil)"
+	@echo "  HOST variable = $(HOST)  (change with: make build HOST=pc-portatil)"
 
 # ------------------------------------------------------------------------------
 # Entorno de desarrollo
 # ------------------------------------------------------------------------------
 
-develop: ## Entra en el shell de desarrollo interactivo (nix develop)
+develop: ## Enter the interactive development shell (nix develop)
 	$(NIX) develop
 
 shell: develop ## Alias de `develop`
@@ -63,53 +66,78 @@ shell: develop ## Alias de `develop`
 # Build
 # ------------------------------------------------------------------------------
 
-build: ## Build del host (HOST) con nix build (sin TUI de nom)
+build: ## Build the host (HOST) with nix build (without nom TUI)
 	$(BUILD) $(TOPLEVEL)
 
-build-all: ## Build de todos los hosts
+build-all: ## Build all hosts
 	@for h in $(HOSTS); do \
 		echo "==> Building $$h"; \
 		$(BUILD) .#nixosConfigurations.$$h.config.system.build.toplevel || exit 1; \
 	done
 
 # ------------------------------------------------------------------------------
-# Despliegue
+# Deployment
 # ------------------------------------------------------------------------------
 
-switch: ## nixos-rebuild switch del host (HOST) (requiere sudo)
+switch: ## Run nixos-rebuild switch for the host (HOST) (requires sudo)
 	sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST)
 
-deploy: ## Build + switch del host (HOST)
+deploy: ## Build and switch the host (HOST)
 	$(BUILD) $(TOPLEVEL)
 	sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST)
 
 # ------------------------------------------------------------------------------
-# Calidad de codigo y validacion
+# Code quality and validation
 # ------------------------------------------------------------------------------
 
-format: ## Formatea todo el repo con alejandra
-	$(DEV) alejandra .
+format: ## Format Nix, shell, Markdown, and YAML with nix fmt
+	$(NIX) fmt
 
 fmt: format ## Alias de `format`
 
-lint: ## Lint estatico: statix + deadnix
+lint: ## Static linting: statix + deadnix
 	$(DEV) statix check
 	$(DEV) deadnix
 
-check: ## Verifica el flake completo (evaluacion + checks)
+check: ## Check the complete flake (evaluation + checks)
 	$(NIX) flake check
 
-validate: format lint check ## Formatea, lint y verifica (pre-commit)
+validate: format lint check ## Format, lint, and check (pre-commit)
+
+diff: ## Build and read-only comparison with /run/current-system
+	@system="$$( $(NIX) eval --raw $(TOPLEVEL).outPath )"; \
+		$(BUILD) $(TOPLEVEL) && \
+		$(DEV) nvd diff /run/current-system "$$system"
+
+specs: ## List the host's specialisations (HOST)
+	$(NIX) eval --json .#nixosConfigurations.$(HOST).config.specialisation --apply builtins.attrNames
+
+persist-audit: ## List files not covered by environment.persistence (read-only)
+	$(DEV) bash ./scripts/persist-audit.sh $(HOST)
+
+lab-up: ## Start Juice Shop and DVWA on loopback only (SecurityAudit profile)
+	@test -f "$(HOME)/.config/containers/systemd/security-audit-lab.network" || { echo "Quadlets are missing: run this target from SecurityAudit"; exit 1; }
+	systemctl --user daemon-reload
+	systemctl --user start security-audit-juice-shop.service security-audit-dvwa.service
+
+lab-down: ## Stop the local lab containers
+	@test -f "$(HOME)/.config/containers/systemd/security-audit-lab.network" || { echo "Quadlets are missing: this target is only available in SecurityAudit"; exit 1; }
+	systemctl --user stop security-audit-juice-shop.service security-audit-dvwa.service security-audit-lab-network.service
 
 # ------------------------------------------------------------------------------
-# Actualizacion y limpieza
+# Updates and cleanup
 # ------------------------------------------------------------------------------
 
-update: ## Actualiza los inputs del flake (nix flake update)
+update: ## Update flake inputs (nix flake update)
 	$(NIX) flake update
 
-clean: ## Elimina los resultados de build locales
-	rm -f result result-*
+clean: ## Remove build symlinks and the local direnv cache
+	find . -maxdepth 1 -type l -name 'result*' -delete
+	rm -rf .direnv
 
-gc: ## Garbage collection del store de Nix (requiere sudo)
+gc: ## Garbage-collect old user and system Nix generations (requires sudo)
+	nix-collect-garbage -d
 	sudo nix-collect-garbage -d
+
+rebuild-boot: ## Install the profile for the next boot (requires sudo)
+	sudo nixos-rebuild boot --flake $(FLAKE)#$(HOST)

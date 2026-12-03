@@ -33,7 +33,7 @@ in {
 
     extraModulePackages = [config.boot.kernelPackages.v4l2loopback];
 
-    # exclusive_caps=1 es OBLIGATORIO para que Google Meet/Chrome detecte la cámara
+    # exclusive_caps=1 is REQUIRED for Google Meet/Chrome to detect the camera.
     extraModprobeConfig = ''
       options v4l2loopback exclusive_caps=1 card_label="DroidCam"
     '';
@@ -65,9 +65,9 @@ in {
   virtualisation.waydroid.enable = true;
 
   # ------------------------------------------------------------
-  # IMPORTANTE:
-  # Waydroid NO se inicia automáticamente al arrancar NixOS.
-  # Solo nuestro bootstrap lo levanta cuando sea necesario.
+  # IMPORTANT:
+  # Waydroid does NOT start automatically when NixOS boots.
+  # Only our bootstrap starts it when needed.
   # ------------------------------------------------------------
 
   systemd.services.waydroid-container.wantedBy =
@@ -102,11 +102,11 @@ in {
   ];
 
   # ============================================================
-  # Bootstrap de Waydroid
+  # Waydroid bootstrap
   # ============================================================
 
   systemd.services.init-waydroid = {
-    description = "Inicialización única de Waydroid + libhoudini + Xuper";
+    description = "One-time Waydroid + libhoudini + Xuper initialisation";
 
     wantedBy = [
       "multi-user.target"
@@ -121,7 +121,7 @@ in {
     ];
 
     # ----------------------------------------------------------
-    # SOLO ejecutar si Xuper todavía no fue instalada correctamente
+    # Run ONLY if Xuper has not yet been installed successfully.
     # ----------------------------------------------------------
 
     unitConfig = {
@@ -144,8 +144,7 @@ in {
     serviceConfig = {
       Type = "oneshot";
 
-      # Importante: esto mantiene el estado "active"
-      # después de una ejecución exitosa.
+      # Keep the service in the "active" state after a successful run.
       RemainAfterExit = true;
 
       TimeoutStartSec = "45min";
@@ -172,7 +171,7 @@ in {
             INSTALL_LOG="/var/lib/waydroid/xuper-install.log"
 
             # ==========================================================
-            # Ejecutar comandos como workwithdevia
+            # Run commands as workwithdevia.
             # ==========================================================
 
             waydroid_user() {
@@ -185,8 +184,8 @@ in {
             }
 
             # ==========================================================
-            # Ejecutar operaciones administrativas como root,
-            # conservando el D-Bus de la sesión de workwithdevia.
+            # Run administrative operations as root while preserving
+            # workwithdevia's session D-Bus.
             # ==========================================================
 
             waydroid_root() {
@@ -206,7 +205,7 @@ in {
             }
 
             # ==========================================================
-            # Asegurar que Container esté RUNNING
+            # Ensure the container is RUNNING.
             # ==========================================================
 
             ensure_container_running() {
@@ -239,7 +238,7 @@ in {
                 fi
               fi
 
-              echo "==> Container no RUNNING -> restart"
+              echo "==> Container is not RUNNING -> restarting"
 
               waydroid_root \
                 waydroid container restart || true
@@ -254,18 +253,18 @@ in {
                 return 0
               fi
 
-              echo "ERROR: Container no pudo llegar a RUNNING."
+              echo "ERROR: Container could not reach RUNNING."
               echo "$status"
 
               return 1
             }
 
             # ==========================================================
-            # INICIO
+            # START
             # ==========================================================
 
             echo "=============================================="
-            echo " Inicialización única de Waydroid"
+            echo " One-time Waydroid initialisation"
             echo "=============================================="
 
             # ==========================================================
@@ -273,7 +272,7 @@ in {
             # ==========================================================
 
             if [ ! -f "$APK" ]; then
-              echo "ERROR: No existe la APK:"
+              echo "ERROR: APK does not exist:"
               echo "$APK"
               exit 1
             fi
@@ -287,19 +286,19 @@ in {
 
             if [ ! -d "/var/lib/waydroid/cells" ]; then
 
-              echo "==> Waydroid no está inicializado."
-              echo "==> Ejecutando waydroid init..."
+              echo "==> Waydroid is not initialised."
+              echo "==> Running waydroid init..."
 
               waydroid init \
                 -f \
                 -c "https://ota.waydro.id/system" \
                 -v "https://ota.waydro.id/vendor"
 
-              echo "==> Waydroid inicializado."
+              echo "==> Waydroid initialised."
 
             else
 
-              echo "==> Waydroid ya está inicializado."
+              echo "==> Waydroid is already initialised."
 
             fi
 
@@ -309,7 +308,7 @@ in {
 
             if [ ! -d "$WAYDROID_SCRIPT" ]; then
 
-              echo "==> Clonando waydroid_script..."
+              echo "==> Cloning waydroid_script..."
 
               mkdir -p /var/lib/waydroid
 
@@ -319,7 +318,7 @@ in {
 
             else
 
-              echo "==> waydroid_script ya existe."
+              echo "==> waydroid_script already exists."
 
             fi
 
@@ -341,48 +340,48 @@ in {
             # 5. libhoudini
             # ==========================================================
 
-            echo "==> Instalando/actualizando libhoudini..."
+            echo "==> Installing/updating libhoudini..."
 
             "$PYTHON" main.py install libhoudini
 
-            echo "==> libhoudini instalado correctamente."
+            echo "==> libhoudini installed successfully."
 
             # ==========================================================
-            # 6. Configuración
+            # 6. Configuration
             # ==========================================================
 
-            echo "==> Configurando Waydroid..."
+            echo "==> Configuring Waydroid..."
 
             waydroid prop set qemu.hw.mainkeys 1
 
             # ==========================================================
-            # 7. Runtime usuario
+            # 7. User runtime
             # ==========================================================
 
             if [ ! -d "$RUNTIME_DIR" ]; then
-              echo "ERROR: No existe:"
+              echo "ERROR: Does not exist:"
               echo "$RUNTIME_DIR"
               exit 1
             fi
 
             if [ ! -S "$RUNTIME_DIR/bus" ]; then
-              echo "ERROR: No existe:"
+              echo "ERROR: Does not exist:"
               echo "$RUNTIME_DIR/bus"
               exit 1
             fi
 
             # ==========================================================
-            # 8. Arrancar container
+            # 8. Start the container
             # ==========================================================
 
-            echo "==> Iniciando contenedor..."
+            echo "==> Starting container..."
 
             systemctl start waydroid-container.service
 
             sleep 2
 
             # ==========================================================
-            # 9. Arrancar sesión
+            # 9. Start the session
             # ==========================================================
 
             STATUS="$(get_status)"
@@ -391,7 +390,7 @@ in {
             if ! printf '%s\n' "$STATUS" |
               grep -Eq '^Session:[[:space:]]+RUNNING[[:space:]]*$'; then
 
-              echo "==> Iniciando sesión Waydroid..."
+              echo "==> Starting Waydroid session..."
 
               : > "$SESSION_LOG"
 
@@ -401,12 +400,12 @@ in {
 
             else
 
-              echo "==> Sesión ya RUNNING."
+              echo "==> Session is already RUNNING."
 
             fi
 
             # ==========================================================
-            # 10. Esperar Waydroid RUNNING
+            # 10. Wait for Waydroid to reach RUNNING
             # ==========================================================
 
             echo "==> Esperando Session + Container..."
@@ -452,11 +451,11 @@ in {
 
             if [ "$READY" -ne 1 ]; then
 
-              echo "ERROR: Waydroid no llegó a RUNNING."
+              echo "ERROR: Waydroid did not reach RUNNING."
 
               get_status || true
 
-              echo "==> Log de sesión:"
+              echo "==> Session log:"
               cat "$SESSION_LOG" 2>/dev/null || true
 
               exit 1
@@ -481,21 +480,21 @@ in {
 
               ensure_container_running || true
 
-              echo "[$i/60] Android shell no disponible..."
+              echo "[$i/60] Android shell is not available..."
 
               sleep 2
             done
 
             if [ "$SHELL_READY" -ne 1 ]; then
 
-              echo "ERROR: Android shell no está disponible."
+              echo "ERROR: Android shell is not available."
 
               get_status || true
 
               exit 1
             fi
 
-            echo "==> Android shell disponible."
+            echo "==> Android shell is available."
 
             # ==========================================================
             # 12. PackageManager
@@ -516,19 +515,19 @@ in {
 
               ensure_container_running || true
 
-              echo "[$i/30] PackageManager no disponible..."
+              echo "[$i/30] PackageManager is not available..."
 
               sleep 2
             done
 
             if [ "$PM_READY" -ne 1 ]; then
 
-              echo "ERROR: PackageManager no está disponible."
+              echo "ERROR: PackageManager is not available."
 
               exit 1
             fi
 
-            echo "==> PackageManager disponible."
+            echo "==> PackageManager is available."
 
             # ==========================================================
             # 13. Comprobar Xuper
@@ -550,14 +549,14 @@ in {
 
                 package:/data/*)
 
-                  echo "==> Xuper ya está instalada:"
+                  echo "==> Xuper is already installed:"
                   echo "$PACKAGE_PATH"
 
                   ;;
 
                 package:/system/*)
 
-                  echo "ERROR: Xuper está instalada como SYSTEM APP."
+                  echo "ERROR: Xuper is installed as a SYSTEM APP."
                   echo "$PACKAGE_PATH"
 
                   exit 1
@@ -580,8 +579,8 @@ in {
               # 14. INSTALAR XUPER
               # ========================================================
 
-              echo "==> Xuper no está instalada."
-              echo "==> Instalando como ${waydroidUser}..."
+              echo "==> Xuper is not installed."
+              echo "==> Installing as ${waydroidUser}..."
 
               rm -f "$INSTALL_LOG"
 
@@ -589,24 +588,24 @@ in {
                 waydroid app install "$APK" \
                 >"$INSTALL_LOG" 2>&1; then
 
-                echo "ERROR: waydroid app install falló."
+                echo "ERROR: waydroid app install failed."
 
                 cat "$INSTALL_LOG"
 
                 exit 1
               fi
 
-              echo "==> Instalación terminada."
+              echo "==> Installation complete."
 
               cat "$INSTALL_LOG"
 
             fi
 
             # ==========================================================
-            # 15. Verificación final
+            # 15. Final verification
             # ==========================================================
 
-            echo "==> Verificación final..."
+            echo "==> Final verification..."
 
             PACKAGE_PATH="$(
               waydroid_root \
@@ -621,7 +620,7 @@ in {
               echo "ERROR: Android no registra:"
               echo "$PACKAGE"
 
-              echo "==> Diagnóstico:"
+              echo "==> Diagnostics:"
 
               waydroid_root \
                 waydroid shell dumpsys package "$PACKAGE" \
@@ -632,7 +631,7 @@ in {
             fi
 
             # ==========================================================
-            # 16. Confirmar que está en /data
+            # 16. Confirm it is in /data
             # ==========================================================
 
             case "$PACKAGE_PATH" in
@@ -642,15 +641,15 @@ in {
                 echo "=============================================="
                 echo " XUPER INSTALADA CORRECTAMENTE"
                 echo "=============================================="
-                echo "Paquete : $PACKAGE"
-                echo "Ruta    : $PACKAGE_PATH"
+                echo "Package : $PACKAGE"
+                echo "Path    : $PACKAGE_PATH"
                 echo "=============================================="
 
                 ;;
 
               package:/system/*)
 
-                echo "ERROR: Xuper quedó como SYSTEM APP:"
+                echo "ERROR: Xuper was left as a SYSTEM APP:"
                 echo "$PACKAGE_PATH"
 
                 exit 1
@@ -667,13 +666,13 @@ in {
             esac
 
             # ==========================================================
-            # 17. MARCAR INSTALACIÓN COMPLETADA
+            # 17. MARK INSTALLATION COMPLETE
             #
-            # Desde este momento init-waydroid NO volverá a ejecutarse
-            # automáticamente en futuros arranques.
+            # From now on, init-waydroid will NOT run automatically
+            # on future boots.
             # ==========================================================
 
-            echo "==> Marcando instalación completada..."
+            echo "==> Marking installation complete..."
 
             mkdir -p /var/lib/waydroid
 
@@ -685,14 +684,14 @@ in {
 
             chmod 644 "${installMarker}"
 
-            echo "==> Marcador creado:"
+            echo "==> Marker created:"
             echo "    ${installMarker}"
 
             # ==========================================================
-            # 18. Detener sesión
+            # 18. Stop the session
             # ==========================================================
 
-            echo "==> Deteniendo sesión Waydroid..."
+            echo "==> Stopping Waydroid session..."
 
             waydroid_user \
               waydroid session stop \
@@ -701,10 +700,10 @@ in {
             sleep 2
 
             # ==========================================================
-            # 19. Detener container
+            # 19. Stop the container
             # ==========================================================
 
-            echo "==> Deteniendo contenedor..."
+            echo "==> Stopping container..."
 
             systemctl stop waydroid-container.service
 
@@ -712,12 +711,12 @@ in {
 
             echo
             echo "=============================================="
-            echo " Bootstrap finalizado"
+            echo " Bootstrap complete"
             echo "=============================================="
-            echo " Xuper instalada en /data"
-            echo " Waydroid detenido"
-            echo " El bootstrap no volverá a ejecutarse"
-            echo " automáticamente."
+            echo " Xuper installed in /data"
+            echo " Waydroid stopped"
+            echo " The bootstrap will not run again"
+            echo " automatically."
             echo "=============================================="
     '';
   };

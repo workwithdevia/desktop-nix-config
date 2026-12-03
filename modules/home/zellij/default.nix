@@ -4,8 +4,8 @@
     enableZshIntegration = true;
   };
 
-  # Si tienes un archivo config.kdl o temas personalizados, los guardas
-  # en la carpeta 'modules/home/zellij/config/' y Nix los enlazará automáticamente.
+  # Store a config.kdl file or custom themes
+  # in 'modules/home/zellij/config/' and Nix will link them automatically.
   xdg.configFile."zellij" = {
     source = ./config;
     recursive = true;

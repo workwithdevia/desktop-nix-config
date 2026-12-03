@@ -1,11 +1,11 @@
 # vi: ft=swayconfig
 
 #############################################
-# SwayFX + DankMaterialShell
+# SwayFX + Dux Shell
 #############################################
 
 ############################
-# Colores — One Dark
+# Colors — One Dark
 ############################
 
 set $background #282c34
@@ -21,15 +21,15 @@ set $cyan    #56b6c2
 set $white   #828997
 
 ############################
-# Bordes / ventanas
+# Borders / windows
 ############################
 
-# Sin bordes tradicionales.
-# DMS / gaps hacen de separación visual.
+# No traditional borders.
+# Dux Shell / gaps provide visual separation.
 default_border pixel 0
 default_floating_border pixel 0
 
-# Bordes de SwayFX
+# SwayFX borders
 client.background $background
 
 client.focused \
@@ -72,16 +72,16 @@ client.placeholder \
 # SwayFX — Blur
 ############################
 
-# Blur global.
+# Global blur.
 blur enable
 
-# Más pasadas = mejor calidad,
-# pero también más GPU.
+# More passes = better quality,
+# but also more GPU usage.
 blur_passes 3
 blur_radius 8
 
-# Permite que las ventanas translúcidas
-# vean correctamente el contenido detrás.
+# Allow translucent windows to
+# show the content behind them correctly.
 blur_xray disable
 
 
@@ -106,8 +106,8 @@ corner_radius 10
 # SwayFX — Dim inactive
 ############################
 
-# Las ventanas que no tienen foco
-# se oscurecen ligeramente.
+# Unfocused windows
+# are dimmed slightly.
 default_dim_inactive 0.15
 
 
@@ -115,7 +115,7 @@ default_dim_inactive 0.15
 # SwayFX — Layer effects
 ############################
 
-# DankMaterialShell / Waybar
+# Dux Shell / Waybar
 # recibe blur + sombra + esquinas.
 
 layer_effects "waybar" {
@@ -142,8 +142,8 @@ focus_follows_mouse no
 # Floating
 ############################
 
-# Ventanas flotantes mantienen
-# el mismo estilo visual.
+# Floating windows keep
+# the same visual style.
 
 default_floating_border pixel 0
 
@@ -152,9 +152,9 @@ default_floating_border pixel 0
 # Idle
 ############################
 
-# Evita que ciertas aplicaciones
-# interrumpan el comportamiento
-# de idle mientras están a pantalla completa.
+# Prevent certain applications from
+# interrupting idle behaviour
+# while they are fullscreen.
 
 for_window [class=".*"] inhibit_idle fullscreen
 

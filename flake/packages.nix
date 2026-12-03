@@ -21,4 +21,17 @@
         --no-link
     '';
   };
+
+  install = pkgs.writeShellApplication {
+    name = "install";
+
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+      pkgs.nix
+      pkgs.nixos-install
+    ];
+
+    text = builtins.readFile ../scripts/install.sh;
+  };
 }

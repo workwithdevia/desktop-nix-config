@@ -197,3 +197,4 @@ copy_on_select true
 
 session_serialization false
 disable_session_metadata true
+show_startup_tips false

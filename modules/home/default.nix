@@ -2,6 +2,7 @@
   imports = [
     ./session.nix
     ./services
+    ./dcal.nix
     ./zsh
     ./wezterm
     ./zellij
@@ -9,9 +10,8 @@
     ./vscode.nix
     ./git.nix
     ./fzf.nix
-    ./chrome.nix
-    ./dsearch.nix
-    ./dcal.nix
+    ./chromium.nix
     ./direnv.nix
+    ./work-profile.nix
   ];
 }

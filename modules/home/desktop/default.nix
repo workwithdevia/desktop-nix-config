@@ -1,6 +1,6 @@
 {
   imports = [
     ./sway
-    ./dank-material-shell
+    ./dux-shell
   ];
 }

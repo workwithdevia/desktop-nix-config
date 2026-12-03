@@ -4,9 +4,9 @@ PATH="$PATH:/opt/nvim-linux-x86_64/bin"
 PATH="$PATH:$HOME/.local/bin"
 ANSIBLE_BECOME_EXE=sudo.ws
 
-AUTOSWITCH_DEFAULT_ENV="base"  # Le dice que el entorno por defecto es base
-AUTOSWITCH_SILENT=1           # Silencia los mensajes
+AUTOSWITCH_DEFAULT_ENV="base"  # Set the default environment to base.
+AUTOSWITCH_SILENT=1           # Suppress messages.
 
-# Definir Neovim como editor global
+# Set Neovim as the global editor.
 EDITOR="nvim"
 VISUAL="nvim"

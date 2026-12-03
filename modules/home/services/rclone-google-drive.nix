@@ -15,7 +15,7 @@
       dirCfg = cfg.directories.${name};
       args = lib.escapeShellArgs cfg.extraArgs;
 
-      # La condición se resuelve en tiempo de evaluación de Nix
+      # The condition is resolved during Nix evaluation.
       rcloneAction =
         if cfg.mode == "bisync"
         then ''
@@ -23,7 +23,7 @@
             ${lib.escapeShellArg dirCfg.localPath} \
             ${lib.escapeShellArg (remoteTarget dirCfg)} \
             ${args}; then
-            echo "bisync falló. Ejecutando --resync automático..."
+            echo "bisync failed. Running --resync automatically..."
             ${pkgs.rclone}/bin/rclone bisync \
               ${lib.escapeShellArg dirCfg.localPath} \
               ${lib.escapeShellArg (remoteTarget dirCfg)} \

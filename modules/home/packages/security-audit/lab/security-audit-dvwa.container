@@ -1,0 +1,9 @@
+[Unit]
+Description=Local DVWA practice target
+
+[Container]
+Image=docker.io/vulnerables/web-dvwa:latest
+ContainerName=security-audit-dvwa
+Network=security-audit-lab.network
+PublishPort=127.0.0.1:8081:80
+Pull=missing

@@ -1,7 +1,7 @@
 local wezterm = require("wezterm")
 local config = wezterm.config_builder()
 
--- Configuración de inicio para clases específicas
+-- Startup configuration for specific classes
 wezterm.on("gui-startup", function(cmd)
 	local mux = wezterm.mux
 	local args = {}
@@ -23,7 +23,7 @@ wezterm.on("gui-startup", function(cmd)
 	end
 end)
 
--- --- CONFIGURACIÓN GENERAL Y ESTILO ---
+-- --- GENERAL CONFIGURATION AND STYLE ---
 
 local tabline = wezterm.plugin.require("https://github.com/michaelbrusegard/tabline.wez")
 
@@ -53,7 +53,7 @@ tabline.apply_to_config(config)
 
 config.color_scheme = "nord"
 
--- Ventana: Opacidad y padding interno
+-- Window: opacity and inner padding
 config.window_background_opacity = 0.85
 config.window_padding = {
 	left = 0,
@@ -68,10 +68,10 @@ config.enable_scroll_bar = false
 config.hide_tab_bar_if_only_one_tab = true
 config.tab_max_width = 50
 
--- Historial de scroll (100,000 líneas)
+-- Scrollback history (100,000 lines)
 config.scrollback_lines = 100000
 
--- Cursor: Estilo barra (Beam) y parpadeo continuo
+-- Cursor: beam style and continuous blinking
 config.default_cursor_style = "SteadyBlock"
 config.cursor_blink_rate = 500
 config.cursor_blink_ease_in = "Constant"
@@ -81,7 +81,7 @@ config.cursor_blink_ease_out = "Constant"
 config.font = wezterm.font("JetBrainsMono Nerd Font", { weight = "Regular" })
 config.font_size = 11.5
 
--- Habilitar ligaduras de texto
+-- Enable text ligatures
 config.harfbuzz_features = { "calt=1", "clig=1", "liga=1" }
 
 -- ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -110,9 +110,9 @@ config.use_dead_keys = false
 config.send_composed_key_when_left_alt_is_pressed = false
 config.send_composed_key_when_right_alt_is_pressed = false
 
--- --- KEYBINDINGS (Atajos de teclado optimizados con estilo Vim) ---
+-- --- KEYBINDINGS (Vim-style keyboard shortcuts) ---
 config.keys = {
-	-- EL SPLIT ORIGINAL: Ctrl+Alt+Enter envía la secuencia de escape F6 para Tmux/Zellij
+	-- ORIGINAL SPLIT: Ctrl+Alt+Enter sends the F6 escape sequence to Tmux/Zellij.
 	{
 		key = "Enter",
 		mods = "CTRL|ALT",
@@ -125,7 +125,7 @@ config.keys = {
 		action = wezterm.action.CopyTo("Clipboard"),
 	},
 
-	-- F2: Pegar desde el portapapeles
+	-- F2: Paste from the clipboard
 	{
 		key = "F2",
 		action = wezterm.action.PasteFrom("Clipboard"),

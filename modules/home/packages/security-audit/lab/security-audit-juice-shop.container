@@ -1,0 +1,9 @@
+[Unit]
+Description=Local OWASP Juice Shop practice target
+
+[Container]
+Image=docker.io/bkimminich/juice-shop:latest
+ContainerName=security-audit-juice-shop
+Network=security-audit-lab.network
+PublishPort=127.0.0.1:3000:3000
+Pull=missing

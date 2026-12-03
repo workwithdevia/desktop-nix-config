@@ -1,7 +1,7 @@
-# Niri (Home Manager) — inactivo
+# Niri (Home Manager) — inactive
 
-Módulo Home Manager de reserva para la sesión **Niri**. No se importa
-actualmente en ningún `default.nix`.
+Reserved Home Manager module for the **Niri** session. It is not currently
+imported by any `default.nix`.
 
-- Ver `ROADMAP.md` §6.3 para la decisión de activarlo (status-bar propia y
-  `xdg.configFile`) o eliminarlo.
+- See `ROADMAP.md` §6.3 for the decision to activate it (with its own status bar
+  and `xdg.configFile`) or remove it.

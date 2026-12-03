@@ -24,7 +24,7 @@ podman)
   ;;
 esac
 
-# Lógica de Toggle
+# Toggle logic
 if pgrep -f "$P" >/dev/null; then
   echo "Deteniendo $1..."
   sudo systemctl stop "$S"

@@ -3,12 +3,12 @@
   inputs,
   ...
 }: {
-  # Firewall global habilitado
+  # Enable the global firewall.
   networking.firewall.enable = true;
 
   networking.nftables.enable = true;
 
-  # Polkit esencial para Wayland
+  # Polkit is essential for Wayland.
   security.polkit.enable = true;
 
   #boot.kernelPackages = pkgs.linuxPackages_xanmod_latest;

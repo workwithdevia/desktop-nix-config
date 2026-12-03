@@ -1,5 +1,5 @@
 # Servicio: GitLab Runner — CI/CD local en pc-wwd
-# Shell executor usando systemd directamente
+# Shell executor using systemd directly.
 {
   config,
   lib,
@@ -45,7 +45,7 @@ in {
       isSystemUser = true;
       group = "gitlab-runner";
 
-      # Necesario para los comandos permitidos mediante sudo.
+      # Required for commands allowed through sudo.
       extraGroups = ["wheel"];
     };
 

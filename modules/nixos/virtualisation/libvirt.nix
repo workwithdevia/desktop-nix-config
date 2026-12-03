@@ -1,8 +1,8 @@
 {
-  # Habilita el demonio de virtualización
+  # Enable the virtualisation daemon.
   virtualisation.libvirtd.enable = true;
 
-  # Permisos sin contraseña para iniciar/detener libvirtd on-demand
+  # Passwordless permissions to start/stop libvirtd on demand.
   security.sudo.extraRules = [
     {
       users = ["workwithdevia"];

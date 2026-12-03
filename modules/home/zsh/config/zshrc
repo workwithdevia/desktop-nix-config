@@ -42,12 +42,12 @@ eval "$(direnv hook zsh)"
 eval "$(zoxide init zsh)"
 alias update='sudo nixos-rebuild switch --flake ~/nix-config/#nixos'
 
-# TU FUNCIÓN MKT
+# YOUR MKT FUNCTION
 mkt() {
     mkdir -p nmap content scripts
 }
 
-# Saltar palabras con Ctrl + Flechas
+# Skip words with Ctrl + Arrow keys.
 bindkey '^[[1;5C' forward-word       # Ctrl + Flecha Derecha4
 bindkey '^[[1;5D' backward-word      # Ctrl + Flecha Izquierda
 

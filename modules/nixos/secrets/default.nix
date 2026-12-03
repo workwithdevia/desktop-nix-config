@@ -1,6 +1,6 @@
-# Perfil: secrets — Gestión de secretos cifrados con sops-nix (AGE encryption)
-# Los secretos se definen en hosts/<hostname>/secrets.yaml y se descifran automáticamente
-# al hacer nixos-rebuild. Se exponen como archivos en rutas fijas.
+# Profile: secrets — Manage encrypted secrets with sops-nix (AGE encryption)
+# Secrets are defined in hosts/<hostname>/secrets.yaml and decrypted automatically.
+# when running nixos-rebuild. They are exposed as files at fixed paths.
 {
   config,
   inputs,
@@ -10,11 +10,11 @@
 }: {
   imports = [inputs.sops-nix.nixosModules.sops];
 
-  # El servicio sops-nix a nivel de Home Manager corre como `workwithdevia`,
-  # que no puede leer la host key root:root 0600. La hacemos legible por el
-  # grupo `users` (grupo principal del usuario ya en sesión, sin re-login).
-  # El activation script corrige los permisos en cada `nixos-rebuild` con
-  # efecto inmediato; tmpfiles la re-afirma en cada boot.
+  # The Home Manager-level sops-nix service runs as `workwithdevia`,
+  # which cannot read the root:root 0600 host key. Make it readable by the
+  # group `users` (the user's primary group is already active; no re-login required).
+  # The activation script fixes permissions on each `nixos-rebuild`
+  # immediately; tmpfiles reapplies them at every boot.
   system.activationScripts.hostKeyReadable = {
     deps = ["users"];
     text = ''
@@ -35,14 +35,14 @@
       sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
     };
     secrets = {
-      # rclone → archivo de configuración que lee el servicio rclone-google-drive
+      # rclone → configuration file read by the rclone-google-drive service
       "rclone/config" = {
         path = "/home/workwithdevia/.config/rclone/rclone.conf";
         owner = "workwithdevia";
         group = "users";
         mode = "0600";
       };
-      # GitLab Runner → registration token para CI/CD local
+      # GitLab Runner → registration token for local CI/CD
       "gitlab/runner_token" = {
         owner = "gitlab-runner";
         group = "gitlab-runner";

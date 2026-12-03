@@ -1,4 +1,4 @@
-# Iniciar Sway automáticamente si estamos en la TTY 1 y no hay entorno gráfico
+# Start Sway automatically on TTY 1 when no graphical session is running.
 if [[ -z "$DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
     #exec sway
 fi

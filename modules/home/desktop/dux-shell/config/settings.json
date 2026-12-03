@@ -216,7 +216,7 @@
   "lockScreenShowPowerActions": true,
   "lockScreenShowProfileImage": true,
   "lockScreenWallpaperPath": "",
-  "lockScreenWallpaperFillMode": "",
+  "lockScreenWallpaperFillMode": "Fill",
   "lockScreenFontFamily": "",
   "powerActionConfirm": false,
   "powerActionHoldDuration": 0.5,
@@ -246,8 +246,8 @@
       "taskbarAlign": "center",
       "widgetExpansion": "popout",
       "iconSize": 40,
-      "spacing": 8,
-      "itemSpacing": 8,
+      "spacing": 6,
+      "itemSpacing": 6,
       "margin": 0,
       "bottomGap": 0,
       "transparency": 1,
@@ -318,7 +318,7 @@
   "widgetBackgroundCustomColor": "#6750A4",
   "widgetBackgroundCustomStrength": 0.5,
   "widgetColorMode": "default",
-  "controlCenterTileColorMode": "primary",
+  "controlCenterTileColorMode": "secondary",
   "buttonColorMode": "primary",
   "containerSaturation": 100,
   "niriLayoutGapsOverride": -1,
@@ -340,7 +340,7 @@
   "syncComponentAnimationSpeeds": true,
   "springBounce": 2,
   "motionEffect": 0,
-  "density": "comfortable",
+  "density": "compact",
   "interfaceStyle": "classic",
   "m3ElevationEnabled": true,
   "m3ElevationIntensity": 12,
@@ -690,7 +690,7 @@
   "lockPamPath": "",
   "lockPamInlineFprint": false,
   "lockPamInlineU2f": false,
-  "lockPamExternallyManaged": false,
+  "lockPamExternallyManaged": true,
   "lockU2fPamPath": "",
   "lockScreenInactiveColor": "#000000",
   "lockScreenVideoEnabled": false,
@@ -813,14 +813,6 @@
           "enabled": true
         },
         {
-          "id": "network_speed_monitor",
-          "enabled": true
-        },
-        {
-          "id": "cpuTemp",
-          "enabled": true
-        },
-        {
           "id": "diskUsage",
           "enabled": true,
           "mountPath": "/"
@@ -830,12 +822,16 @@
           "enabled": true
         },
         {
+          "id": "battery",
+          "enabled": false
+        },
+        {
           "id": "controlCenterButton",
           "enabled": true
         }
       ],
       "spacing": 4,
-      "innerPadding": 2,
+      "innerPadding": -2,
       "bottomGap": 0,
       "transparency": 1,
       "widgetTransparency": 1,
@@ -856,7 +852,7 @@
       "popupGapsAuto": true,
       "popupGapsManual": 36,
       "clickThrough": false,
-      "widgetPadding": 8,
+      "widgetPadding": 7,
       "iconScale": 1,
       "maximizeWidgetIcons": false,
       "maximizeWidgetText": false,
@@ -895,12 +891,12 @@
   "launcherPluginVisibility": {},
   "launcherPluginOrder": [],
   "frameEnabled": true,
-  "frameThickness": 16,
+  "frameThickness": 12,
   "frameRounding": 23,
   "frameScreenPreferences": [
     "all"
   ],
-  "frameBarSize": 40,
+  "frameBarSize": 36,
   "frameShowOnOverview": false,
   "frameBlurEnabled": true,
   "frameCloseGaps": true,

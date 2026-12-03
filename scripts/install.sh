@@ -1,94 +1,113 @@
 #!/usr/bin/env bash
-# Script para formatear e instalar NixOS automáticamente
-# Debe ejecutarse desde el ISO de NixOS
+# Script to format and install NixOS automatically
+# Must be run from the NixOS ISO
 #
-# Uso interactivo:
+# Interactive usage:
 #   ./install.sh
 #
-# Uso no interactivo (CI/CD):
+# Non-interactive usage (CI/CD):
 #   ./install.sh --host pc-wwd
 #   HOSTNAME=pc-portatil ./install.sh
 
-set -e
+set -euo pipefail
 
-# 1. Configuración de variables
+# 1. Configure variables
 REPO_URL="https://gitlab.com/workwithdevia-group/desktop/nix-config"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 TARGET_DIR="/mnt/etc/nixos"
+AVAILABLE_HOSTS=(pc-wwd pc-portatil)
+selected_host="${HOSTNAME:-}"
 
-# Procesar argumentos
+print_available_hosts() {
+  printf '  - %s\n' "${AVAILABLE_HOSTS[@]}"
+}
+
+host_is_available() {
+  local host
+
+  for host in "${AVAILABLE_HOSTS[@]}"; do
+    if [[ "$selected_host" == "$host" ]]; then
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+# Parse arguments
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --host)
-      HOSTNAME="$2"
+      if (($# < 2)); then
+        echo "❌ Error: missing host name after --host." >&2
+        exit 2
+      fi
+
+      selected_host="$2"
       shift 2
       ;;
-    --help|-h)
-      echo "Uso: $0 [--host <hostname>]"
+    --help | -h)
+      echo "Usage: $0 [--host <hostname>]"
       echo ""
-      echo "Opciones:"
-      echo "  --host <hostname>  Instalar el host especificado (no interactivo)"
-      echo "  --help             Mostrar esta ayuda"
+      echo "Options:"
+      echo "  --host <hostname>  Install the specified host (non-interactive)"
+      echo "  --help             Show this help"
       echo ""
-      echo "Hosts disponibles:"
-      for d in hosts/*/; do
-        echo "  - $(basename "$d")"
-      done
+      echo "Available hosts:"
+      print_available_hosts
       exit 0
       ;;
     *)
-      echo "Opción desconocida: $1"
+      echo "Unknown option: $1"
       exit 1
       ;;
   esac
 done
 
-# 2. Validar HOSTNAME
-if [ -z "$HOSTNAME" ]; then
+# 2. Validate HOSTNAME
+if [[ -z "$selected_host" ]]; then
   echo "=================================================="
-  echo "  Asistente de Instalación de NixOS — WWD"
+  echo "  NixOS Installation Assistant — WWD"
   echo "=================================================="
   echo ""
-  echo "Hosts disponibles:"
-  for d in hosts/*/; do
-    echo "  • $(basename "$d")"
-  done
+  echo "Available hosts:"
+  print_available_hosts
   echo ""
-  read -r -p "Introduce el nombre del host a instalar: " HOSTNAME
+  read -r -p "Enter the host name to install: " selected_host
 fi
 
-if [ -z "$HOSTNAME" ]; then
-  echo "❌ Error: El nombre del host no puede estar vacío."
+if [[ -z "$selected_host" ]]; then
+  echo "❌ Error: the host name cannot be empty."
   exit 1
 fi
 
-if [ ! -d "hosts/$HOSTNAME" ]; then
-  echo "❌ Error: El host '$HOSTNAME' no existe en el repositorio."
-  echo "   Hosts disponibles: $(ls -dm hosts/*/ | sed 's|hosts/||g; s|/||g')"
+if ! host_is_available; then
+  echo "❌ Error: host '$selected_host' does not exist in the repository."
+  echo "   Available hosts: ${AVAILABLE_HOSTS[*]}"
   exit 1
 fi
 
 echo ""
-echo "🖥️  Host seleccionado: $HOSTNAME"
-echo "📂 Repositorio:        $REPO_URL ($REPO_BRANCH)"
-echo "💿 Destino:            $TARGET_DIR"
+echo "🖥️  Selected host: $selected_host"
+echo "📂 Repository:    $REPO_URL ($REPO_BRANCH)"
+echo "💿 Destination:   $TARGET_DIR"
 echo ""
 
-# 3. Clonar repositorio
-echo "--- Clonando repositorio de configuración ---"
+# 3. Clone repository
+echo "--- Cloning configuration repository ---"
 rm -rf "$TARGET_DIR"
 git clone --branch "$REPO_BRANCH" "$REPO_URL" "$TARGET_DIR"
 
-# 4. Particionar con disko
-echo "--- Iniciando particionado con disko para [$HOSTNAME] ---"
-nix run github:nix-community/disko -- --mode disko "$TARGET_DIR/hosts/$HOSTNAME/disk.nix"
+# 4. Partition with disko
+echo "--- Starting disko partitioning for [$selected_host] ---"
+nix run github:nix-community/disko -- --mode disko "$TARGET_DIR/hosts/$selected_host/disk.nix"
 
-# 5. Instalar NixOS
-echo "--- Instalando NixOS para [$HOSTNAME] ---"
-nixos-install --flake "$TARGET_DIR#$HOSTNAME"
+# 5. Install NixOS
+echo "--- Installing NixOS for [$selected_host] ---"
+nixos-install --flake "$TARGET_DIR#$selected_host"
 
 echo ""
 echo "=================================================="
-echo "  ✅ ¡Instalación exitosa!"
-echo "  🔄 Puedes reiniciar tu equipo ahora."
+echo "  ✅ Installation successful!"
+echo "  🔄 You can reboot your computer now."
 echo "=================================================="

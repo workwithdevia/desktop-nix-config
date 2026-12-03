@@ -1,11 +1,11 @@
-# Archivos de compilación de Nix
+# Nix build artifacts
 result
 result-*
 
-# Caché de direnv
+# direnv cache
 .direnv/
 
-# Archivos temporales del sistema
+# System temporary files
 .DS_Store
 *~
 *.swp
