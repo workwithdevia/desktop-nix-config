@@ -1,5 +1,5 @@
 {
-  programs.dsearch = {
+  programs.dux-files = {
     enable = true;
   };
 }

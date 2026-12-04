@@ -2,7 +2,7 @@
   programs.chromium = {
     enable = true;
 
-    # Extensiones instaladas por defecto
+    # Extensions installed by default
     extensions = [
       {
         # Vimium

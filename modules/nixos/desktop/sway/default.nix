@@ -19,7 +19,7 @@
     compositor.name = "sway";
   };
 
-  # Garantizar los permisos del caché privado de Dux Greeter.
+  # Ensure correct permissions for the private Dux Greeter cache.
   systemd.tmpfiles.settings."10-dms-greeter-cache" = {
     "/var/lib/dms-greeter/.cache".d = {
       user = "dms-greeter";

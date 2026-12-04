@@ -1,5 +1,5 @@
-# Perfil: luks-tpm — Encriptación de disco con TPM2 auto-unlock (portátiles)
-# Solo se activa si isLaptop = true
+# Profile: luks-tpm — Disk encryption with TPM2 auto-unlock (laptops)
+# Enabled only when isLaptop = true.
 {
   config,
   lib,
@@ -13,7 +13,7 @@
   };
   */
 
-  # Nota: La configuración de crypttab requiere ejecutar post-instalación:
+  # Note: crypttab configuration requires running this after installation:
   # $ sudo systemd-cryptenroll --tpm2-device=auto /dev/<root-partition>
-  # Esto vincula LUKS al TPM2 para desbloqueo automático sin PIN.
+  # This binds LUKS to TPM2 for automatic unlock without a PIN.
 }

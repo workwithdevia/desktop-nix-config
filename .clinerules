@@ -29,7 +29,7 @@ When working on this project, you are acting as a:
 | Package manager  | nixpkgs unstable, NUR, flakes                           |
 | OS Layer         | NixOS (system-level modules under `modules/nixos/`)     |
 | User Layer       | Home Manager (user-level modules under `modules/home/`) |
-| Compositor       | Sway (Wayland) + DankMaterialShell                      |
+| Compositor       | Sway (Wayland) + Dux Shell                              |
 | Shell            | Zsh + Powerlevel10k + OhMyZsh plugins                   |
 | Terminal         | Wezterm + Zellij (multiplexer)                          |
 | Editor           | Neovim (lazy.nvim) + VS Code                            |

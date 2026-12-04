@@ -42,13 +42,13 @@
       hour_format = "hour24";
       auto_update = false;
 
-      # Muy importante para una experiencia tipo Neovim
+      # Important for a Neovim-like experience.
       hide_mouse = "on_typing_and_action";
 
-      # Cursor estable, sin parpadeo
+      # Stable cursor without blinking.
       cursor_blink = false;
 
-      # No mostrar scrollbar
+      # Hide the scrollbar.
       scrollbar = {
         show = "never";
         axes = {
@@ -57,22 +57,22 @@
         };
       };
 
-      # Navegación más tipo Vim
+      # More Vim-like navigation
       relative_line_numbers = "enabled";
 
-      # No permitir scroll infinito debajo del buffer
+      # Do not allow infinite scrolling below the buffer.
       scroll_beyond_last_line = "off";
 
-      # Mantener el cursor cerca del centro
+      # Keep the cursor near the center.
       vertical_scroll_margin = 8;
 
-      # No envolver líneas automáticamente
+      # Do not wrap lines automatically.
       soft_wrap = "none";
 
-      # Sin rulers
+      # No rulers
       show_wrap_guides = false;
 
-      # No mostrar espacios excepto cuando sean necesarios
+      # Show whitespace only when needed.
       show_whitespaces = "selection";
 
       # ============================================================
@@ -81,23 +81,23 @@
       gutter = {
         line_numbers = true;
 
-        # Oculta botones que normalmente no necesitas en modo Vim
+        # Hide buttons that are usually unnecessary in Vim mode.
         runnables = false;
         breakpoints = true;
         folds = true;
 
-        # Similar a Neovim con una columna razonablemente estable
+        # Similar to Neovim, with a reasonably stable column width.
         min_line_number_digits = 3;
       };
 
-      # Guías de indentación
+      # Indentation guides
       indent_guides = {
         enabled = true;
         coloring = "indent_aware";
         background_coloring = "disabled";
       };
 
-      # No mostrar scopes pegados arriba
+      # Do not keep scopes pinned at the top.
       sticky_scroll = {
         enabled = false;
       };
@@ -212,33 +212,33 @@
       vim_mode = true;
 
       vim = {
-        # Arrancar siempre en NORMAL
+        # Always start in NORMAL mode.
         default_mode = "normal";
 
-        # Clipboard del sistema como en Neovim
+        # System clipboard, as in Neovim.
         use_system_clipboard = "always";
 
-        # Buscar con smartcase
+        # Search with smartcase.
         use_smartcase_find = true;
 
-        # Regex para /
+        # Regex search with /.
         use_regex_search = true;
 
-        # :s/foo/bar reemplaza todas las coincidencias
+        # :s/foo/bar replaces all matches.
         gdefault = true;
 
-        # Números relativos en NORMAL y absolutos en INSERT
+        # Relative line numbers in NORMAL and absolute numbers in INSERT.
         toggle_relative_line_numbers = true;
 
-        # Feedback rápido después de yank
+        # Brief feedback after yank.
         highlight_on_yank_duration = 100;
       };
 
       # ============================================================
       # KEYMAP
       # ============================================================
-      # Puedes cambiar esto a "None" si quieres construir todo desde
-      # Vim/Zed keybindings, pero VSCode conserva algunos atajos útiles.
+      # Set this to "None" to build everything from
+      # Vim/Zed keybindings, but VSCode retains some useful shortcuts.
       base_keymap = "VSCode";
 
       # ============================================================

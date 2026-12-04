@@ -3,9 +3,9 @@
   pkgs,
   ...
 }: {
-  # Agregamos tu usuario a los grupos necesarios para desarrollo móvil
-  # 'adbusers': Permite la conexión y depuración USB con dispositivos físicos
-  # 'kvm': Habilita la aceleración por hardware por si decides usar el emulador de Android
+  # Add the user to the groups required for mobile development.
+  # 'adbusers': allows USB connection and debugging with physical devices.
+  # 'kvm': enables hardware acceleration for the Android emulator.
   users.users.workwithdevia = {
     extraGroups = [
       "adbusers"
@@ -13,7 +13,7 @@
     ];
   };
 
-  # Instalamos Android Studio a nivel de sistema (incluye el entorno FHS)
+  # Install Android Studio system-wide (includes the FHS environment).
   environment.systemPackages = with pkgs; [
     android-studio
     android-tools

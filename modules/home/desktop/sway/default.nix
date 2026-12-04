@@ -1,13 +1,26 @@
 {
-  xdg.configFile."sway" = {
-    source = ./config;
-    recursive = true;
-  };
+  hostMetadata,
+  lib,
+  ...
+}: let
+  inherit (hostMetadata) displays;
+in {
+  xdg.configFile = {
+    "sway/config.d/host-displays".text = ''
+      # ${displays.comment}
+      ${lib.concatStringsSep "\n" displays.commands}
+    '';
 
-  # Make all files inside ~/.config/sway/scripts executable
-  xdg.configFile."sway/scripts" = {
-    source = ./config/scripts;
-    recursive = true;
-    executable = true;
+    sway = {
+      source = ./config;
+      recursive = true;
+    };
+
+    # Make all files inside ~/.config/sway/scripts executable
+    "sway/scripts" = {
+      source = ./config/scripts;
+      recursive = true;
+      executable = true;
+    };
   };
 }

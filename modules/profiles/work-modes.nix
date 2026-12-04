@@ -1,31 +1,21 @@
 {
   config,
   lib,
-  username,
   ...
-}: {
-  system.nixos.label = "NixOS-${config.system.nixos.version}-Common";
+}: let
+  packageModules = import ./work-profile-packages.nix;
+  specialisations = builtins.removeAttrs packageModules ["Development"];
+in {
+  system.nixos.label = "NixOS-${config.system.nixos.version}-Development";
+  home-manager.extraSpecialArgs.workProfile = "Development";
 
-  specialisation = {
-    Development.configuration = {
-      system.nixos.label = lib.mkForce "NixOS-${config.system.nixos.version}-Development";
-      home-manager.users.${username}.imports = [
-        ../home/packages/dev
-      ];
-    };
-
-    Design.configuration = {
-      system.nixos.label = lib.mkForce "NixOS-${config.system.nixos.version}-Design";
-      home-manager.users.${username}.imports = [
-        ../home/packages/design
-      ];
-    };
-
-    SecurityAudit.configuration = {
-      system.nixos.label = lib.mkForce "NixOS-${config.system.nixos.version}-SecurityAudit";
-      home-manager.users.${username}.imports = [
-        ../home/packages/security-audit
-      ];
-    };
-  };
+  specialisation =
+    lib.mapAttrs (name: _: {
+      configuration = {
+        system.nixos.label = lib.mkForce "NixOS-${config.system.nixos.version}-${name}";
+        home-manager.extraSpecialArgs =
+          lib.mkForce (config.home-manager.extraSpecialArgs // {workProfile = name;});
+      };
+    })
+    specialisations;
 }

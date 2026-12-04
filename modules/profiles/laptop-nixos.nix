@@ -1,10 +1,10 @@
-# Perfil: laptop-nixos — NixOS extras para pc-portatil (tlp, bluetooth + GitLab Runner)
+# Profile: laptop-nixos — NixOS extras for pc-portatil (TLP, Bluetooth + GitLab Runner)
 {...}: {
   imports = [
     ../nixos/services/gitlab-runner.nix
   ];
 
-  # Gestión de energía (solo portátiles)
+  # Power management (laptops only)
   services.tlp = {
     enable = true;
     settings = {
@@ -13,13 +13,13 @@
     };
   };
 
-  # Bluetooth para periféricos móviles
+  # Bluetooth for mobile peripherals
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = false;
   };
 
-  # GitLab Runner para CI/CD local (tag: pc-portatil)
+  # GitLab Runner for local CI/CD (tag: pc-portatil)
   services.gitlab-runner-local = {
     enable = true;
     tags = ["pc-portatil" "nixos" "x86_64-linux"];

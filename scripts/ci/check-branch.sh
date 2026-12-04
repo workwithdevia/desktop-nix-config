@@ -12,13 +12,13 @@ echo "Branch: $BRANCH"
 echo
 
 if [[ "$BRANCH" == "main" ]]; then
-    echo "✓ main"
-    exit 0
+  echo "✓ main"
+  exit 0
 fi
 
 if [[ "$BRANCH" =~ ^(feat|fix|refactor|chore|docs|test|ci|build|perf)/[a-z0-9][a-z0-9._-]*$ ]]; then
-    echo "✓ Valid branch name: $BRANCH"
-    exit 0
+  echo "✓ Valid branch name: $BRANCH"
+  exit 0
 fi
 
 echo "❌ Invalid branch name: $BRANCH"

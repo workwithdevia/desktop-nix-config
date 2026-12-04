@@ -2,6 +2,6 @@
 if pgrep -x ffmpeg >/dev/null; then
   pkill ffmpeg
 else
-  # Ajusta 'hw:0' o el dispositivo según tu sistema con 'arecord -l'
+  # Adjust 'hw:0' or the device for your system using 'arecord -l'.
   ffmpeg -y -f pulse -i 53 ~/$(date +%Y%m%d_%H%M%S).mp3 &
 fi

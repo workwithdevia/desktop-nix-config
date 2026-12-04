@@ -1,4 +1,4 @@
-# dcal — GNOME Keyring para guardar de forma segura las credenciales OAuth (Google, Microsoft)
+# GNOME Keyring for securely storing OAuth credentials
 {
   services.gnome.gnome-keyring.enable = true;
   security.pam.services.login.enableGnomeKeyring = true;

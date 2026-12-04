@@ -1,10 +1,10 @@
-# Niri (compositor) — inactivo
+# Niri (compositor) — inactive
 
-Este directorio es un espacio reservado para una futura sesión **Niri** como
-compositor alternativo a Sway (Wayland).
+This directory is reserved for a future **Niri** session as an alternative
+Wayland compositor to Sway.
 
-Actualmente **no se importa** en ningún `default.nix` y **no forma parte** del
-sistema en ejecución.
+It is **not currently imported** by any `default.nix` and is **not part** of the
+running system.
 
-- Ver `ROADMAP.md` §6.3 para la decisión de activarlo como sesión opcional del
-  greeter (`displayManager`) o eliminarlo definitivamente.
+- See `ROADMAP.md` §6.3 for the decision to activate it as an optional greeter
+  session (`displayManager`) or remove it.

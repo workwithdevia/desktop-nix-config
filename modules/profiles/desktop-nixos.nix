@@ -1,7 +1,9 @@
-# Perfil: desktop-nixos — NixOS extras para pc-wwd (virtualización extendida + GitLab Runner)
+# Profile: desktop-nixos — NixOS extras for pc-wwd (extended virtualisation + GitLab Runner)
 {
+  inputs,
   pkgs,
   lib,
+  system,
   ...
 }: {
   imports = [
@@ -73,6 +75,8 @@
   environment.systemPackages = with pkgs; [
     fuzzel
     slurp
+    inputs.winapps.packages.${system}.winapps
+    inputs.winapps.packages.${system}.winapps-launcher
   ];
 
   security.rtkit.enable = true;

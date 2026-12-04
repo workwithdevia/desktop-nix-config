@@ -4,6 +4,6 @@
     vlc
   ];
 
-  # Crea la carpeta y enlaza el archivo .lua automáticamente en la ruta correcta de Linux
+  # Create the directory and link the .lua file to the correct Linux path automatically.
   home.file.".local/share/vlc/lua/extensions/subtitler.lua".source = ./subtitler.lua;
 }

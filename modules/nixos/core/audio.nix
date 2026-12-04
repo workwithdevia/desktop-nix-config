@@ -1,9 +1,9 @@
-# Stack de audio: PipeWire + WirePlumber
+# Audio stack: PipeWire + WirePlumber
 #
-# - PipeWire gestiona el audio (y el vídeo) de forma unificada.
-# - WirePlumber actúa como session/policy manager y se activa automáticamente
-#   al habilitar `services.pipewire` (default del backend en nixpkgs).
-# - `alsa.enable` integra ALSA con PipeWire.
+# - PipeWire manages audio (and video) in a unified way.
+# - WirePlumber acts as the session/policy manager and is enabled automatically
+#   when `services.pipewire` is enabled (the nixpkgs backend default).
+# - `alsa.enable` integrates ALSA with PipeWire.
 {
   services.pipewire = {
     enable = true;
@@ -12,7 +12,7 @@
     alsa.support32Bit = true;
     wireplumber.enable = true;
 
-    # Salida simultánea: USB + Jack 3.5 mm
+    # Simultaneous output: USB + 3.5 mm jack
     extraConfig.pipewire."10-combined-output" = {
       "context.modules" = [
         {

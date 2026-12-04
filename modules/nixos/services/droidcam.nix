@@ -7,24 +7,24 @@
   cfg = config.services.droidcam-client;
 in {
   options.services.droidcam-client = {
-    enable = lib.mkEnableOption "Servicio local de DroidCam CLI (auto-conexión)";
+    enable = lib.mkEnableOption "Local DroidCam CLI service (auto-connect)";
 
     ip = lib.mkOption {
       type = lib.types.str;
       default = "192.168.40.4";
-      description = "Dirección IP del teléfono en la red local";
+      description = "Phone IP address on the local network";
     };
 
     port = lib.mkOption {
       type = lib.types.int;
       default = 4747;
-      description = "Puerto de conexión de DroidCam";
+      description = "DroidCam connection port";
     };
 
     videoDevice = lib.mkOption {
       type = lib.types.str;
       default = "/dev/video0";
-      description = "Ruta del dispositivo v4l2loopback";
+      description = "Path to the v4l2loopback device";
     };
   };
 
@@ -33,7 +33,7 @@ in {
     # KERNEL MODULE & PACKAGES (Nativo de NixOS)
     # ============================================================
 
-    # Esto instala el paquete 'droidcam' y carga 'v4l2loopback' automáticamente
+    # Install the 'droidcam' package and load 'v4l2loopback' automatically.
     programs.droidcam.enable = true;
 
     # ============================================================
@@ -43,7 +43,7 @@ in {
     systemd.services.droidcam-client = {
       description = "DroidCam CLI Client Auto-Connect";
 
-      # Solo intentar conectar cuando la red esté disponible
+      # Attempt to connect only when the network is available.
       after = ["network-online.target"];
       wants = ["network-online.target"];
       wantedBy = ["multi-user.target"];
@@ -51,13 +51,13 @@ in {
       serviceConfig = {
         Type = "simple";
 
-        # Opcional: Ejecutar como tu usuario de escritorio
+        # Optional: run as your desktop user.
         # User = "workwithdevia";
 
-        # Ejecuta el cliente CLI inyectando las variables de las opciones
+        # Run the CLI client using the option values.
         ExecStart = "${pkgs.droidcam}/bin/droidcam-cli -video ${cfg.ip} ${toString cfg.port}";
 
-        # Reiniciar si se pierde la conexión con el teléfono
+        # Restart if the connection to the phone is lost.
         Restart = "always";
         RestartSec = "10s";
         TimeoutStopSec = "15s";

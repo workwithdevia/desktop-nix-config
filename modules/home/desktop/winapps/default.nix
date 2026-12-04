@@ -1,6 +1,6 @@
 {pkgs, ...}: {
   home.packages = with pkgs; [
-    # Asegúrate de tener freerdp y libvirt si winapps los requiere localmente
+    # Ensure freerdp and libvirt are available if WinApps requires them locally.
     freerdp
   ];
 

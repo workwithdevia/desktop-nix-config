@@ -1,4 +1,4 @@
-# Perfil: común — Home Manager compartido entre todos los hosts
+# Profile: common — Home Manager shared across all hosts
 {config, ...}: {
   imports = [
     ../home
@@ -8,12 +8,12 @@
 
   wayland.windowManager.sway.config.input = {
     "type:keyboard" = {
-      xkb_layout = "latam"; # Asegúrate de que coincida con tu distribución (latam o us)
+      xkb_layout = "latam"; # Match this to your keyboard layout (latam or us).
       xkb_options = "caps:super";
     };
   };
 
-  # Mismo origen de clave que la capa NixOS (hosts/<host>/secrets.yaml):
-  # la clave privada se deriva de la host key ed25519 vía ssh-to-age.
+  # Same key source as the NixOS layer (hosts/<host>/secrets.yaml):
+  # The private key is derived from the ed25519 host key via ssh-to-age.
   sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
 }

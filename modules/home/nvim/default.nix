@@ -2,33 +2,33 @@
   programs.neovim = {
     enable = true;
 
-    # Convierte a Neovim en el editor por defecto del sistema (git, visudo, etc.)
+    # Set Neovim as the system's default editor (git, visudo, etc.).
     defaultEditor = true;
 
-    # Crea alias automáticos para no perder la costumbre
+    # Create automatic aliases for familiar commands.
     viAlias = true;
     vimAlias = true;
   };
 
-  # 1. Inyección de configuración
-  # Esto le dice a Nix que tome la carpeta 'config' que está junto a este archivo
-  # y la enlace de forma segura en ~/.config/nvim/
+  # 1. Inject configuration
+  # Tell Nix to use the 'config' directory alongside this file.
+  # and link it safely to ~/.config/nvim/.
   xdg.configFile."nvim" = {
     source = ./config;
     recursive = true;
   };
 
-  # 2. Dependencias del Ecosistema
-  # Neovim moderno (LSP, Treesitter, Telescope) requiere herramientas externas
-  # instaladas a nivel del sistema para funcionar correctamente.
+  # 2. Ecosystem dependencies
+  # Modern Neovim (LSP, Treesitter, Telescope) requires external tools.
+  # installed system-wide to work correctly.
   home.packages = with pkgs; [
-    gcc # Compilador de C (estrictamente necesario para nvim-treesitter)
-    ripgrep # Buscador de texto ultra rápido (requerido por Telescope)
-    fd # Alternativa a 'find' (requerido por Telescope)
-    wl-clipboard # Soporte para copiar/pegar al portapapeles en entornos Wayland (como Sway)
+    gcc # C compiler (required by nvim-treesitter)
+    ripgrep # Very fast text search (required by Telescope)
+    fd # Alternative to 'find' (required by Telescope)
+    wl-clipboard # Clipboard support in Wayland environments (such as Sway)
 
-    # Servidores LSP básicos (puedes añadir los que uses para programar)
+    # Basic LSP servers (add those you use for programming).
     lua-language-server
-    nil # LSP para el lenguaje Nix
+    nil # LSP for the Nix language
   ];
 }

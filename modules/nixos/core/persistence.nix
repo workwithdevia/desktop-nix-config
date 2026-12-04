@@ -1,0 +1,78 @@
+{
+  hostMetadata,
+  username,
+  ...
+}: {
+  fileSystems."/home/${username}" = {
+    device = "tmpfs";
+    fsType = "tmpfs";
+    neededForBoot = true;
+    options = [
+      "defaults"
+      "size=${hostMetadata.homeTmpfsSize}"
+      "mode=700"
+      "uid=1000"
+      "gid=100"
+    ];
+  };
+
+  systemd.services."home-manager-${username}".unitConfig.RequiresMountsFor = [
+    "/home/${username}/.config/dms"
+    "/home/${username}/.local/state/dms"
+  ];
+
+  environment.persistence."/persist" = {
+    hideMounts = true;
+    directories = [
+      "/var/lib/nixos"
+      "/etc/NetworkManager/system-connections"
+      "/var/lib/bluetooth"
+      "/var/log"
+    ];
+    users.${username} = {
+      directories = [
+        "Desktop"
+        "Documents"
+        "Downloads"
+        "Music"
+        "Pictures"
+        "Videos"
+        "repos"
+        "desktop-nix-config"
+
+        ".ssh"
+        ".gnupg"
+        ".config/sops"
+        ".local/share/keyrings"
+        ".config/Bitwarden"
+
+        ".config/chromium"
+        ".local/share/vlc"
+
+        ".local/share/nix"
+        ".local/share/direnv"
+        ".local/share/zoxide"
+        ".cache/gitstatus"
+        ".cache/p10k-workwithdevia"
+
+        ".cache/zellij"
+        ".local/share/zellij"
+        ".local/share/wezterm"
+        ".local/share/nvim"
+        ".local/state/nvim"
+
+        ".cache/dms"
+        ".config/dms"
+        ".local/state/dms"
+
+        ".cache/DankMaterialShell"
+        ".local/state/DankMaterialShell"
+        ".local/share/DankMaterialShell"
+        ".local/share/dankcal"
+      ];
+      files = [
+        ".zsh_history"
+      ];
+    };
+  };
+}

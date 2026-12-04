@@ -7,6 +7,10 @@ pkgs.mkShell {
 
     alejandra
     deadnix
+    jq
+    prettier
+    shellcheck
+    shfmt
     statix
 
     # ==========================================================
@@ -48,7 +52,10 @@ pkgs.mkShell {
   ];
 
   shellHook = ''
-    exec zsh
+    if [[ $- == *i* ]]; then
+      exec zsh
+    fi
+
     echo ""
     echo "❄️  nix-config development environment"
     echo ""

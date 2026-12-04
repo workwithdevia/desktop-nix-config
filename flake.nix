@@ -25,30 +25,6 @@
     };
 
     # ==========================================================
-    # DANK MATERIAL SHELL
-    # ==========================================================
-
-    dms = {
-      url = "github:duxlabs-dev/dux-shell/stable";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    dms-plugin-registry = {
-      url = "github:duxlabs-dev/dux-plugin-registry";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    duxsearch = {
-      url = "github:duxlabs-dev/dux-search";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    duxcalendar = {
-      url = "github:duxlabs-dev/dux-calendar";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # ==========================================================
     # NUR
     # ==========================================================
 

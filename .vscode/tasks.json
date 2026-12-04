@@ -44,7 +44,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Analizar código (statix)",
+      "label": "Lint Nix code (statix)",
       "type": "shell",
       "command": "statix check",
       "problemMatcher": []

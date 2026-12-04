@@ -1,14 +1,13 @@
-# Perfil: security-cis — Hardening CIS Benchmark Nivel 1
-# Activable por flags granulares desde los perfiles desktop.nix / laptop.nix
+# Profile: security-cis — CIS Benchmark Level 1 hardening
+# Controlled by typed project options from host profiles.
 {
   config,
   lib,
-  isLaptop,
   ...
 }: let
-  cfg = config.security.hardening;
+  cfg = config.my.security;
 in {
-  options.security.hardening = {
+  options.my.security = {
     enableAppArmor = lib.mkEnableOption "AppArmor LSM";
     enableAuditd = lib.mkEnableOption "auditd logging";
     enableFail2ban = lib.mkEnableOption "fail2ban SSH protection";
@@ -33,7 +32,7 @@ in {
       enable = true;
       settings = {
         PermitRootLogin = "no";
-        PasswordAuthentication = false; # Cambiar a false si solo usas llaves SSH
+        PasswordAuthentication = false; # Set to false if you use SSH keys only.
       };
     };
 
