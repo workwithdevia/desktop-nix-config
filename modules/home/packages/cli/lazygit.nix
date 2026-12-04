@@ -1,10 +1,20 @@
 {
   pkgs,
   config,
+  lib,
   ...
 }: let
   openrouterSecret =
-    config.sops.secrets."openrouter-api-key".path;
+    lib.attrByPath [
+      "sops"
+      "secrets"
+      "openrouter-api-key"
+      "path"
+    ]
+    null
+    config;
+
+  hasOpenRouterSecret = openrouterSecret != null;
 
   # Cline CLI oficial, utilizando el binario precompilado de npm.
   # Se descarga automáticamente la primera vez que se ejecuta.
@@ -129,7 +139,10 @@
             capture("(?<json>\\{[\\s\\S]*\\})").json
             | fromjson
             | select((.summary // "") != "")
-            | [.summary, (.description // "")]
+            | [
+                .summary,
+                ((.description // "") | sub("^[[:space:]]+"; ""))
+              ]
             | join("\n\n")
           '
       )" || [[ -z "$message" ]]; then
@@ -158,7 +171,7 @@ in {
     enable = true;
 
     settings = {
-      customCommands = [
+      customCommands = lib.optionals hasOpenRouterSecret [
         {
           # Ctrl+G. Cámbiala si choca con tu terminal o multiplexor.
           key = "<ctrl+shift+c>";
