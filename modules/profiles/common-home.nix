@@ -1,10 +1,20 @@
 # Profile: common — Home Manager shared across all hosts
-{config, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: let
+  agePluginSshagent = pkgs.callPackage ../../pkgs/age-plugin-sshagent.nix {};
+in {
   imports = [
     ../home
     ../home/packages
     ../home/desktop
   ];
+
+  home.packages = [agePluginSshagent];
+
+  sops.age.plugins = [agePluginSshagent];
 
   wayland.windowManager.sway.config.input = {
     "type:keyboard" = {

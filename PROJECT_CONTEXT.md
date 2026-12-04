@@ -98,6 +98,8 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 - `flake.lock`: pins input revisions; do not update it unless the task requests dependency updates.
 - `hosts/<host>/secrets.yaml`: encrypted secrets managed by sops-nix. There is no top-level `secrets/` directory. Never print, decrypt, or add secrets to the repository.
 
+Home Manager includes the pinned `age-plugin-sshagent` package in its SOPS plugin path and user profile. It can derive an AGE identity from an Ed25519 key held by the user's SSH agent; it does not replace the host key used for NixOS boot-time secret decryption. Initialize the user identity manually and update SOPS recipients only when authorized. SSH-agent access, including agent forwarding, grants the ability to derive the identity.
+
 Each user's home is mounted as a temporary tmpfs, with specific directories and files persisted under `/persist` according to `modules/nixos/core/persistence.nix`. Both hosts use ext4 for the root filesystem; therefore, a root path outside `/persist` is not automatically considered lost on reboot. `make persist-audit` provides a read-only report: it detects uncovered files in the home and lists common root paths as informational. It does not delete, create, or modify files.
 
 The convention for inactive modules remains “not imported.” They have not been converted to `enable` options; a proposal for isolated evaluation as part of a future migration is in `docs/proposals/inactive-modules-options.md`.
