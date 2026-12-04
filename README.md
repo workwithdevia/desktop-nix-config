@@ -234,6 +234,16 @@ The CIS Benchmark hardening options are enabled by default on both hosts:
 
 Secrets are managed with **sops-nix** (AGE encryption). Plaintext credentials must never be committed.
 
+Home Manager provides `age-plugin-sshagent` for SOPS workflows using an Ed25519 key loaded in the Bitwarden SSH agent. Initialize its user identity manually while the key is loaded:
+
+```sh
+mkdir -p "$HOME/.config/sops/age"
+age-plugin-sshagent keygen -k "wwd git" -o "$HOME/.config/sops/age/sshagent-wwd-git.txt"
+SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/sshagent-wwd-git.txt" sops <command>
+```
+
+Add the printed public AGE recipient to SOPS recipient configuration and re-encrypt only the intended files manually. The plugin is available to Home Manager's SOPS environment and user commands; NixOS boot-time decryption remains host-key based and does not depend on the user agent. Do not store private keys in the repository. Anyone with access to the SSH agent, including through agent forwarding, can derive the corresponding AGE identity.
+
 ### CI/CD
 
 The GitLab CI pipeline runs automatically for each push and merge request:
