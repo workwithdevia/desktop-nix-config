@@ -16,5 +16,8 @@
     p7zip
     lsof
     uutils-coreutils
+    python313
+    sqlite
+    uv
   ];
 }
