@@ -15,5 +15,6 @@
     unrar
     p7zip
     lsof
+    uutils-coreutils
   ];
 }

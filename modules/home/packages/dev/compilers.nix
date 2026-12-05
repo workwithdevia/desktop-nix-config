@@ -15,7 +15,7 @@
     rustfmt
     clippy
     typst
+    mold
+    sccache
   ];
-
-  programs.devenv.enable = true;
 }

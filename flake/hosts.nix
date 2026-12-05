@@ -43,37 +43,44 @@
           hostMetadata = metadata;
         };
 
-        modules = [
-          ../hosts/${hostname}/configuration.nix
-          inputs.impermanence.nixosModules.impermanence
+        modules =
+          # Disko se habilita exclusivamente para el desktop.
+          (inputs.nixpkgs.lib.optionals (hostname == "pc-wwd") [
+            inputs.disko.nixosModules.disko
+            ../hosts/pc-wwd/disko/nvme-root.nix
+            ../hosts/pc-wwd/disko/ssd-persist.nix
+          ])
+          ++ [
+            ../hosts/${hostname}/configuration.nix
+            inputs.impermanence.nixosModules.impermanence
 
-          {
-            nixpkgs.config.allowUnfree = true;
-          }
+            {
+              nixpkgs.config.allowUnfree = true;
+            }
 
-          inputs.home-manager.nixosModules.home-manager
+            inputs.home-manager.nixosModules.home-manager
 
-          {
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "backup";
+            {
+              home-manager = {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                backupFileExtension = "backup";
 
-              extraSpecialArgs = {
-                inherit inputs username system hostname isLaptop;
-                hostMetadata = metadata;
+                extraSpecialArgs = {
+                  inherit inputs username system hostname isLaptop;
+                  hostMetadata = metadata;
+                };
+
+                sharedModules = [
+                  inputs.sops-nix.homeManagerModules.sops
+                ];
+
+                users.${username}.imports = [
+                  ../hosts/${hostname}/home.nix
+                ];
               };
-
-              sharedModules = [
-                inputs.sops-nix.homeManagerModules.sops
-              ];
-
-              users.${username}.imports = [
-                ../hosts/${hostname}/home.nix
-              ];
-            };
-          }
-        ];
+            }
+          ];
       };
 in
   builtins.mapAttrs mkHost hostMetadata
