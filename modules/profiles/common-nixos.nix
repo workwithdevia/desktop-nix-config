@@ -40,4 +40,20 @@
       timing.keep-final-frame-for = "500ms";
     };
   };
+
+  programs.chromium = {
+    enable = true; # solo activa las policies; el navegador lo instala Home Manager
+    extraOpts = {
+      BackgroundModeEnabled = false; # sin procesos residuales al cerrar la ventana
+      EnableMediaRouter = false; # sin escaneo constante de Chromecast/mDNS
+      MetricsReportingEnabled = false;
+      PromotionalTabsEnabled = false;
+      ShoppingListEnabled = false;
+
+      # Quitadas a propósito para priorizar velocidad:
+      # HighEfficiencyModeEnabled = true; # descarta pestañas inactivas, recargan al volver
+      # NetworkPredictionOptions = 2;     # apaga la precarga: navegación más lenta (pero más privada)
+      # BuiltInDnsClientEnabled = false;  # el cliente DNS interno es asíncrono; forzar el del sistema no acelera
+    };
+  };
 }

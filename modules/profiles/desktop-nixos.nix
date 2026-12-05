@@ -81,16 +81,28 @@
 
   security.rtkit.enable = true;
 
-  programs.chromium = {
-    enable = true;
-    extraOpts = {
-      "PasswordManagerEnabled" = false;
-      "AutofillAddressEnabled" = false;
-      "AutofillCreditCardEnabled" = false;
-      "SearchSuggestEnabled" = false;
-      "MetricsReportingEnabled" = false;
-      "PrivacySandboxSettingsAllowed" = false;
-      "BackgroundModeEnabled" = false;
-    };
+  services.xserver.xkb = {
+    layout = "es";
+    variant = "";
+  };
+
+  i18n.defaultLocale = "en_US.UTF-8";
+
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "en_US.UTF-8";
+    LC_IDENTIFICATION = "en_US.UTF-8";
+    LC_MEASUREMENT = "en_US.UTF-8";
+    LC_MONETARY = "en_US.UTF-8";
+    LC_NAME = "en_US.UTF-8";
+    LC_NUMERIC = "en_US.UTF-8";
+    LC_PAPER = "en_US.UTF-8";
+    LC_TELEPHONE = "en_US.UTF-8";
+    LC_TIME = "en_US.UTF-8";
+  };
+
+  environment.sessionVariables = {
+    LANG = "en_US.UTF-8";
+    LC_ALL = "en_US.UTF-8";
+    LANGUAGE = "en_US:en";
   };
 }
