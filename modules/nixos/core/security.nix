@@ -28,6 +28,7 @@
   boot.kernel.sysctl = {
     # Keep software in physical RAM longer before swapping
     "vm.swappiness" = lib.mkDefault 10;
+    "vm.page-cluster" = 0;
 
     # Improve filesystem cache management
     "vm.vfs_cache_pressure" = 50;
