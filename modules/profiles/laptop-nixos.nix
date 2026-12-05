@@ -1,5 +1,5 @@
 # Profile: laptop-nixos — NixOS extras for pc-portatil (TLP, Bluetooth + GitLab Runner)
-{...}: {
+{pkgs, ...}: {
   imports = [
     ../nixos/services/gitlab-runner.nix
   ];
