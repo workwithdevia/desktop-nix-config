@@ -20,17 +20,6 @@
     kernelModules = ["kvm-intel" "dm-thin-pool"];
   };
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/8217bdb2-ad82-4fe2-9d5d-ba9f6dbb90bd";
-    fsType = "ext4";
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/8DC5-D384";
-    fsType = "vfat";
-    options = ["fmask=0022" "dmask=0022"];
-  };
-
   swapDevices = [];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

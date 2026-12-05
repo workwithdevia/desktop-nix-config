@@ -4,18 +4,14 @@
   ...
 }: {
   home.packages = with pkgs; [
-    (python314.withPackages (ps: [
-      ps.marimo
-      ps.pytest
-    ]))
-    sqlite
-    uv
+    python3Packages.marimo
+    python3Packages.pytest
     cargo
     rustc
     rustfmt
     clippy
     typst
+    mold
+    sccache
   ];
-
-  programs.devenv.enable = true;
 }

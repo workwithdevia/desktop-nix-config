@@ -6,4 +6,6 @@
       enable = true;
     };
   };
+
+  programs.devenv.enable = true;
 }
