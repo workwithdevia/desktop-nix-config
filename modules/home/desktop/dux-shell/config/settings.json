@@ -179,7 +179,7 @@
     }
   ],
   "displayNameMode": "system",
-  "currentThemeName": "dynamic",
+  "currentThemeName": "pink",
   "customThemeFile": "",
   "registryThemeVariants": {},
   "radiusStrength": 38,
@@ -304,7 +304,7 @@
       ]
     }
   ],
-  "currentThemeCategory": "dynamic",
+  "currentThemeCategory": "generic",
   "matugenScheme": "scheme-tonal-spot",
   "matugenContrast": 0.17,
   "matugenSpec": "2025",

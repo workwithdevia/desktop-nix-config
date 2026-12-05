@@ -11,7 +11,8 @@
     baseSettings
     // {
       # No sincronizar automáticamente el modo de color.
-      syncModeWithPortal = false;
+      currentThemeName = "pink";
+      currentThemeCategory = "generic";
 
       # Activar batería exclusivamente en el portátil.
       barConfigs = map (
