@@ -106,6 +106,7 @@ config.max_fps = 240
 config.enable_kitty_graphics = true
 
 -- Input handling
+config.bypass_mouse_reporting_modifiers = "SHIFT"
 config.use_dead_keys = false
 config.send_composed_key_when_left_alt_is_pressed = false
 config.send_composed_key_when_right_alt_is_pressed = false
@@ -144,6 +145,13 @@ config.keys = {
 		mods = "CTRL|SHIFT",
 		action = wezterm.action.PasteFrom("Clipboard"),
 	},
+
+    {
+        key = "X",
+        mods = "CTRL|SHIFT",
+        action = wezterm.action.ActivateCopyMode,
+    },
+
 }
 
 return config
