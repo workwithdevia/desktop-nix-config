@@ -179,7 +179,7 @@
     }
   ],
   "displayNameMode": "system",
-  "currentThemeName": "pink",
+  "currentThemeName": "purple",
   "customThemeFile": "",
   "registryThemeVariants": {},
   "radiusStrength": 38,
@@ -430,13 +430,13 @@
     },
     {
       "id": "nightMode",
-      "enabled": true,
+      "enabled": false,
       "w": 4,
       "h": 1
     },
     {
       "id": "darkMode",
-      "enabled": true,
+      "enabled": false,
       "w": 4,
       "h": 1
     },
