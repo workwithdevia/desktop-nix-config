@@ -847,7 +847,11 @@
         },
         {
           "id": "battery",
-          "enabled": false
+          "enabled": false,
+          "showBatteryPercentOnlyOnBattery": true,
+          "showBatteryTime": true,
+          "showBatteryPowerCharging": true,
+          "showBatteryPowerDischarging": true
         },
         {
           "id": "controlCenterButton",
