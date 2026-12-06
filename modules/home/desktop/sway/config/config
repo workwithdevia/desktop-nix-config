@@ -8,6 +8,10 @@ input type:keyboard {
     #xkb_options "lv3:ralt_switch"
 }
 
+input type:touchpad {
+    tap enabled
+}
+
 
 ############################
 # Workspaces

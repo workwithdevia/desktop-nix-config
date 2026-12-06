@@ -7,42 +7,42 @@
     builtins.readFile ../home/desktop/dux-shell/config/settings.json
   );
 
+  # Dux Shell utiliza session.json en minúsculas.
   sessionFile = ../home/desktop/dux-shell/config/session.json;
 
-  baseSessions =
-    if builtins.pathExists sessionFile
-    then builtins.fromJSON (builtins.readFile sessionFile)
-    else {};
+  baseSessions = builtins.fromJSON (
+    builtins.readFile sessionFile
+  );
 
+  # Solo el portátil fuerza el modo claro.
   laptopSessions =
     baseSessions
     // {
-      # Forzar modo claro.
       isLightMode = true;
     };
 
   laptopSettings =
     baseSettings
     // {
-      # No sincronizar automáticamente el modo de color.
+      # Tema y sincronización de color.
       currentThemeName = "pink";
       syncModeWithPortal = false;
 
-      # Activar batería exclusivamente en el portátil.
+      # Activar el widget de batería.
       barConfigs = map (
         bar:
           bar
           // {
             rightWidgets = map (
-              w:
-                if (w.id or "") == "battery"
-                then w // {enabled = true;}
-                else w
+              widget:
+                if (widget.id or "") == "battery"
+                then widget // {enabled = true;}
+                else widget
             ) (bar.rightWidgets or []);
           }
       ) (baseSettings.barConfigs or []);
 
-      # Ocultar el interruptor de Dark Mode.
+      # Deshabilitar completamente el interruptor de Dark Mode.
       controlCenterWidgets = map (
         widget:
           if (widget.id or "") == "darkMode"
@@ -51,15 +51,41 @@
       ) (baseSettings.controlCenterWidgets or []);
     };
 in {
-  home.file.".config/dms/settings.json".source = lib.mkForce (
-    pkgs.writeText
-    "dms-settings-laptop.json"
-    (builtins.toJSON laptopSettings)
-  );
+  # HP Elantech Touchpad.
+  # Habilitar tap-to-click, clic por dedos y desplazamiento.
+  wayland.windowManager.sway.config.input."type:touchpad" = {
+    tap = "enabled";
+    tap_button_map = "lrm";
 
-  home.file.".local/state/DankMaterialShell/session.json".source = lib.mkForce (
-    pkgs.writeText
-    "dms-session-laptop.json"
-    (builtins.toJSON laptopSessions)
-  );
+    click_method = "clickfinger";
+    clickfinger_button_map = "lrm";
+
+    scroll_method = "two_finger";
+    natural_scroll = "disabled";
+
+    dwt = "enabled";
+    drag = "enabled";
+  };
+
+  # Forzar reemplazo de configuraciones antiguas.
+  home.file.".config/dms/settings.json" = {
+    source = lib.mkForce (
+      pkgs.writeText
+      "dms-settings-laptop.json"
+      (builtins.toJSON laptopSettings)
+    );
+
+    force = true;
+  };
+
+  # IMPORTANTE: ruta correcta, dms en minúsculas.
+  home.file.".local/state/dms/session.json" = {
+    source = lib.mkForce (
+      pkgs.writeText
+      "dms-session-laptop.json"
+      (builtins.toJSON laptopSessions)
+    );
+
+    force = true;
+  };
 }
