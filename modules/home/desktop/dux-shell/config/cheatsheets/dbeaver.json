@@ -1,0 +1,16 @@
+{
+  "title": "DBeaver Keybinds",
+  "provider": "dbeaver",
+  "binds": {
+    "SQL Editor": [
+      { "key": "Alt + x", "desc": "Execute script" },
+      { "key": "Ctrl + Enter", "desc": "Execute statement (Sway captures it: terminal)" },
+      { "key": "Ctrl + ]", "desc": "New SQL script" },
+      { "key": "Ctrl + Space", "desc": "Auto-complete" }
+    ],
+    "Navigator": [
+      { "key": "F4", "desc": "Edit selected object" },
+      { "key": "F5", "desc": "Refresh" }
+    ]
+  }
+}

@@ -1,3 +1,6 @@
+# Lazygit + generador de mensajes de commit con Goose (OpenRouter).
+# Se usa `goose` directamente (sin el wrapper de agent.nix) para no arrancar
+# el MCP de GitLab, y en modo `chat` para que el modelo no pueda ejecutar nada.
 {
   pkgs,
   config,
@@ -16,32 +19,20 @@
 
   hasOpenRouterSecret = openrouterSecret != null;
 
-  # Cline CLI oficial, utilizando el binario precompilado de npm.
-  # Se descarga automáticamente la primera vez que se ejecuta.
-  clineVersion = "3.0.76";
+  # Mismo modelo por defecto que agent.nix. Se puede cambiar al vuelo con
+  # GOOSE_COMMIT_MODEL=... antes de abrir lazygit.
+  defaultModel = (import ./goose-models.nix).commit;
 
-  clineCli = pkgs.writeShellApplication {
-    name = "cline";
-
-    runtimeInputs = [
-      pkgs.nodejs
-    ];
-
-    text = ''
-      exec npx --yes --package=cline@${clineVersion} cline "$@"
-    '';
-  };
-
-  # Prompt (en inglés) que recibe Cline junto con la lista de archivos y el diff por stdin.
+  # Prompt (en inglés). Goose recibe este texto + la lista de archivos + el diff
+  # en un único archivo de instrucciones.
   # Pide un JSON con "summary" y "description", que son los dos campos de la
   # ventana de commit de lazygit (Commit summary / Commit description).
-  # Vive en un archivo aparte para no pelear con las comillas de bash.
   commitPromptFile = pkgs.writeText "lazygit-commit-prompt.txt" ''
     You are an expert at writing Git commit messages.
 
-    Analyze ONLY the staged changes received through stdin (a list of staged
-    files followed by the diff) and write a single commit message for them,
-    following Conventional Commits.
+    Analyze ONLY the staged changes included at the end of this message (a list
+    of staged files followed by the diff) and write a single commit message for
+    them, following Conventional Commits.
 
     The commit message has two parts:
 
@@ -72,8 +63,8 @@
   '';
 
   # Generador de mensajes de commit.
-  clineCommitMessage = pkgs.writeShellApplication {
-    name = "lazygit-cline-commit";
+  gooseCommitMessage = pkgs.writeShellApplication {
+    name = "lazygit-goose-commit";
 
     runtimeInputs = with pkgs; [
       git
@@ -82,7 +73,7 @@
       gnused
       coreutils
       wl-clipboard
-      clineCli
+      goose
     ];
 
     text = ''
@@ -145,24 +136,31 @@
       )"
       fallback_scope="''${fallback_scope:-repo}"
 
-      echo "Generando mensaje mediante Cline + OpenRouter..."
+      # Archivo de instrucciones: prompt + lista de archivos + diff (acotado
+      # para no reventar el contexto del modelo).
+      prompt_tmp="$(mktemp)"
+      trap 'rm -f "$prompt_tmp"' EXIT
+      {
+        cat "$PROMPT_FILE"
+        printf '\n\nStaged files:\n%s\n\nDiff:\n' "$files"
+        { git diff --cached --no-ext-diff --no-color | head -c 150000; } || true
+      } > "$prompt_tmp"
 
-      # Analizar exclusivamente los cambios preparados (lista de archivos + diff).
-      raw="$(
-        {
-          printf 'Staged files:\n%s\n\nDiff:\n' "$files"
-          git diff --cached --no-ext-diff --no-color
-        } |
-          cline \
-            --json \
-            --provider openrouter \
-            --plan \
-            "$(< "$PROMPT_FILE")" |
-          jq -er 'select(.type == "run_result") | .text'
-      )"
+      echo "Generando mensaje mediante Goose + OpenRouter..."
+
+      # Goose en modo `chat`: sin herramientas, solo responde texto.
+      export GOOSE_PROVIDER=openrouter
+      export GOOSE_MODEL="''${GOOSE_COMMIT_MODEL:-${defaultModel}}"
+      export GOOSE_MODE=chat
+      export GOOSE_DISABLE_KEYRING=1
+
+      if ! raw="$(goose run --no-session --quiet -i "$prompt_tmp")"; then
+        echo "Error: Goose falló. Prueba:  goose run --help"
+        exit 1
+      fi
 
       if [[ -z "$raw" ]]; then
-        echo "Error: Cline no devolvió ninguna respuesta."
+        echo "Error: Goose no devolvió ninguna respuesta."
         exit 1
       fi
 
@@ -175,7 +173,7 @@
             | select((.summary // "") != "")
           '
       )" || [[ -z "$json" ]]; then
-        echo "Error: la respuesta de Cline no es el JSON esperado:"
+        echo "Error: la respuesta de Goose no es el JSON esperado:"
         echo
         printf '%s\n' "$raw"
         exit 1
@@ -219,6 +217,18 @@
       printf '%s\n' "$message"
     '';
   };
+
+  gooseIssue = pkgs.writeShellApplication {
+    name = "goose-issue";
+    runtimeInputs = with pkgs; [bubblewrap coreutils gawk git glab gnugrep gnused goose jq python3 wl-clipboard];
+    text = ''
+      export GOOSE_MODEL_PLAN="''${GOOSE_MODEL_PLAN:-${(import ./goose-models.nix).planner}}"
+      export GOOSE_MODEL_IMPLEMENT="''${GOOSE_MODEL_IMPLEMENT:-${(import ./goose-models.nix).implementer}}"
+      export GOOSE_MODEL_REVIEW="''${GOOSE_MODEL_REVIEW:-${(import ./goose-models.nix).reviewer}}"
+      ${lib.optionalString hasOpenRouterSecret "export GOOSE_OPENROUTER_KEY_FILE=${lib.escapeShellArg openrouterSecret}"}
+      ${builtins.readFile ../../../../scripts/goose-issue}
+    '';
+  };
 in {
   programs.lazygit = {
     enable = true;
@@ -226,24 +236,27 @@ in {
     settings = {
       customCommands = lib.optionals hasOpenRouterSecret [
         {
-          # Ctrl+Shift+C. Cámbiala si choca con tu terminal o multiplexor.
-          key = "<ctrl+shift+c>";
+          # F5: Ctrl+Shift+C no sirve porque WezTerm lo captura para copiar,
+          # y Ctrl+<letra> suele estar tomado por Sway ($mod = Control).
+          key = "<f5>";
           context = "files";
 
-          description = "Generate commit with Cline + OpenRouter";
-          loadingText = "Generating commit message with Cline...";
+          description = "Generate commit with Goose + OpenRouter";
+          loadingText = "Generating commit message with Goose...";
 
-          command = "${clineCommitMessage}/bin/lazygit-cline-commit";
+          command = "${gooseCommitMessage}/bin/lazygit-goose-commit";
 
           output = "popup";
-          outputTitle = "Cline + OpenRouter";
+          outputTitle = "Goose + OpenRouter";
         }
       ];
     };
   };
 
   home.packages = [
-    clineCli
     pkgs.wl-clipboard
+    pkgs.glab
+    pkgs.bubblewrap
+    gooseIssue
   ];
 }

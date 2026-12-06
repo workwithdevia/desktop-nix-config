@@ -1,0 +1,17 @@
+{
+  "title": "qBittorrent Keybinds",
+  "provider": "qbittorrent",
+  "binds": {
+    "Torrents": [
+      { "key": "Ctrl + o", "desc": "Add torrent file" },
+      { "key": "Ctrl + Shift + o", "desc": "Add torrent link" },
+      { "key": "Ctrl + s", "desc": "Resume selected" },
+      { "key": "Ctrl + p", "desc": "Pause selected" },
+      { "key": "Del", "desc": "Remove selected" }
+    ],
+    "Application": [
+      { "key": "Alt + o", "desc": "Options" },
+      { "key": "Ctrl + q", "desc": "Quit" }
+    ]
+  }
+}

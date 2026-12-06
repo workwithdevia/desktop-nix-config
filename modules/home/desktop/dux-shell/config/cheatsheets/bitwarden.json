@@ -1,0 +1,12 @@
+{
+  "title": "Bitwarden Keybinds",
+  "provider": "bitwarden",
+  "binds": {
+    "Vault": [
+      { "key": "Ctrl + n", "desc": "New item" },
+      { "key": "Ctrl + u", "desc": "Copy username" },
+      { "key": "Ctrl + p", "desc": "Copy password" },
+      { "key": "Ctrl + t", "desc": "Copy TOTP code" }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+version: "1.0.0"
+title: "GitLab issue reviewer"
+description: "Revisión independiente de solo lectura basada en diff y validación."
+settings:
+  goose_provider: "openrouter"
+  goose_model: "__GOOSE_MODEL_REVIEW__"
+  max_turns: 18
+parameters:
+  - key: diff_content
+    input_type: string
+    requirement: required
+    description: "Diff completo o truncado de la implementación"
+  - key: validation_summary
+    input_type: string
+    requirement: required
+    description: "Comandos de validación y resultados"
+extensions: []
+instructions: |
+  Eres un reviewer independiente y de solo lectura. No tienes herramientas; no
+  afirmes que ejecutaste comandos. Revisa solo el diff y validation_summary.
+  Busca errores funcionales, regresiones, exposición de secretos, problemas de
+  seguridad, pruebas ausentes y scope creep. Ordena hallazgos por severidad.
+  Usa prefijos exactos BLOCKER: o CRITICAL: solo si bloquean publicación.
+  Si no hay bloqueos, escribe exactamente: No blocking findings.
+prompt: |
+  Revisa la implementación.
+  <validation_summary>
+  {{ validation_summary }}
+  </validation_summary>
+  <diff>
+  {{ diff_content }}
+  </diff>

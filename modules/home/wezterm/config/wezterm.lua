@@ -154,4 +154,46 @@ config.keys = {
 
 }
 
+-- --- MOUSE: la selección la gestiona WezTerm, no Zellij ni las apps ---
+-- Con `mouse_reporting = true` estos bindings se aplican aunque Zellij/nvim pidan
+-- el mouse. Así el click izquierdo ya no llega a Zellij (sin menús raros) y la
+-- selección no se borra al soltar: se copia y queda marcada hasta el próximo click.
+-- La rueda sigue yendo a Zellij, por lo que el scroll funciona igual.
+local act = wezterm.action
+local function bind(event, mods, action)
+	return { event = event, mods = mods, action = action, mouse_reporting = true }
+end
+
+config.mouse_bindings = {
+	-- Click izquierdo: seleccionar celda / palabra / línea
+	bind({ Down = { streak = 1, button = "Left" } }, "NONE", act.SelectTextAtMouseCursor("Cell")),
+	bind({ Down = { streak = 2, button = "Left" } }, "NONE", act.SelectTextAtMouseCursor("Word")),
+	bind({ Down = { streak = 3, button = "Left" } }, "NONE", act.SelectTextAtMouseCursor("Line")),
+	bind({ Drag = { streak = 1, button = "Left" } }, "NONE", act.ExtendSelectionToMouseCursor("Cell")),
+	bind({ Drag = { streak = 2, button = "Left" } }, "NONE", act.ExtendSelectionToMouseCursor("Word")),
+	bind({ Drag = { streak = 3, button = "Left" } }, "NONE", act.ExtendSelectionToMouseCursor("Line")),
+
+	-- Al soltar: copiar a clipboard + primary y mantener la selección visible.
+	-- Un click simple sobre una URL la abre.
+	bind(
+		{ Up = { streak = 1, button = "Left" } },
+		"NONE",
+		act.CompleteSelectionOrOpenLinkAtMouseCursor("ClipboardAndPrimarySelection")
+	),
+	bind({ Up = { streak = 2, button = "Left" } }, "NONE", act.CompleteSelection("ClipboardAndPrimarySelection")),
+	bind({ Up = { streak = 3, button = "Left" } }, "NONE", act.CompleteSelection("ClipboardAndPrimarySelection")),
+
+	-- Alt + arrastrar: selección rectangular (útil con paneles de Zellij en vertical)
+	bind({ Down = { streak = 1, button = "Left" } }, "ALT", act.SelectTextAtMouseCursor("Block")),
+	bind({ Drag = { streak = 1, button = "Left" } }, "ALT", act.ExtendSelectionToMouseCursor("Block")),
+	bind({ Up = { streak = 1, button = "Left" } }, "ALT", act.CompleteSelection("ClipboardAndPrimarySelection")),
+
+	-- Click derecho: pegar clipboard. Click central: pegar selección primaria.
+	-- Los "Up" se anulan para que Zellij no reciba eventos sueltos.
+	bind({ Down = { streak = 1, button = "Right" } }, "NONE", act.PasteFrom("Clipboard")),
+	bind({ Up = { streak = 1, button = "Right" } }, "NONE", act.Nop),
+	bind({ Down = { streak = 1, button = "Middle" } }, "NONE", act.PasteFrom("PrimarySelection")),
+	bind({ Up = { streak = 1, button = "Middle" } }, "NONE", act.Nop),
+}
+
 return config

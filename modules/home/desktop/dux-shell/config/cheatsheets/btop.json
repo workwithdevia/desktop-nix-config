@@ -1,0 +1,27 @@
+{
+  "title": "Btop Keybinds",
+  "provider": "btop",
+  "binds": {
+    "General": [
+      { "key": "Esc or m", "desc": "Main menu" },
+      { "key": "o", "desc": "Options" },
+      { "key": "h or F1", "desc": "Help" },
+      { "key": "q", "desc": "Quit" }
+    ],
+    "Layout": [
+      { "key": "1 / 2 / 3 / 4", "desc": "Toggle CPU / Mem / Net / Proc boxes" },
+      { "key": "p / Shift + p", "desc": "Next / Previous preset" }
+    ],
+    "Processes": [
+      { "key": "Up / Down", "desc": "Select process" },
+      { "key": "Enter", "desc": "Process details" },
+      { "key": "f", "desc": "Filter processes" },
+      { "key": "t", "desc": "Tree view" },
+      { "key": "+ / -", "desc": "Expand / Collapse tree branch" },
+      { "key": "Left / Right", "desc": "Change sort column" },
+      { "key": "r", "desc": "Reverse sort order" },
+      { "key": "k", "desc": "Kill process" },
+      { "key": "s", "desc": "Send signal" }
+    ]
+  }
+}
