@@ -12,7 +12,15 @@ in {
     ../home/desktop
   ];
 
-  home.packages = [agePluginSshagent];
+  home.packages = [
+    agePluginSshagent
+    pkgs.sops
+    pkgs.ssh-to-age
+  ];
+
+  # `sops` interactivo (editar/crear secretos): identidad del plugin age-plugin-sshagent.
+  # La clave Ed25519 vive en el agente de Bitwarden (SSH_AUTH_SOCK) y no toca el disco.
+  home.sessionVariables.SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
 
   sops.age.plugins = [agePluginSshagent];
 
@@ -23,7 +31,7 @@ in {
     };
   };
 
-  # Same key source as the NixOS layer (hosts/<host>/secrets.yaml):
+  # Activación de secretos al login: clave del host (no depende de Bitwarden).
   # The private key is derived from the ed25519 host key via ssh-to-age.
   sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
 }

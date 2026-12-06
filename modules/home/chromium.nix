@@ -5,6 +5,10 @@
     package = pkgs.ungoogled-chromium;
 
     commandLineArgs = [
+      # Almacén de contraseñas: GNOME Keyring (libsecret). Bajo Sway Chromium no detecta
+      # el escritorio y usaría el almacén básico o pediría crear uno.
+      "--password-store=gnome-libsecret"
+
       # Wayland nativo (evita pasar por XWayland)
       "--ozone-platform-hint=auto"
 
