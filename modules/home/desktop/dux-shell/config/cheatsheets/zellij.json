@@ -1,0 +1,43 @@
+{
+  "title": "Zellij Keybinds",
+  "provider": "zellij",
+  "binds": {
+    "Panes": [
+      { "key": "Alt + n", "desc": "New pane (right)" },
+      { "key": "Alt + Shift + n", "desc": "New pane (down)" },
+      { "key": "Alt + e", "desc": "Close pane" },
+      { "key": "Alt + r", "desc": "Rename pane" },
+      { "key": "Alt + f", "desc": "Toggle fullscreen pane" },
+      { "key": "Alt + b", "desc": "Toggle pane frames" },
+      { "key": "Alt + 0", "desc": "Toggle floating panes" }
+    ],
+    "Focus, Move & Resize": [
+      { "key": "Alt + h / j / k / l", "desc": "Move focus (h / l also switch tab at the edge)" },
+      { "key": "Super + Shift + h / j / k / l", "desc": "Move pane" },
+      { "key": "Ctrl + Alt + h / j / k / l", "desc": "Resize pane" }
+    ],
+    "Tabs": [
+      { "key": "Ctrl + n", "desc": "New tab (terminal layout)" },
+      { "key": "Ctrl + r", "desc": "Rename tab (Sway captures it: resize mode)" },
+      { "key": "Ctrl + e", "desc": "Close tab (Sway captures it)" },
+      { "key": "Ctrl + Shift + Left / Right", "desc": "Previous / Next tab" },
+      { "key": "Ctrl + Alt + Shift + Left / Right", "desc": "Move tab left / right" }
+    ],
+    "Scroll, Search & Copy": [
+      { "key": "Ctrl + Shift + y", "desc": "Enter scroll mode (y or c copies and exits)" },
+      { "key": "Alt + Shift + Up / Down", "desc": "Scroll line up / down" },
+      { "key": "Ctrl + Shift + Up / Down", "desc": "Scroll page up / down" },
+      { "key": "Ctrl + f", "desc": "Search (Sway captures it: fullscreen)" },
+      { "key": "n / Shift + n", "desc": "Next / Previous search result" },
+      { "key": "c / w / o", "desc": "Search: case / wrap / whole word" }
+    ],
+    "Session": [
+      { "key": "Alt + t", "desc": "Detach session" },
+      { "key": "Alt + q", "desc": "Quit Zellij" }
+    ],
+    "Mouse (handled by WezTerm)": [
+      { "key": "Left drag", "desc": "Select + copy to clipboard" },
+      { "key": "Wheel", "desc": "Scroll the pane (Zellij)" }
+    ]
+  }
+}

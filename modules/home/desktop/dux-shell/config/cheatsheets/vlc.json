@@ -1,0 +1,26 @@
+{
+  "title": "VLC Keybinds",
+  "provider": "vlc",
+  "binds": {
+    "Playback": [
+      { "key": "Space", "desc": "Play / Pause" },
+      { "key": "s", "desc": "Stop" },
+      { "key": "n / p", "desc": "Next / Previous item" },
+      { "key": "[ / ] / =", "desc": "Slower / Faster / Normal speed" },
+      { "key": "Shift + Left / Right", "desc": "Seek 3 seconds" },
+      { "key": "Alt + Left / Right", "desc": "Seek 10 seconds" }
+    ],
+    "Video": [
+      { "key": "f", "desc": "Toggle fullscreen" },
+      { "key": "Esc", "desc": "Leave fullscreen" },
+      { "key": "a", "desc": "Cycle aspect ratio" }
+    ],
+    "Audio & Subtitles": [
+      { "key": "m", "desc": "Mute" },
+      { "key": "b", "desc": "Cycle audio track" },
+      { "key": "v", "desc": "Cycle subtitle track" },
+      { "key": "g / h", "desc": "Subtitle delay - / +" },
+      { "key": "j / k", "desc": "Audio delay - / +" }
+    ]
+  }
+}

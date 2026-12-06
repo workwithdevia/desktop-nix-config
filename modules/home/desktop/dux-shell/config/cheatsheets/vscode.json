@@ -1,0 +1,34 @@
+{
+  "title": "VS Code Keybinds",
+  "provider": "vscode",
+  "binds": {
+    "Note": [
+      { "key": "Sway uses Ctrl as modifier", "desc": "Ctrl+D/F/E/R/G/M/Shift+P/F/W/S are captured by Sway" }
+    ],
+    "General": [
+      { "key": "F1", "desc": "Command palette (Ctrl+Shift+P is taken by Sway)" },
+      { "key": "Ctrl + p", "desc": "Quick open file" },
+      { "key": "Ctrl + b", "desc": "Toggle sidebar" },
+      { "key": "Ctrl + `", "desc": "Toggle integrated terminal" },
+      { "key": "Ctrl + s", "desc": "Save" }
+    ],
+    "Panels": [
+      { "key": "Ctrl + Shift + e", "desc": "Explorer" },
+      { "key": "Ctrl + Shift + g", "desc": "Source control" }
+    ],
+    "Editing": [
+      { "key": "Ctrl + /", "desc": "Toggle line comment" },
+      { "key": "Alt + Up / Down", "desc": "Move line up / down" },
+      { "key": "Ctrl + Shift + k", "desc": "Delete line" },
+      { "key": "Ctrl + Shift + l", "desc": "Select all occurrences of selection" },
+      { "key": "Ctrl + .", "desc": "Quick fix" },
+      { "key": "Ctrl + Space", "desc": "Trigger suggestions" }
+    ],
+    "Navigation": [
+      { "key": "F2", "desc": "Rename symbol" },
+      { "key": "Ctrl + Shift + o", "desc": "Go to symbol in file" },
+      { "key": "Alt + Left / Right", "desc": "Navigate back / forward" },
+      { "key": "Ctrl + w", "desc": "Close editor" }
+    ]
+  }
+}

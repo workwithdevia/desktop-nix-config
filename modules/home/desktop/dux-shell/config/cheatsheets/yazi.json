@@ -1,0 +1,37 @@
+{
+  "title": "Yazi Keybinds",
+  "provider": "yazi",
+  "binds": {
+    "Navigation": [
+      { "key": "h / j / k / l", "desc": "Parent / Down / Up / Open or enter" },
+      { "key": "gg / G", "desc": "Top / Bottom" },
+      { "key": "g h / g c / g d", "desc": "Go to ~ / ~/.config / ~/Downloads" },
+      { "key": "z / Z", "desc": "Jump with fzf / zoxide" },
+      { "key": "~ or F1", "desc": "Help (all keybindings)" }
+    ],
+    "Selection": [
+      { "key": "Space", "desc": "Toggle select file" },
+      { "key": "v", "desc": "Visual mode" },
+      { "key": "Ctrl + a", "desc": "Select all" }
+    ],
+    "File operations": [
+      { "key": "y / x / p", "desc": "Yank (copy) / Cut / Paste" },
+      { "key": "d / D", "desc": "Trash / Delete permanently" },
+      { "key": "a", "desc": "Create file (end with / for a directory)" },
+      { "key": "r", "desc": "Rename" },
+      { "key": "o / O", "desc": "Open / Open with..." }
+    ],
+    "Search & View": [
+      { "key": "/", "desc": "Find in current directory" },
+      { "key": "s / S", "desc": "Search by name (fd) / content (ripgrep)" },
+      { "key": "f", "desc": "Filter" },
+      { "key": ".", "desc": "Toggle hidden files" }
+    ],
+    "Tabs & Misc": [
+      { "key": "t", "desc": "New tab" },
+      { "key": "1-9", "desc": "Go to tab" },
+      { "key": ": or ;", "desc": "Run shell command" },
+      { "key": "q", "desc": "Quit" }
+    ]
+  }
+}

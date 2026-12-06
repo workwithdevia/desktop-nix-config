@@ -155,6 +155,8 @@ default_mode "normal"
 // Options:
 //   - true (default)
 //   - false
+// La selección con el mouse la hace WezTerm (ver mouse_bindings en wezterm.lua).
+// Se deja en true solo para que la rueda haga scroll en Zellij.
 mouse_mode true
 
 // Configure the scroll back buffer size
@@ -185,7 +187,7 @@ copy_clipboard "system"
 
 // Enable or disable automatic copy (and clear) of selection when releasing mouse
 // Default: true
-copy_on_select true
+copy_on_select false
 
 // Path to the default editor to use to edit pane scrollbuffer
 // Default: $EDITOR or $VISUAL
