@@ -7,12 +7,26 @@
     builtins.readFile ../home/desktop/dux-shell/config/settings.json
   );
 
+  sessionFile = ../home/desktop/dux-shell/config/session.json;
+
+  baseSessions =
+    if builtins.pathExists sessionFile
+    then builtins.fromJSON (builtins.readFile sessionFile)
+    else {};
+
+  laptopSessions =
+    baseSessions
+    // {
+      # Forzar modo claro.
+      isLightMode = true;
+    };
+
   laptopSettings =
     baseSettings
     // {
       # No sincronizar automáticamente el modo de color.
       currentThemeName = "pink";
-      currentThemeCategory = "generic";
+      syncModeWithPortal = false;
 
       # Activar batería exclusivamente en el portátil.
       barConfigs = map (
@@ -41,5 +55,11 @@ in {
     pkgs.writeText
     "dms-settings-laptop.json"
     (builtins.toJSON laptopSettings)
+  );
+
+  home.file.".local/state/DankMaterialShell/session.json".source = lib.mkForce (
+    pkgs.writeText
+    "dms-session-laptop.json"
+    (builtins.toJSON laptopSessions)
   );
 }
