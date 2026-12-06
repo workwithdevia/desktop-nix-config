@@ -13,8 +13,8 @@
   gitlabApiUrl = "https://gitlab.com/api/v4";
   gitlabMcpVersion = "2.3.31";
   # true => el MCP solo expone herramientas de lectura.
-  gitlabReadOnly = false;
-  defaultModel = "anthropic/claude-sonnet-5.5";
+  gitlabReadOnly = true;
+  defaultModel = (import ./goose-models.nix).interactive;
 
   # Los nombres de las claves son visibles en el YAML cifrado de sops.
   secretsText = builtins.readFile config.sops.defaultSopsFile;

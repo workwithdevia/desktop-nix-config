@@ -1,5 +1,5 @@
 # Lazygit + generador de mensajes de commit con Goose (OpenRouter).
-# Se usa `goose-cli` directamente (sin el wrapper de agent.nix) para no arrancar
+# Se usa `goose` directamente (sin el wrapper de agent.nix) para no arrancar
 # el MCP de GitLab, y en modo `chat` para que el modelo no pueda ejecutar nada.
 {
   pkgs,
@@ -21,7 +21,7 @@
 
   # Mismo modelo por defecto que agent.nix. Se puede cambiar al vuelo con
   # GOOSE_COMMIT_MODEL=... antes de abrir lazygit.
-  defaultModel = "anthropic/claude-sonnet-5.5";
+  defaultModel = (import ./goose-models.nix).commit;
 
   # Prompt (en inglés). Goose recibe este texto + la lista de archivos + el diff
   # en un único archivo de instrucciones.
@@ -73,7 +73,7 @@
       gnused
       coreutils
       wl-clipboard
-      goose-cli
+      goose
     ];
 
     text = ''
@@ -217,6 +217,18 @@
       printf '%s\n' "$message"
     '';
   };
+
+  gooseIssue = pkgs.writeShellApplication {
+    name = "goose-issue";
+    runtimeInputs = with pkgs; [bubblewrap coreutils gawk git glab gnugrep gnused goose jq python3 wl-clipboard];
+    text = ''
+      export GOOSE_MODEL_PLAN="''${GOOSE_MODEL_PLAN:-${(import ./goose-models.nix).planner}}"
+      export GOOSE_MODEL_IMPLEMENT="''${GOOSE_MODEL_IMPLEMENT:-${(import ./goose-models.nix).implementer}}"
+      export GOOSE_MODEL_REVIEW="''${GOOSE_MODEL_REVIEW:-${(import ./goose-models.nix).reviewer}}"
+      ${lib.optionalString hasOpenRouterSecret "export GOOSE_OPENROUTER_KEY_FILE=${lib.escapeShellArg openrouterSecret}"}
+      ${builtins.readFile ../../../../scripts/goose-issue}
+    '';
+  };
 in {
   programs.lazygit = {
     enable = true;
@@ -243,5 +255,8 @@ in {
 
   home.packages = [
     pkgs.wl-clipboard
+    pkgs.glab
+    pkgs.bubblewrap
+    gooseIssue
   ];
 }
