@@ -52,6 +52,8 @@
         ".local/share/nix"
         ".local/share/direnv"
         ".local/share/zoxide"
+        ".npm"
+        ".local/share/goose"
         ".cache/gitstatus"
         ".cache/p10k-workwithdevia"
 

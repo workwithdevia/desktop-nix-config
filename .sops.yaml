@@ -1,12 +1,15 @@
 keys:
   - &pc-wwd age1v3ryu5e0ylwu9qz05s0qwa49u55m7pv4xlmmtgjn092wf782vd7qkt6ynh
+  - &wwd-agent age1pwews0fm2lehnt0tz0cj2gmzfrk2cheq0cytc3hlc9hxnmpnacpqj6j5gz
 
 creation_rules:
   - path_regex: hosts/pc-wwd/secrets\.yaml$
     key_groups:
       - age:
           - *pc-wwd
+          - *wwd-agent
   - path_regex: hosts/pc-portatil/secrets\.yaml$
     key_groups:
       - age:
           - *pc-wwd
+          - *wwd-agent
