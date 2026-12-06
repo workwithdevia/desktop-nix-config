@@ -29,7 +29,10 @@
               homeDirectory = "/home/${username}";
               stateVersion = "26.11";
             };
-            sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+            sops = {
+              defaultSopsFile = ../hosts/pc-wwd/secrets.yaml;
+              age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+            };
           }
         ];
     };
