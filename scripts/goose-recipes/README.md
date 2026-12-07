@@ -10,7 +10,7 @@
 
 ## Permisos y aislamiento
 
-Goose se ejecuta en `GOOSE_MODE=auto` solo dentro de Bubblewrap. El sandbox comparte red con OpenRouter y el MCP remoto de GitLab; la raíz del sistema se monta en solo lectura.
+Goose se ejecuta en `GOOSE_MODE=auto` solo dentro de Bubblewrap. El sandbox comparte red con OpenRouter; la raíz del sistema se monta en solo lectura.
 
 El proceso Goose no recibe variables/token de `glab`, credenciales SSH ni claves SOPS. La raíz del sistema se monta en solo lectura y se ocultan HOME, `/persist`, `/mnt`, `/media`, `/srv`, `/run/media`, secretos runtime y sockets de sesión mediante tmpfs. El Git dir común y el puntero `.git` del worktree se montan en solo lectura; solo el directorio administrativo del worktree actual (índice/HEAD), su contenido, `agent-results` y el perfil Goose dedicado son escribibles. La metadata que controla rama/base/issue y el log del wrapper quedan en solo lectura para Goose. `glab` realiza las operaciones GitLab desde el wrapper anfitrión y fuera de Goose, con confirmación humana antes de publicar. Bubblewrap comparte red y no es una VM ni sustituye revisión humana.
 
@@ -19,10 +19,6 @@ El proceso Goose no recibe variables/token de `glab`, credenciales SSH ni claves
 1. Crea las etiquetas `agent::todo`, `agent::doing` y `agent::review`.
 2. Usa `agent::todo` como opt-in explícito; el runner no toma otros issues.
 3. Autentica `glab` con una credencial limitada al proyecto, rol Developer, expiración corta y permisos necesarios para API + push (`api` y `write_repository` cuando corresponda). No la montes en el sandbox ni la guardes en el repo.
-4. El MCP oficial de GitLab no acepta Project Access Tokens ni Group Access Tokens. Goose usa OAuth MCP con el scope `mcp` en un perfil separado; autorízalo con una cuenta dedicada de rol Reporter, sin otros proyectos ni membresías innecesarias. Reporter permite leer el repositorio privado. El servidor debe tener permitido MCP para el grupo/proyecto.
-5. El perfil Goose aislado se guarda en `~/.local/share/goose-issue-agent`. Autoriza el MCP con ese perfil, no con el Goose interactivo: `mkdir -p ~/.local/share/goose-issue-agent && HOME="$HOME/.local/share/goose-issue-agent" goose configure`. Verifica que esa ruta esté persistida si quieres conservar OAuth entre reinicios en tu NixOS.
-
-El MCP se carga solo en la fase de planificación y solicita únicamente herramientas de lectura mediante `X-Gitlab-Enabled-Mcp-Server-Tools`: proyectos, issues, MRs, archivos/repositorio, ramas, commits y pipelines. Implementer y reviewer no reciben esa extensión. El filtro limita las herramientas MCP que Goose recibe; no restringe la API REST. Como Goose dispone de shell y red, trata el token OAuth del perfil MCP como credencial accesible al agente: el rol Reporter, la cuenta dedicada y la ausencia de permisos de Developer/Maintainer son controles importantes, no una garantía absoluta de solo lectura. Para una barrera fuerte contra escrituras, no entregues OAuth al proceso Goose: usa un proxy MCP remoto que solo publique operaciones de lectura o elimina la extensión MCP y entrega el contexto mediante `glab` desde el wrapper anfitrión.
 
 ## Modelos
 
