@@ -1,10 +1,14 @@
-# Fuente única de modelos Goose para agent.nix, Lazygit y goose-issue.
-# OpenRouter puede cambiar aliases, proveedores y tarifas: revisa antes de fijarlos.
+# Fuente única de modelos para Goose, LazyGit y goose-issue.
 {
-  provider = "openrouter";
-  planner = "deepseek/deepseek-v4-pro-0813";
-  implementer = "deepseek/deepseek-v4.1-flash-1017";
-  reviewer = "openrouter/free";
-  commit = "openrouter/free";
-  interactive = "deepseek/deepseek-v4.1-flash-1017";
+  provider = "litellm";
+  gateway = "http://127.0.0.1:4000";
+
+  # Google Free tier: requiere aceptación de sus condiciones de privacidad.
+  enableGeminiFreeTier = true;
+
+  planner = "goose-free";
+  implementer = "goose-free";
+  reviewer = "goose-free";
+  commit = "goose-free";
+  interactive = "goose-free";
 }

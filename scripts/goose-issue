@@ -14,8 +14,7 @@ Usage:
 
 Environment:
   REPO                         Repository path (default: current Git repository)
-  OPENROUTER_API_KEY           Dedicated, low-budget OpenRouter key
-  GOOSE_OPENROUTER_KEY_FILE    File containing that key (e.g. SOPS-rendered secret)
+  LITELLM_HOST                Local LiteLLM gateway (default: http://127.0.0.1:4000)
   GOOSE_ISSUE_AGENT_HOME       Isolated Goose profile (default: ~/.local/share/goose-issue-agent)
   GOOSE_MODEL_PLAN             Planner model override
   GOOSE_MODEL_IMPLEMENT        Implementer model override
@@ -89,9 +88,9 @@ mkdir -p "$WORKTREE_ROOT" "$META_ROOT" "$META" "$AGENT_RESULTS"
 chmod 700 "$WORKTREE_ROOT" "$META_ROOT" "$META" "$AGENT_RESULTS"
 
 prepare_recipe_dir() {
-  local model_plan="${GOOSE_MODEL_PLAN:-deepseek/deepseek-v4-pro-0813}"
-  local model_implement="${GOOSE_MODEL_IMPLEMENT:-deepseek/deepseek-v4.1-flash-1017}"
-  local model_review="${GOOSE_MODEL_REVIEW:-openrouter/free}"
+  local model_plan="${GOOSE_MODEL_PLAN:-goose-free}"
+  local model_implement="${GOOSE_MODEL_IMPLEMENT:-goose-free}"
+  local model_review="${GOOSE_MODEL_REVIEW:-goose-free}"
   [[ "$model_plan" =~ ^[A-Za-z0-9_.:/-]+$ ]] || die 'GOOSE_MODEL_PLAN contiene caracteres no permitidos.'
   [[ "$model_implement" =~ ^[A-Za-z0-9_.:/-]+$ ]] || die 'GOOSE_MODEL_IMPLEMENT contiene caracteres no permitidos.'
   [[ "$model_review" =~ ^[A-Za-z0-9_.:/-]+$ ]] || die 'GOOSE_MODEL_REVIEW contiene caracteres no permitidos.'
@@ -244,14 +243,19 @@ load_existing_issue() {
   read_issue "$META/issue.json"
 }
 
-load_openrouter_key() {
-  if [[ -z "${OPENROUTER_API_KEY:-}" ]]; then
-    local key_file="${GOOSE_OPENROUTER_KEY_FILE:-}"
-    [[ -n "$key_file" && -r "$key_file" ]] || die 'Falta OPENROUTER_API_KEY o GOOSE_OPENROUTER_KEY_FILE legible.'
-    OPENROUTER_API_KEY="$(<"$key_file")"
-  fi
-  [[ -n "$OPENROUTER_API_KEY" ]] || die 'La clave OpenRouter está vacía.'
-  export OPENROUTER_API_KEY
+wait_for_litellm() {
+  local host="${LITELLM_HOST:-http://127.0.0.1:4000}"
+  local attempt
+
+  for ((attempt = 1; attempt <= 30; attempt++)); do
+    if curl --silent --fail --max-time 2 \
+      "${host%/}/health/liveliness" >/dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  die "LiteLLM no responde en $host. Comprueba systemctl --user status litellm.service."
 }
 
 prepare_agent_home() {
@@ -362,13 +366,16 @@ run_goose_sandboxed() {
   args+=(--setenv USER "${USER:-$(id -un)}" --setenv LOGNAME "${USER:-$(id -un)}")
   args+=(--setenv PATH "$safe_path" --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM "${TERM:-xterm-256color}")
   args+=(--setenv XDG_CACHE_HOME /tmp/goose-cache)
-  args+=(--setenv GOOSE_MODE "$mode" --setenv GOOSE_PROVIDER openrouter --setenv GOOSE_DISABLE_KEYRING 1)
+  args+=(--setenv GOOSE_MODE "$mode" --setenv GOOSE_PROVIDER litellm --setenv GOOSE_DISABLE_KEYRING 1)
+  args+=(--setenv LITELLM_HOST "${LITELLM_HOST:-http://127.0.0.1:4000}")
+  args+=(--setenv LITELLM_BASE_PATH "v1/chat/completions")
+  : "${LITELLM_API_KEY:?No se recibió la clave del gateway LiteLLM.}"
+  args+=(--setenv LITELLM_API_KEY "$LITELLM_API_KEY")
   args+=(--setenv GOOSE_MAX_TURNS "$max_turns" --setenv GIT_TERMINAL_PROMPT 0)
   args+=(--setenv GIT_OPTIONAL_LOCKS 0 --setenv GIT_CONFIG_NOSYSTEM 1)
   [[ -n "${GOOSE_MODEL_PLAN:-}" ]] && args+=(--setenv GOOSE_MODEL_PLAN "$GOOSE_MODEL_PLAN")
   [[ -n "${GOOSE_MODEL_IMPLEMENT:-}" ]] && args+=(--setenv GOOSE_MODEL_IMPLEMENT "$GOOSE_MODEL_IMPLEMENT")
   [[ -n "${GOOSE_MODEL_REVIEW:-}" ]] && args+=(--setenv GOOSE_MODEL_REVIEW "$GOOSE_MODEL_REVIEW")
-  args+=(--setenv OPENROUTER_API_KEY "$OPENROUTER_API_KEY")
   [[ -n "${SSL_CERT_FILE:-}" ]] && args+=(--setenv SSL_CERT_FILE "$SSL_CERT_FILE")
   [[ -n "${NIX_SSL_CERT_FILE:-}" ]] && args+=(--setenv NIX_SSL_CERT_FILE "$NIX_SSL_CERT_FILE")
   bwrap "${args[@]}" "$goose_bin" run --recipe "$recipe" "$@"
@@ -545,7 +552,7 @@ publish_reviewed_worktree() {
 }
 
 if [[ "$ACTION" == start ]]; then
-  load_openrouter_key
+  wait_for_litellm
   prepare_new_issue
   prepare_recipe_dir
   agent_home="$(prepare_agent_home)"
@@ -559,7 +566,7 @@ if [[ "$ACTION" == start ]]; then
   }
   run_implementation "$agent_home"
 elif [[ "$ACTION" == resume ]]; then
-  load_openrouter_key
+  wait_for_litellm
   load_existing_issue
   prepare_recipe_dir
   agent_home="$(prepare_agent_home)"

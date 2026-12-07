@@ -9,7 +9,8 @@
     keyboards.default = {
       ids = [
         "046d:4023:0fd68248"
-        "248a:10ab:d68bf1db"
+        # "248a:10ab:d68bf1db" Keyboard Extern
+        "0001:0001:6fb3735a"
       ];
 
       settings = {

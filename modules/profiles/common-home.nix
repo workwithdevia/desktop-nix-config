@@ -2,6 +2,7 @@
 {
   config,
   pkgs,
+  lib,
   ...
 }: let
   agePluginSshagent = pkgs.callPackage ../../pkgs/age-plugin-sshagent.nix {};
@@ -18,20 +19,47 @@ in {
     pkgs.ssh-to-age
   ];
 
-  # `sops` interactivo (editar/crear secretos): identidad del plugin age-plugin-sshagent.
-  # La clave Ed25519 vive en el agente de Bitwarden (SSH_AUTH_SOCK) y no toca el disco.
+  # Interactive `sops` (edit/create secrets): age-plugin-sshagent identity.
+  # The Ed25519 key lives in the Bitwarden SSH agent (SSH_AUTH_SOCK) and never touches disk.
   home.sessionVariables.SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
 
-  sops.age.plugins = [agePluginSshagent];
-
-  wayland.windowManager.sway.config.input = {
-    "type:keyboard" = {
-      xkb_layout = "latam"; # Match this to your keyboard layout (latam or us).
-      xkb_options = "caps:super";
-    };
+  sops.age = {
+    generateKey = false;
+    plugins = [agePluginSshagent];
+    keyFile = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
+    sshKeyPaths = lib.mkForce [];
   };
 
-  # Activación de secretos al login: clave del host (no depende de Bitwarden).
-  # The private key is derived from the ed25519 host key via ssh-to-age.
-  sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+  sops.environment.SSH_AUTH_SOCK = "${config.home.homeDirectory}/.bitwarden-ssh-agent.sock";
+
+  # Exposed for initial gitlab-runner registration (read by root only if not registered yet).
+  sops.secrets."gitlab/runner_token" = {};
+
+  systemd.user.services.wait-bitwarden-ssh-agent = {
+    Unit = {
+      Description = "Wait for Bitwarden SSH agent to be unlocked";
+      After = ["graphical-session.target"];
+      PartOf = ["graphical-session.target"];
+    };
+    Service = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      TimeoutStartSec = 0;
+      ExecStart = "${pkgs.writeShellScript "wait-bitwarden-ssh-agent" ''
+        export SSH_AUTH_SOCK="${config.home.homeDirectory}/.bitwarden-ssh-agent.sock"
+        until [ -S "$SSH_AUTH_SOCK" ] && ${pkgs.openssh}/bin/ssh-add -L >/dev/null 2>&1; do
+          sleep 2
+        done
+      ''}";
+    };
+    Install.WantedBy = ["graphical-session.target"];
+  };
+
+  systemd.user.services.sops-nix = {
+    Unit = {
+      After = ["wait-bitwarden-ssh-agent.service"];
+      Requires = ["wait-bitwarden-ssh-agent.service"];
+    };
+    Install.WantedBy = lib.mkForce ["graphical-session.target"];
+  };
 }

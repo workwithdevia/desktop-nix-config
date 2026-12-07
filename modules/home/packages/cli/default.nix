@@ -4,5 +4,6 @@
     ./network.nix
     ./lazygit.nix
     ./agent.nix
+    ./litellm.nix
   ];
 }
