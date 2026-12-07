@@ -1,4 +1,4 @@
-# Lazygit + generador de mensajes de commit con Goose (OpenRouter).
+# Lazygit + generador de commits con Goose y LiteLLM.
 # Se usa `goose` directamente (sin el wrapper de agent.nix) para no arrancar
 # el MCP de GitLab, y en modo `chat` para que el modelo no pueda ejecutar nada.
 {
@@ -7,21 +7,25 @@
   lib,
   ...
 }: let
-  openrouterSecret =
+  models = import ./goose-models.nix;
+
+  litellmKeyPath =
     lib.attrByPath [
       "sops"
       "secrets"
-      "openrouter-api-key"
+      "litellm-master-key"
       "path"
-    ]
-    null
+    ] "/run/litellm/not-configured"
     config;
 
-  hasOpenRouterSecret = openrouterSecret != null;
+  hasLiteLLMProvider =
+    lib.any
+    (name: builtins.hasAttr name config.sops.secrets)
+    ["groq-api-key" "cloudflare-api-key" "gemini-api-key"]
+    && litellmKeyPath != "/run/litellm/not-configured";
 
-  # Mismo modelo por defecto que agent.nix. Se puede cambiar al vuelo con
-  # GOOSE_COMMIT_MODEL=... antes de abrir lazygit.
-  defaultModel = (import ./goose-models.nix).commit;
+  # Mismo alias lógico que Goose.
+  defaultModel = models.commit;
 
   # Prompt (en inglés). Goose recibe este texto + la lista de archivos + el diff
   # en un único archivo de instrucciones.
@@ -72,6 +76,7 @@
       gawk
       gnused
       coreutils
+      curl
       wl-clipboard
       goose-cli
     ];
@@ -79,22 +84,32 @@
     text = ''
       set -euo pipefail
 
-      SECRET_FILE="${openrouterSecret}"
-      PROMPT_FILE="${commitPromptFile}"
+      LITELLM_KEY_FILE="${litellmKeyPath}"
 
-      # Comprobar acceso al secreto SOPS.
-      if [[ ! -r "$SECRET_FILE" ]]; then
-        echo "Error: no puedo leer el secreto de OpenRouter:"
-        echo "$SECRET_FILE"
+      if [[ ! -r "$LITELLM_KEY_FILE" ]]; then
+        echo "LazyGit: no puedo leer la clave LiteLLM." >&2
         exit 1
       fi
 
-      # Cargar API key únicamente durante esta ejecución.
-      export OPENROUTER_API_KEY
-      OPENROUTER_API_KEY="$(< "$SECRET_FILE")"
+      LITELLM_API_KEY="$(< "$LITELLM_KEY_FILE")"
+      export LITELLM_API_KEY
 
-      if [[ -z "$OPENROUTER_API_KEY" ]]; then
-        echo "Error: la API key de OpenRouter está vacía."
+      PROMPT_FILE="${commitPromptFile}"
+      LITELLM_HOST="${models.gateway}"
+
+      # Esperar al gateway local.
+      ready=0
+      for _ in {1..30}; do
+        if curl --silent --fail --max-time 2 \
+          "$LITELLM_HOST/health/liveliness" >/dev/null; then
+          ready=1
+          break
+        fi
+        sleep 1
+      done
+
+      if [[ "$ready" != 1 ]]; then
+        echo "LiteLLM no está disponible en $LITELLM_HOST" >&2
         exit 1
       fi
 
@@ -146,10 +161,12 @@
         { git diff --cached --no-ext-diff --no-color | head -c 150000; } || true
       } > "$prompt_tmp"
 
-      echo "Generando mensaje mediante Goose + OpenRouter..."
+      echo "Generando mensaje mediante Goose + LiteLLM..."
 
       # Goose en modo `chat`: sin herramientas, solo responde texto.
-      export GOOSE_PROVIDER=openrouter
+      export GOOSE_PROVIDER=litellm
+      export LITELLM_HOST="${models.gateway}"
+      export LITELLM_BASE_PATH="v1/chat/completions"
       export GOOSE_MODEL="''${GOOSE_COMMIT_MODEL:-${defaultModel}}"
       export GOOSE_MODE=chat
       export GOOSE_DISABLE_KEYRING=1
@@ -220,12 +237,27 @@
 
   gooseIssue = pkgs.writeShellApplication {
     name = "goose-issue";
-    runtimeInputs = with pkgs; [bubblewrap coreutils gawk git glab gnugrep gnused goose-cli jq python3 wl-clipboard];
+    runtimeInputs = with pkgs; [bubblewrap coreutils curl gawk git glab gnugrep gnused goose-cli jq python3 wl-clipboard];
     text = ''
-      export GOOSE_MODEL_PLAN="''${GOOSE_MODEL_PLAN:-${(import ./goose-models.nix).planner}}"
-      export GOOSE_MODEL_IMPLEMENT="''${GOOSE_MODEL_IMPLEMENT:-${(import ./goose-models.nix).implementer}}"
-      export GOOSE_MODEL_REVIEW="''${GOOSE_MODEL_REVIEW:-${(import ./goose-models.nix).reviewer}}"
-      ${lib.optionalString hasOpenRouterSecret "export GOOSE_OPENROUTER_KEY_FILE=${lib.escapeShellArg openrouterSecret}"}
+      LITELLM_KEY_FILE="${litellmKeyPath}"
+
+      if [[ ! -r "$LITELLM_KEY_FILE" ]]; then
+        echo "goose-issue: no puedo leer la clave LiteLLM." >&2
+        exit 1
+      fi
+
+      LITELLM_API_KEY="$(< "$LITELLM_KEY_FILE")"
+      export LITELLM_API_KEY
+
+      export GOOSE_PROVIDER=${models.provider}
+      export LITELLM_HOST="${models.gateway}"
+      export LITELLM_BASE_PATH="v1/chat/completions"
+      export GOOSE_DISABLE_KEYRING=1
+
+      export GOOSE_MODEL_PLAN="''${GOOSE_MODEL_PLAN:-${models.planner}}"
+      export GOOSE_MODEL_IMPLEMENT="''${GOOSE_MODEL_IMPLEMENT:-${models.implementer}}"
+      export GOOSE_MODEL_REVIEW="''${GOOSE_MODEL_REVIEW:-${models.reviewer}}"
+
       ${builtins.readFile ../../../../scripts/goose-issue}
     '';
   };
@@ -234,29 +266,32 @@ in {
     enable = true;
 
     settings = {
-      customCommands = lib.optionals hasOpenRouterSecret [
+      customCommands = lib.optionals hasLiteLLMProvider [
         {
           # F5: Ctrl+Shift+C no sirve porque WezTerm lo captura para copiar,
           # y Ctrl+<letra> suele estar tomado por Sway ($mod = Control).
           key = "<f5>";
           context = "files";
 
-          description = "Generate commit with Goose + OpenRouter";
-          loadingText = "Generating commit message with Goose...";
+          description = "Generate commit with Goose + LiteLLM";
+          loadingText = "Generating commit message with Goose + LiteLLM...";
 
           command = "${gooseCommitMessage}/bin/lazygit-goose-commit";
 
           output = "popup";
-          outputTitle = "Goose + OpenRouter";
+          outputTitle = "Goose + LiteLLM";
         }
       ];
     };
   };
 
-  home.packages = [
-    pkgs.wl-clipboard
-    pkgs.glab
-    pkgs.bubblewrap
-    gooseIssue
-  ];
+  home.packages =
+    [
+      pkgs.wl-clipboard
+      pkgs.glab
+      pkgs.bubblewrap
+    ]
+    ++ lib.optionals hasLiteLLMProvider [
+      gooseIssue
+    ];
 }

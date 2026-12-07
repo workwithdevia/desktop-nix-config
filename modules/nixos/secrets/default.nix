@@ -28,6 +28,7 @@
   ];
 
   sops = {
+    gnupg.sshKeyPaths = [];
     defaultSopsFile = ../../../hosts/${config.networking.hostName}/secrets.yaml;
     age = {
       generateKey = true;

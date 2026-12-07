@@ -2,6 +2,7 @@
 {
   config,
   pkgs,
+  lib,
   ...
 }: let
   agePluginSshagent = pkgs.callPackage ../../pkgs/age-plugin-sshagent.nix {};
@@ -22,7 +23,15 @@ in {
   # La clave Ed25519 vive en el agente de Bitwarden (SSH_AUTH_SOCK) y no toca el disco.
   home.sessionVariables.SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
 
-  sops.age.plugins = [agePluginSshagent];
+  sops.age = {
+    plugins = [agePluginSshagent];
+
+    keyFile = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
+
+    sshKeyPaths = lib.mkForce [];
+  };
+
+  sops.environment.SSH_AUTH_SOCK = "${config.home.homeDirectory}/.bitwarden-ssh-agent.sock";
 
   wayland.windowManager.sway.config.input = {
     "type:keyboard" = {
@@ -30,8 +39,4 @@ in {
       xkb_options = "caps:super";
     };
   };
-
-  # Activación de secretos al login: clave del host (no depende de Bitwarden).
-  # The private key is derived from the ed25519 host key via ssh-to-age.
-  sops.age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
 }
