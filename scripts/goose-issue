@@ -210,10 +210,6 @@ branch_type_from_labels() {
         printf perf
         return
         ;;
-      style | type::style)
-        printf style
-        return
-        ;;
     esac
   done <<<"$labels"
   printf chore
@@ -229,7 +225,7 @@ prepare_new_issue() {
   slug="$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-42)"
   slug="${slug:-task}"
   branch_type="$(branch_type_from_labels "$labels")"
-  [[ "$branch_type" =~ ^(feat|fix|refactor|docs|style|test|chore|perf|build|ci)$ ]] || die "Tipo de rama inválido: $branch_type"
+  [[ "$branch_type" =~ ^(feat|fix|refactor|docs|test|chore|perf|build|ci)$ ]] || die "Tipo de rama inválido: $branch_type"
   BASE_BRANCH="$(get_default_branch)"
   BRANCH="$branch_type/issue-$IID-$slug"
   printf '%s\n' "$BASE_BRANCH" >"$META/base-branch"
@@ -325,17 +321,10 @@ run_goose_sandboxed() {
 
   # /home, montajes de datos y secretos runtime quedan ocultos. Goose solo
   # recibe un worktree, el Git dir compartido, recetas, metadatos y su HOME.
-  # Las fuentes del checkout y del perfil viven bajo HOME en el host. Montarlas
-  # primero en rutas auxiliares evita perderlas al ocultar /home en el namespace.
+  # La raíz del host es de solo lectura: los puntos de montaje nuevos se crean dentro
+  # de un tmpfs (/tmp u /home). Los SRC de bind se resuelven en el host, así que se
+  # montan directamente en su ruta final.
   args=(--die-with-parent --new-session --unshare-pid --share-net --ro-bind / /)
-  args+=(--dir /goose-issue-mounts --dir /goose-issue-mounts/common-git --dir /goose-issue-mounts/worktree --dir /goose-issue-mounts/worktree-git --dir /goose-issue-mounts/meta --dir /goose-issue-mounts/agent-results)
-  args+=(--ro-bind "$REPO/.git" /goose-issue-mounts/common-git)
-  args+=(--bind "$WORKTREE" /goose-issue-mounts/worktree)
-  args+=(--ro-bind "$WORKTREE/.git" /goose-issue-mounts/worktree/.git)
-  args+=(--bind "$worktree_git_dir" /goose-issue-mounts/worktree-git)
-  args+=(--ro-bind "$META" /goose-issue-mounts/meta)
-  args+=(--bind "$AGENT_RESULTS" /goose-issue-mounts/agent-results)
-  args+=(--dir /goose-home --bind "$agent_home" /goose-home)
   args+=(--tmpfs /tmp --tmpfs /home)
   [[ -d /persist ]] && args+=(--tmpfs /persist)
   [[ -d /mnt ]] && args+=(--tmpfs /mnt)
@@ -345,6 +334,7 @@ run_goose_sandboxed() {
   [[ -d /run/secrets ]] && args+=(--tmpfs /run/secrets)
   [[ -d "/run/user/$uid" ]] && args+=(--tmpfs "/run/user/$uid")
   args+=(--dev /dev --proc /proc)
+  args+=(--dir /tmp/goose-home --bind "$agent_home" /tmp/goose-home)
 
   # Recrear en el namespace solo la cadena de directorios del checkout.
   args+=(--dir "$HOME")
@@ -357,20 +347,18 @@ run_goose_sandboxed() {
   done
   args+=(--dir "$REPO" --dir "$REPO/.git")
   args+=(--dir "$WORKTREE_ROOT" --dir "$META_ROOT" --dir "$META" --dir "$AGENT_RESULTS" --dir "$RECIPE_RUNTIME_DIR" --dir "$WORKTREE")
-  # El almacén Git compartido es solo lectura: protege hooks, config, refs,
-  # credenciales auxiliares y metadatos que usará luego el wrapper anfitrión.
-  args+=(--ro-bind /goose-issue-mounts/common-git "$REPO/.git")
-  args+=(--bind /goose-issue-mounts/worktree "$WORKTREE")
+  # El almacén Git compartido es solo lectura: protege hooks, config, refs y
+  # credenciales auxiliares. Solo el dir administrativo de ESTE worktree es escribible.
+  args+=(--ro-bind "$REPO/.git" "$REPO/.git")
+  args+=(--bind "$WORKTREE" "$WORKTREE")
   # Impide reemplazar el archivo .git del worktree para redirigir Git fuera.
-  args+=(--ro-bind /goose-issue-mounts/worktree/.git "$WORKTREE/.git")
-  # Solo el índice/HEAD/logs administrativos de ESTE worktree son escribibles;
-  # refs comunes, hooks y configuración global continúan en solo lectura.
-  args+=(--bind /goose-issue-mounts/worktree-git "$worktree_git_dir")
+  args+=(--ro-bind "$WORKTREE/.git" "$WORKTREE/.git")
+  args+=(--bind "$worktree_git_dir" "$worktree_git_dir")
   # Metadata de control y recetas son de solo lectura; solo agent-results es RW.
-  args+=(--ro-bind /goose-issue-mounts/meta "$META")
-  args+=(--bind /goose-issue-mounts/agent-results "$AGENT_RESULTS")
+  args+=(--ro-bind "$META" "$META")
+  args+=(--bind "$AGENT_RESULTS" "$AGENT_RESULTS")
   args+=(--chdir "$WORKTREE" --clearenv)
-  args+=(--setenv HOME /goose-home)
+  args+=(--setenv HOME /tmp/goose-home)
   args+=(--setenv USER "${USER:-$(id -un)}" --setenv LOGNAME "${USER:-$(id -un)}")
   args+=(--setenv PATH "$safe_path" --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM "${TERM:-xterm-256color}")
   args+=(--setenv XDG_CACHE_HOME /tmp/goose-cache)
@@ -461,14 +449,20 @@ repo = sys.argv[1]
 raw = subprocess.check_output(["git", "-C", repo, "diff", "--name-only", "-z", "HEAD"])
 paths = [p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p]
 blocked = []
+import os
+allow_ci = os.environ.get("GOOSE_ISSUE_ALLOW_CI_CHANGES") == "1"
+control_paths = (".gitlab-ci.yml", ".gitlab/", "scripts/ci/", "scripts/goose-issue", "scripts/goose-recipes/", "prek.toml", "Makefile")
 for path in paths:
+    if not allow_ci and path.startswith(control_paths):
+        blocked.append(path)
+        continue
     name = path.rsplit("/", 1)[-1].lower()
     if name in {".env", ".env.local", ".env.production", "secrets.yaml", "secrets.yml", "secrets.json", "id_rsa", "id_ed25519"}:
         blocked.append(path)
     elif any(fnmatch.fnmatch(name, pattern) for pattern in ("*.age", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa_*", "id_ed25519_*")):
         blocked.append(path)
 if blocked:
-    print("Bloqueado: nombres de archivos potencialmente sensibles:", file=sys.stderr)
+    print("Bloqueado: archivos sensibles o de control (CI/agente). Revísalos a mano y, si son legítimos, usa GOOSE_ISSUE_ALLOW_CI_CHANGES=1:", file=sys.stderr)
     for item in blocked:
         print(f"  {item}", file=sys.stderr)
     sys.exit(1)
@@ -503,7 +497,7 @@ publish_reviewed_worktree() {
 
     commit_msg="$(<"$AGENT_RESULTS/commit-message.txt")"
     first_line="$(printf '%s\n' "$commit_msg" | sed -n '1p')"
-    [[ "$first_line" =~ ^(feat|fix|refactor|docs|style|test|chore|perf|build|ci)\([a-z0-9-]+\):[[:space:]].+ ]] || die "Mensaje no válido para Conventional Commits: $first_line"
+    [[ "$first_line" =~ ^(feat|fix|refactor|docs|test|chore|perf|build|ci)\([a-z0-9-]+\):[[:space:]].+ ]] || die "Mensaje no válido para Conventional Commits: $first_line"
     ((${#first_line} <= 72)) || die 'La primera línea del commit supera 72 caracteres.'
 
     git -C "$WORKTREE" add -A
