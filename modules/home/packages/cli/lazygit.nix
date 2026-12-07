@@ -73,7 +73,7 @@
       gnused
       coreutils
       wl-clipboard
-      goose
+      goose-cli
     ];
 
     text = ''
@@ -220,7 +220,7 @@
 
   gooseIssue = pkgs.writeShellApplication {
     name = "goose-issue";
-    runtimeInputs = with pkgs; [bubblewrap coreutils gawk git glab gnugrep gnused goose jq python3 wl-clipboard];
+    runtimeInputs = with pkgs; [bubblewrap coreutils gawk git glab gnugrep gnused goose-cli jq python3 wl-clipboard];
     text = ''
       export GOOSE_MODEL_PLAN="''${GOOSE_MODEL_PLAN:-${(import ./goose-models.nix).planner}}"
       export GOOSE_MODEL_IMPLEMENT="''${GOOSE_MODEL_IMPLEMENT:-${(import ./goose-models.nix).implementer}}"
