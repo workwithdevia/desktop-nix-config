@@ -4,7 +4,6 @@
     ../nixos
     ../nixos/desktop
     ../nixos/virtualisation/podman.nix
-    ../nixos/secrets
     ../nixos/core/security-cis.nix
     ../nixos/core/luks-tpm.nix
     ../nixos/core/wifi.nix
