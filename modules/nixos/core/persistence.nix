@@ -45,6 +45,7 @@
         ".config/sops"
         ".local/share/keyrings"
         ".config/Bitwarden"
+        ".config/glab-cli"
 
         ".config/chromium"
         ".local/share/vlc"

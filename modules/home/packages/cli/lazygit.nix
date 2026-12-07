@@ -37,7 +37,7 @@
     The commit message has two parts:
 
     1. "summary": one single line in the exact form "type(scope): description".
-       - type: feat, fix, refactor, docs, style, test, chore, perf, build or ci.
+       - type: feat, fix, refactor, docs, test, chore, perf, build or ci.
        - scope: REQUIRED. A short lowercase kebab-case name of the module or
          component that was touched (examples: lazygit, sway, sops, laptop,
          keyring, profiles). Choose it from the staged file list. Never omit it.

@@ -25,9 +25,8 @@ nix-config/
 │   └── packages.nix                    # Custom flake packages (including install)
 ├── PROJECT_CONTEXT.md                  # Reusable project context for agents
 ├── ROADMAP.md                          # Proposed future work; not an implementation plan
-├── CLINE.md                            # Concise repository instructions for agents
+├── AGENTS.md                           # Repository instructions for agents (Goose)
 ├── Makefile                            # Build and deployment targets via nix develop
-├── .clinerules                         # Expertise rules (Nix and Linux administration)
 ├── .gitlab-ci.yml                      # CI/CD pipeline (nix fmt, statix, flake check, build)
 ├── .editorconfig                       # Consistent code style
 ├── .envrc                              # direnv (automatic devShell)
