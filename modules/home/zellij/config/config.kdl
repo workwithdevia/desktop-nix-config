@@ -155,7 +155,7 @@ default_mode "normal"
 // Options:
 //   - true (default)
 //   - false
-// La selección con el mouse la hace WezTerm (ver mouse_bindings en wezterm.lua).
+// La selección con el mouse la hace Ghostty (ver mouse_bindings en Ghostty configuration).
 // Se deja en true solo para que la rueda haga scroll en Zellij.
 mouse_mode true
 

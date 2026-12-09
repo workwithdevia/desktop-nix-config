@@ -1,7 +1,7 @@
 # vi: ft=swayconfig
 
 set $mod Control
-set $term wezterm
+set $term ghostty
 
 # Basic
 

@@ -2,7 +2,7 @@
 {pkgs, ...}: {
   programs.chromium = {
     enable = true;
-    package = pkgs.ungoogled-chromium;
+    package = pkgs.ungoogled-chromium.override {commandLineArgs = ["--ozone-platform=wayland"];};
 
     commandLineArgs = [
       # Almacén de contraseñas: GNOME Keyring (libsecret). Bajo Sway Chromium no detecta

@@ -4,7 +4,7 @@
     ./services
     ./dcal.nix
     ./zsh
-    ./wezterm
+    ./ghostty
     ./zellij
     ./nvim
     ./vscode.nix

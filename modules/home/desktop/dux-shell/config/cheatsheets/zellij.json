@@ -35,7 +35,7 @@
       { "key": "Alt + t", "desc": "Detach session" },
       { "key": "Alt + q", "desc": "Quit Zellij" }
     ],
-    "Mouse (handled by WezTerm)": [
+    "Mouse (handled by Ghostty)": [
       { "key": "Left drag", "desc": "Select + copy to clipboard" },
       { "key": "Wheel", "desc": "Scroll the pane (Zellij)" }
     ]

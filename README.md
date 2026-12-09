@@ -111,7 +111,7 @@ nix-config/
 │       │   └── wayland/                #     utils
 │       ├── services/                   #   rclone-google-drive
 │       ├── zsh/                        #   Shell + p10k + plugins
-│       ├── wezterm/                    #   Terminal emulator
+│       ├── ghostty/                    #   Terminal emulator
 │       ├── zellij/                     #   Terminal multiplexer
 │       ├── nvim/                       #   Neovim (lazy.nvim)
 │       └── ...
@@ -371,7 +371,7 @@ The audit inspects the home tmpfs and several common root paths. Uncovered files
 | **Configuration manager** | Home Manager                                                  |
 | **Compositor**            | Sway (Wayland) + Dux Shell (+ Niri, inactive)                 |
 | **Shell**                 | Zsh + Powerlevel10k + plugins                                 |
-| **Terminal**              | WezTerm + Zellij                                              |
+| **Terminal**              | Ghostty + Zellij                                              |
 | **Editor**                | Neovim (lazy.nvim) + VS Code                                  |
 | **Browser**               | Chromium                                                      |
 | **Virtualisation**        | Podman (libvirt, Waydroid, Android, and Docker not activated) |

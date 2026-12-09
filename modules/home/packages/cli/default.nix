@@ -5,5 +5,6 @@
     ./lazygit.nix
     ./agent.nix
     ./litellm.nix
+    ./pi-subagents.nix
   ];
 }

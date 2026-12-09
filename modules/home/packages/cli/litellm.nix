@@ -25,9 +25,17 @@
     && hasSecret "cloudflare-account-id";
   hasGemini = models.enableGeminiFreeTier && hasSecret "gemini-api-key";
   hasOpenRouter = hasSecret "openrouter-api-key";
+  hasDashscope = hasSecret "dashscope-api-key";
+  hasDeepSeek = hasSecret "deepseek-api-key";
   hasMasterKey = hasSecret "litellm-master-key";
 
-  hasAnyProvider = hasGroq || hasCloudflare || hasGemini || hasOpenRouter;
+  hasAnyProvider =
+    hasGroq
+    || hasCloudflare
+    || hasGemini
+    || hasOpenRouter
+    || hasDashscope
+    || hasDeepSeek;
   enableLiteLLM = hasMasterKey && hasAnyProvider;
 
   # Explicit model groups make provider fallback observable and deterministic.
@@ -121,7 +129,26 @@
           id = "${models.alias}-${provider.name}";
         };
     })
-    activeProviders;
+    activeProviders
+    ++ (lib.optionals hasDashscope [
+      {
+        model_name = "qwen-flash";
+        litellm_params = {
+          model = "dashscope/qwen-flash";
+          api_base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1";
+          api_key = "os.environ/DASHSCOPE_API_KEY";
+        };
+      }
+    ])
+    ++ (lib.optionals hasDeepSeek [
+      {
+        model_name = "deepseek-flash";
+        litellm_params = {
+          model = "deepseek/deepseek-flash";
+          api_key = "os.environ/DEEPSEEK_API_KEY";
+        };
+      }
+    ]);
 
   # LiteLLM walks this list in order. If a target fails, it continues to
   # the next target; if one succeeds, the chain stops and returns that result.
@@ -194,6 +221,8 @@
       ${exportSecret hasGemini "gemini-api-key" "GEMINI_API_KEY"}
       ${exportSecret hasOpenRouter "openrouter-api-key" "OPENROUTER_API_KEY"}
 
+      ${exportSecret hasDashscope "dashscope-api-key" "DASHSCOPE_API_KEY"}
+      ${exportSecret hasDeepSeek "deepseek-api-key" "DEEPSEEK_API_KEY"}
       exec ${pkgs.litellm}/bin/litellm \
         --config ${litellmConfig} \
         --host 127.0.0.1 \
@@ -220,6 +249,14 @@ in {
     })
     (lib.mkIf hasOpenRouter {
       "openrouter-api-key".mode = "0400";
+    })
+
+    (lib.mkIf hasDashscope {
+      "dashscope-api-key".mode = "0400";
+    })
+
+    (lib.mkIf hasDeepSeek {
+      "deepseek-api-key".mode = "0400";
     })
   ];
 
