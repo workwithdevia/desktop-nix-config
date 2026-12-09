@@ -5,6 +5,10 @@
 }: let
   inherit (hostMetadata) displays;
 in {
+  imports = [
+    ./screen-recording.nix
+  ];
+
   xdg.configFile = {
     "sway/config.d/host-displays".text = ''
       # ${displays.comment}

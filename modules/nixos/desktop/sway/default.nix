@@ -27,4 +27,6 @@
       mode = "0700";
     };
   };
+
+  programs.gpu-screen-recorder.enable = true;
 }

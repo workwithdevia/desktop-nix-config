@@ -54,7 +54,7 @@
         ".local/share/direnv"
         ".local/share/zoxide"
         ".npm"
-        ".local/share/goose"
+        ".local/share/pi"
         ".cache/gitstatus"
         ".cache/p10k-workwithdevia"
 

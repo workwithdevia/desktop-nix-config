@@ -24,7 +24,7 @@ APP=$(swaymsg -t get_tree | jq -r '
     elif ($id == "org.wezfurlong.wezterm") then
       if   ($name | contains("nvim"))    then "nvim"
       elif ($name | contains("lazygit")) then "lazygit"
-      elif ($name | contains("goose"))   then "goose"
+      elif ($name | contains("pi"))   then "pi"
       elif ($name | contains("yazi"))    then "yazi"
       elif ($name | contains("btop"))    then "btop"
       elif ($name | contains("zellij"))  then "zellij"

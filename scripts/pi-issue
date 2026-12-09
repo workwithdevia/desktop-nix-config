@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Issue runner: GitLab writes stay outside the Goose Bubblewrap sandbox.
-# Usage: goose-issue <iid> | --resume <iid> | --publish <iid>
+# Issue runner: GitLab writes remain on the host; Pi runs inside Bubblewrap.
+# Usage: pi-issue <iid> | --resume <iid> | --publish <iid>
 set -Eeuo pipefail
 IFS=$'\n\t'
 umask 077
@@ -8,19 +8,22 @@ umask 077
 usage() {
   cat <<'USAGE'
 Usage:
-  goose-issue <iid>          Plan -> approval -> implement -> review -> publish gate
-  goose-issue --resume <iid> Resume implementation/review in an existing worktree
-  goose-issue --publish <iid> Commit, push and create a Draft MR after validation
+  pi-issue <iid>          Plan -> approval -> implement -> review -> publish gate
+  pi-issue --resume <iid> Resume implementation/review in an existing worktree
+  pi-issue --publish <iid> Commit, push and create a Draft MR after validation
 
 Environment:
   REPO                         Repository path (default: current Git repository)
-  LITELLM_HOST                Local LiteLLM gateway (default: http://127.0.0.1:4000)
-  GOOSE_ISSUE_AGENT_HOME       Isolated Goose profile (default: ~/.local/share/goose-issue-agent)
-  GOOSE_MODEL_PLAN             Planner model override
-  GOOSE_MODEL_IMPLEMENT        Implementer model override
-  GOOSE_MODEL_REVIEW           Reviewer model override
-  GOOSE_ISSUE_MAX_TURNS        Implementer parent turn limit (default: 60)
-  GOOSE_ISSUE_COPY_SUMMARY     Set 0 to disable wl-copy of the non-sensitive summary
+  LITELLM_HOST                 Local LiteLLM gateway
+  PI_ISSUE_AGENT_HOME          Isolated Pi profile (default: ~/.local/share/pi-issue-agent)
+  PI_MODEL_PLAN                Planner model override
+  PI_MODEL_IMPLEMENT           Implementer model override
+  PI_MODEL_REVIEW              Reviewer model override
+  PI_PLAN_MAX_TURNS            Planner turn limit (default: 25)
+  PI_ISSUE_MAX_TURNS           Implementer turn limit (default: 60)
+  PI_REVIEW_MAX_TURNS          Reviewer turn limit (default: 18)
+  PI_ISSUE_ALLOW_CONTROL_CHANGES=1 to permit changes to agent/CI control files
+  PI_ISSUE_COPY_SUMMARY        Set 0 to disable wl-copy of the non-sensitive summary
 USAGE
 }
 
@@ -44,6 +47,7 @@ case "${1:-}" in
     shift
     ;;
 esac
+
 IID="${1:-}"
 [[ "$IID" =~ ^[1-9][0-9]*$ ]] || {
   usage >&2
@@ -54,9 +58,20 @@ REPO="${REPO:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
 REPO="${REPO:-$HOME/desktop-nix-config}"
 REPO="$(realpath -e "$REPO")"
 [[ -d "$REPO/.git" ]] || die 'REPO debe ser el checkout principal (directorio .git, no un worktree).'
-case "$REPO/" in "$HOME"/*) ;; *) die 'Por aislamiento, el checkout debe estar dentro de HOME.' ;; esac
+case "$REPO/" in
+  "$HOME"/*) ;;
+  *) die 'Por aislamiento, el checkout debe estar dentro de HOME.' ;;
+esac
 
-for cmd in bwrap git glab goose jq sha256sum tee; do
+PI_BIN="${PI_BIN:-$(command -v pi 2>/dev/null || true)}"
+PI_MODELS_FILE="${PI_MODELS_FILE:-}"
+PI_PROMPT_DIR="${PI_PROMPT_DIR:-$REPO/scripts/pi-prompts}"
+[[ -n "$PI_BIN" && -x "$PI_BIN" ]] || die 'No encuentro PI_BIN ejecutable.'
+[[ -r "$PI_MODELS_FILE" ]] || die 'No encuentro PI_MODELS_FILE.'
+[[ -d "$PI_PROMPT_DIR" ]] || die "No existe PI_PROMPT_DIR: $PI_PROMPT_DIR"
+[[ -n "${LITELLM_API_KEY:-}" ]] || die 'No se recibió la clave de LiteLLM.'
+
+for cmd in bwrap git glab jq python3 realpath sha256sum tee; do
   command -v "$cmd" >/dev/null 2>&1 || die "Falta el comando: $cmd"
 done
 
@@ -81,44 +96,9 @@ META="$META_ROOT/issue-$IID"
 AGENT_RESULTS="$META/agent-results"
 REVIEWED_DIFF="$META/reviewed-diff.sha256"
 WORKTREE="$WORKTREE_ROOT/issue-$IID"
-RECIPE_DIR="$REPO/scripts/goose-recipes"
-RECIPE_RUNTIME_DIR="$META/recipes"
-[[ -d "$RECIPE_DIR" ]] || die "No existe $RECIPE_DIR. Ejecuta apply-changes-v2.sh primero."
+
 mkdir -p "$WORKTREE_ROOT" "$META_ROOT" "$META" "$AGENT_RESULTS"
 chmod 700 "$WORKTREE_ROOT" "$META_ROOT" "$META" "$AGENT_RESULTS"
-
-prepare_recipe_dir() {
-  local model_plan="${GOOSE_MODEL_PLAN:-goose-free}"
-  local model_implement="${GOOSE_MODEL_IMPLEMENT:-goose-free}"
-  local model_review="${GOOSE_MODEL_REVIEW:-goose-free}"
-  [[ "$model_plan" =~ ^[A-Za-z0-9_.:/-]+$ ]] || die 'GOOSE_MODEL_PLAN contiene caracteres no permitidos.'
-  [[ "$model_implement" =~ ^[A-Za-z0-9_.:/-]+$ ]] || die 'GOOSE_MODEL_IMPLEMENT contiene caracteres no permitidos.'
-  [[ "$model_review" =~ ^[A-Za-z0-9_.:/-]+$ ]] || die 'GOOSE_MODEL_REVIEW contiene caracteres no permitidos.'
-  mkdir -p "$RECIPE_RUNTIME_DIR"
-  python3 - "$RECIPE_DIR" "$RECIPE_RUNTIME_DIR" "$PROJECT_PATH" "$model_plan" "$model_implement" "$model_review" <<'PYEOF'
-from pathlib import Path
-import sys
-
-source, destination, project, plan, implement, review = sys.argv[1:]
-replacements = {
-    "__GITLAB_NAMESPACE_PATH__": project,
-    "__GOOSE_RECIPE_DIR__": destination,
-    "__GOOSE_MODEL_PLAN__": plan,
-    "__GOOSE_MODEL_IMPLEMENT__": implement,
-    "__GOOSE_MODEL_REVIEW__": review,
-}
-source_dir = Path(source)
-dest_dir = Path(destination)
-for path in source_dir.glob("*.yaml"):
-    content = path.read_text(encoding="utf-8")
-    for token, value in replacements.items():
-        content = content.replace(token, value)
-    if "__GOOSE_" in content or "__GITLAB_" in content:
-        raise SystemExit(f"Quedó un placeholder sin resolver en {path.name}")
-    (dest_dir / path.name).write_text(content, encoding="utf-8")
-PYEOF
-  chmod 600 "$RECIPE_RUNTIME_DIR"/*.yaml
-}
 
 # Excluir solo localmente, sin editar .gitignore compartido.
 EXCLUDE_FILE="$(git -C "$REPO" rev-parse --git-path info/exclude)"
@@ -171,8 +151,8 @@ write_issue_context() {
 
 branch_type_from_labels() {
   local labels="$1" label
-  if [[ -n "${GOOSE_BRANCH_TYPE:-}" ]]; then
-    printf '%s' "$GOOSE_BRANCH_TYPE"
+  if [[ -n "${PI_BRANCH_TYPE:-}" ]]; then
+    printf '%s' "$PI_BRANCH_TYPE"
     return
   fi
   while IFS= read -r label; do
@@ -225,6 +205,7 @@ prepare_new_issue() {
   slug="${slug:-task}"
   branch_type="$(branch_type_from_labels "$labels")"
   [[ "$branch_type" =~ ^(feat|fix|refactor|docs|test|chore|perf|build|ci)$ ]] || die "Tipo de rama inválido: $branch_type"
+
   BASE_BRANCH="$(get_default_branch)"
   BRANCH="$branch_type/issue-$IID-$slug"
   printf '%s\n' "$BASE_BRANCH" >"$META/base-branch"
@@ -237,35 +218,35 @@ prepare_new_issue() {
 }
 
 load_existing_issue() {
-  [[ -d "$WORKTREE" && -s "$META/issue.md" && -s "$META/branch" && -s "$META/base-branch" && -s "$META/base-oid" ]] || die "No hay worktree recuperable para #$IID. Ejecuta goose-issue $IID."
+  [[ -d "$WORKTREE" && -s "$META/issue.md" && -s "$META/branch" && -s "$META/base-branch" && -s "$META/base-oid" ]] || die "No hay worktree recuperable para #$IID. Ejecuta pi-issue $IID."
   BRANCH="$(<"$META/branch")"
   BASE_BRANCH="$(<"$META/base-branch")"
+  [[ "$BRANCH" =~ ^(feat|fix|refactor|docs|test|chore|perf|build|ci)/issue-$IID-[a-z0-9-]+$ ]] || die 'La rama guardada en metadata no tiene un formato permitido.'
+  [[ "$BASE_BRANCH" =~ ^[A-Za-z0-9_./-]+$ ]] || die 'La rama base guardada en metadata no tiene un formato permitido.'
   read_issue "$META/issue.json"
 }
 
 wait_for_litellm() {
   local host="${LITELLM_HOST:-http://127.0.0.1:4000}"
   local attempt
-
   for ((attempt = 1; attempt <= 30; attempt++)); do
-    if curl --silent --fail --max-time 2 \
-      "${host%/}/health/liveliness" >/dev/null; then
+    if curl --silent --fail --max-time 2 "${host%/}/health/liveliness" >/dev/null; then
       return 0
     fi
     sleep 1
   done
-
   die "LiteLLM no responde en $host. Comprueba systemctl --user status litellm.service."
 }
 
 prepare_agent_home() {
-  local agent_home="${GOOSE_ISSUE_AGENT_HOME:-$HOME/.local/share/goose-issue-agent}"
+  local agent_home="${PI_ISSUE_AGENT_HOME:-$HOME/.local/share/pi-issue-agent}"
   case "$agent_home/" in
     "$HOME/.local/share/"*) ;;
-    *) die 'GOOSE_ISSUE_AGENT_HOME debe estar bajo ~/.local/share para mantener un perfil aislado.' ;;
+    *) die 'PI_ISSUE_AGENT_HOME debe estar bajo ~/.local/share para mantener un perfil aislado.' ;;
   esac
   mkdir -p "$agent_home"
   chmod 700 "$agent_home"
+  install -m 600 "$PI_MODELS_FILE" "$agent_home/models.json"
   printf '%s' "$agent_home"
 }
 
@@ -278,15 +259,74 @@ assert_uncommitted_worktree() {
   [[ "$current_head" == "$expected_head" ]] || die 'HEAD cambió durante la ejecución; no continuaré con revisión/publicación.'
 }
 
-run_goose_sandboxed() {
-  local recipe="$1" max_turns="$2" agent_home="$3" mode="${4:-auto}"
-  shift 4
-  local uid goose_bin glab_bin rel parent i safe_path path_entry worktree_git_dir
-  local safe_bin glab_real goose_real candidate resolved name
-  local -a args path_entries rel_parts
-  uid="$(id -u)"
-  goose_bin="$(command -v goose)"
+build_sandbox_path() {
+  local safe_bin="$1" glab_bin pi_real glab_real path_entry candidate resolved name
+  local nix_bin nix_real
+  local -a path_entries
+  chmod 700 -- "$safe_bin"
   glab_bin="$(command -v glab)"
+  glab_real="$(realpath -e "$glab_bin")"
+  pi_real="$(realpath -e "$PI_BIN")"
+  nix_bin="$(command -v nix)"
+  nix_real="$(realpath -e "$nix_bin")"
+  IFS=: read -r -a path_entries <<<"$PATH"
+
+  for path_entry in "${path_entries[@]}"; do
+    [[ -d "$path_entry" ]] || continue
+    for candidate in "$path_entry"/*; do
+      [[ -x "$candidate" && ! -d "$candidate" ]] || continue
+      name="${candidate##*/}"
+      case "$name" in
+        glab | pi | ssh | scp | sftp | sudo | doas | su | pkexec | runuser | chroot | nsenter | setcap | setpriv | capsh | systemd-run | bwrap | nix | nix-env | nix-store | nix-build | nix-shell | nix-channel | nix-collect-garbage | nixos-rebuild | systemctl | loginctl | reboot | shutdown | poweroff | halt | mount | umount | cryptsetup | mkfs* | fdisk | parted | wipefs | blkdiscard | dd | podman | docker | virsh | wl-copy | wl-paste | xclip | xsel)
+          continue
+          ;;
+      esac
+      resolved="$(realpath -e "$candidate" 2>/dev/null || true)"
+      [[ -n "$resolved" ]] || continue
+      [[ "$resolved" == "$glab_real" || "$resolved" == "$pi_real" || "$resolved" == "$nix_real" ]] && continue
+      [[ -e "$safe_bin/$name" ]] && continue
+      ln -s "$resolved" "$safe_bin/$name"
+    done
+  done
+
+  # Nix queda disponible solo para los chequeos que necesita el agente;
+  # evita que pueda invocar gc, profile, store delete o modificar canales.
+  cat >"$safe_bin/nix" <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+case "\${1:-}" in
+  fmt)
+    exec "$nix_real" "\$@"
+    ;;
+  flake)
+    [[ "\${2:-}" == check ]] || { echo 'nix: subcomando bloqueado en pi-issue' >&2; exit 126; }
+    for arg in "\$@"; do
+      [[ "\$arg" == --no-update-lock-file ]] && exec "$nix_real" "\$@"
+    done
+    echo 'nix: flake check requiere --no-update-lock-file' >&2
+    exit 126
+    ;;
+  eval)
+    exec "$nix_real" "\$@"
+    ;;
+  *)
+    echo 'nix: subcomando bloqueado en pi-issue' >&2
+    exit 126
+    ;;
+esac
+EOF
+  chmod 700 "$safe_bin/nix"
+
+  [[ -x "$safe_bin/bash" ]] || die 'El PATH aislado no contiene bash.'
+  [[ ! -e "$safe_bin/glab" && ! -e "$safe_bin/pi" && ! -e "$safe_bin/ssh" ]] || die 'No pude excluir comandos privilegiados del PATH aislado.'
+}
+
+run_pi_sandboxed() {
+  local model="$1" tools="$2" max_turns="$3" system_prompt="$4" user_prompt="$5" agent_home="$6"
+  local uid safe_bin rel parent worktree_git_dir rc path_value path
+  local i
+  local -a args rel_parts tool_args
+  uid="$(id -u)"
   [[ -d "$REPO/.git" && -d "$WORKTREE" && -f "$WORKTREE/.git" ]] || die 'Falta el directorio Git, el worktree o su puntero .git.'
   worktree_git_dir="$(git -C "$WORKTREE" rev-parse --absolute-git-dir)"
   case "$worktree_git_dir/" in
@@ -294,53 +334,24 @@ run_goose_sandboxed() {
     *) die "El git dir del worktree salió del almacén esperado: $worktree_git_dir" ;;
   esac
 
-  # Construir un PATH whitelisted dentro de metadata. En NixOS, glab y Goose
-  # pueden compartir /run/current-system/sw/bin con git/nix/etc.; retirar el
-  # directorio completo rompería las validaciones, pero conservarlo expondría
-  # glab. Enlazamos comandos disponibles excluyendo ambos ejecutables y aliases
-  # que resuelvan a sus mismos destinos. Goose se invoca por ruta absoluta.
-  safe_bin="$RECIPE_RUNTIME_DIR/sandbox-bin"
-  rm -rf -- "$safe_bin"
-  mkdir -m 700 -- "$safe_bin"
-  glab_real="$(realpath -e "$glab_bin")"
-  goose_real="$(realpath -e "$goose_bin")"
-  safe_path=''
-  IFS=: read -r -a path_entries <<<"$PATH"
-  for path_entry in "${path_entries[@]}"; do
-    [[ -d "$path_entry" ]] || continue
-    for candidate in "$path_entry"/*; do
-      [[ -x "$candidate" && ! -d "$candidate" ]] || continue
-      name="${candidate##*/}"
-      case "$name" in glab | goose) continue ;; esac
-      resolved="$(realpath -e "$candidate" 2>/dev/null || true)"
-      [[ -n "$resolved" ]] || continue
-      [[ "$resolved" == "$glab_real" || "$resolved" == "$goose_real" ]] && continue
-      [[ -e "$safe_bin/$name" ]] && continue
-      ln -s "$resolved" "$safe_bin/$name"
-    done
-  done
-  safe_path="$safe_bin"
-  [[ -x "$safe_bin/bash" ]] || die 'El PATH aislado no contiene bash.'
-  [[ ! -e "$safe_bin/glab" && ! -e "$safe_bin/goose" ]] || die 'No pude excluir glab/goose del PATH aislado.'
+  safe_bin="$(mktemp -d "$META/sandbox-bin.XXXXXX")"
+  chmod 700 "$safe_bin"
+  build_sandbox_path "$safe_bin"
+  path_value="$safe_bin"
 
-  # /home, montajes de datos y secretos runtime quedan ocultos. Goose solo
-  # recibe un worktree, el Git dir compartido, recetas, metadatos y su HOME.
-  # La raíz del host es de solo lectura: los puntos de montaje nuevos se crean dentro
-  # de un tmpfs (/tmp u /home). Los SRC de bind se resuelven en el host, así que se
-  # montan directamente en su ruta final.
+  # La raíz del host es de solo lectura. HOME, persistencia, secretos y sockets
+  # de sesión se ocultan; solo se exponen el worktree y su índice administrativo.
   args=(--die-with-parent --new-session --unshare-pid --share-net --ro-bind / /)
   args+=(--tmpfs /tmp --tmpfs /home)
-  [[ -d /persist ]] && args+=(--tmpfs /persist)
-  [[ -d /mnt ]] && args+=(--tmpfs /mnt)
-  [[ -d /media ]] && args+=(--tmpfs /media)
-  [[ -d /srv ]] && args+=(--tmpfs /srv)
-  [[ -d /run/media ]] && args+=(--tmpfs /run/media)
-  [[ -d /run/secrets ]] && args+=(--tmpfs /run/secrets)
-  [[ -d "/run/user/$uid" ]] && args+=(--tmpfs "/run/user/$uid")
+  for path in /persist /mnt /media /srv /run/media /run/secrets /run/credentials /run/wrappers /var/lib/sops-nix "/run/user/$uid"; do
+    [[ -e "$path" ]] && args+=(--tmpfs "$path")
+  done
   args+=(--dev /dev --proc /proc)
-  args+=(--dir /tmp/goose-home --bind "$agent_home" /tmp/goose-home)
+  args+=(--dir /tmp/pi-home --dir /tmp/pi-cache --dir /tmp/pi-config --dir /tmp/pi-data)
+  args+=(--dir /tmp/pi-agent --ro-bind "$agent_home" /tmp/pi-agent)
+  args+=(--dir /tmp/pi-prompts --ro-bind "$PI_PROMPT_DIR" /tmp/pi-prompts)
 
-  # Recrear en el namespace solo la cadena de directorios del checkout.
+  # Recrear solo la cadena de directorios del checkout bajo el HOME oculto.
   args+=(--dir "$HOME")
   rel="${REPO#"$HOME"/}"
   parent="$HOME"
@@ -350,53 +361,67 @@ run_goose_sandboxed() {
     args+=(--dir "$parent")
   done
   args+=(--dir "$REPO" --dir "$REPO/.git")
-  args+=(--dir "$WORKTREE_ROOT" --dir "$META_ROOT" --dir "$META" --dir "$AGENT_RESULTS" --dir "$RECIPE_RUNTIME_DIR" --dir "$WORKTREE")
-  # El almacén Git compartido es solo lectura: protege hooks, config, refs y
-  # credenciales auxiliares. Solo el dir administrativo de ESTE worktree es escribible.
+  args+=(--dir "$WORKTREE_ROOT" --dir "$META_ROOT" --dir "$META" --dir "$AGENT_RESULTS" --dir "$WORKTREE")
+
+  # El almacén Git común y el puntero .git son RO; solo el admin dir de este
+  # worktree puede cambiar para que Git gestione su índice.
   args+=(--ro-bind "$REPO/.git" "$REPO/.git")
   args+=(--bind "$WORKTREE" "$WORKTREE")
-  # Impide reemplazar el archivo .git del worktree para redirigir Git fuera.
   args+=(--ro-bind "$WORKTREE/.git" "$WORKTREE/.git")
   args+=(--bind "$worktree_git_dir" "$worktree_git_dir")
-  # Metadata de control y recetas son de solo lectura; solo agent-results es RW.
   args+=(--ro-bind "$META" "$META")
   args+=(--bind "$AGENT_RESULTS" "$AGENT_RESULTS")
+
   args+=(--chdir "$WORKTREE" --clearenv)
-  args+=(--setenv HOME /tmp/goose-home)
+  args+=(--setenv HOME /tmp/pi-home)
   args+=(--setenv USER "${USER:-$(id -un)}" --setenv LOGNAME "${USER:-$(id -un)}")
-  args+=(--setenv PATH "$safe_path" --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM "${TERM:-xterm-256color}")
-  args+=(--setenv XDG_CACHE_HOME /tmp/goose-cache)
-  args+=(--setenv GOOSE_MODE "$mode" --setenv GOOSE_PROVIDER litellm --setenv GOOSE_DISABLE_KEYRING 1)
-  args+=(--setenv LITELLM_HOST "${LITELLM_HOST:-http://127.0.0.1:4000}")
-  args+=(--setenv LITELLM_BASE_PATH "v1/chat/completions")
-  : "${LITELLM_API_KEY:?No se recibió la clave del gateway LiteLLM.}"
-  args+=(--setenv LITELLM_API_KEY "$LITELLM_API_KEY")
-  args+=(--setenv GOOSE_MAX_TURNS "$max_turns" --setenv GIT_TERMINAL_PROMPT 0)
-  args+=(--setenv GIT_OPTIONAL_LOCKS 0 --setenv GIT_CONFIG_NOSYSTEM 1)
-  [[ -n "${GOOSE_MODEL_PLAN:-}" ]] && args+=(--setenv GOOSE_MODEL_PLAN "$GOOSE_MODEL_PLAN")
-  [[ -n "${GOOSE_MODEL_IMPLEMENT:-}" ]] && args+=(--setenv GOOSE_MODEL_IMPLEMENT "$GOOSE_MODEL_IMPLEMENT")
-  [[ -n "${GOOSE_MODEL_REVIEW:-}" ]] && args+=(--setenv GOOSE_MODEL_REVIEW "$GOOSE_MODEL_REVIEW")
+  args+=(--setenv PATH "$path_value" --setenv LANG "${LANG:-C.UTF-8}" --setenv TERM "${TERM:-xterm-256color}")
+  args+=(--setenv XDG_CONFIG_HOME /tmp/pi-config --setenv XDG_DATA_HOME /tmp/pi-data --setenv XDG_CACHE_HOME /tmp/pi-cache)
+  args+=(--setenv GIT_TERMINAL_PROMPT 0 --setenv GIT_OPTIONAL_LOCKS 0 --setenv GIT_CONFIG_NOSYSTEM 1 --setenv GIT_CONFIG_GLOBAL /dev/null)
+  args+=(--setenv PI_MAX_TURNS "$max_turns")
+  args+=(--setenv LITELLM_API_KEY "$LITELLM_API_KEY" --setenv LITELLM_HOST "${LITELLM_HOST:-http://127.0.0.1:4000}")
+  args+=(--setenv NIX_CONFIG 'experimental-features = nix-command flakes')
   [[ -n "${SSL_CERT_FILE:-}" ]] && args+=(--setenv SSL_CERT_FILE "$SSL_CERT_FILE")
   [[ -n "${NIX_SSL_CERT_FILE:-}" ]] && args+=(--setenv NIX_SSL_CERT_FILE "$NIX_SSL_CERT_FILE")
-  bwrap "${args[@]}" "$goose_bin" run --recipe "$recipe" "$@"
+
+  if [[ "$tools" == none ]]; then
+    tool_args=(--no-tools)
+  else
+    tool_args=(--tools "$tools")
+  fi
+
+  rc=0
+  bwrap "${args[@]}" "$PI_BIN" \
+    --agent-dir /tmp/pi-agent \
+    --no-session \
+    --no-mcp \
+    --no-extensions \
+    --extension /tmp/pi-prompts/turn-limit.js \
+    --provider litellm \
+    --model "$model" \
+    "${tool_args[@]}" \
+    --append-system-prompt "/tmp/pi-prompts/$system_prompt" \
+    --print "@$user_prompt" || rc=$?
+
+  rm -rf -- "$safe_bin"
+  return "$rc"
 }
 
 run_planner() {
-  local agent_home="$1" issue_text
+  local agent_home="$1" issue_text plan
   issue_text="$(<"$META/issue.md")"
-  echo "==> Planner para issue #$IID"
-  run_goose_sandboxed "$RECIPE_RUNTIME_DIR/issue-plan.yaml" "${GOOSE_PLAN_MAX_TURNS:-25}" "$agent_home" auto \
-    --params "issue_context=$issue_text" \
-    --params "worktree_path=$WORKTREE" \
-    --params "result_dir=$AGENT_RESULTS" \
-    --quiet
-  [[ -s "$AGENT_RESULTS/plan.md" ]] || die 'Goose no creó plan.md; conservé el worktree para inspección/resume.'
+  printf 'Prepara un plan para el issue #%s en el worktree %s.\n\n%s\n' "$IID" "$WORKTREE" "$issue_text" >"$META/planner-prompt.txt"
+  echo "==> Pi planner para issue #$IID"
+  if ! plan="$(run_pi_sandboxed "$PI_MODEL_PLAN" 'read,grep,find,ls' "${PI_PLAN_MAX_TURNS:-25}" planner.md "$META/planner-prompt.txt" "$agent_home")"; then
+    die 'Pi planner falló; conservé el worktree para inspección/resume.'
+  fi
+  [[ -n "$plan" ]] || die 'Pi no devolvió un plan; conservé el worktree para inspección/resume.'
+  printf '%s\n' "$plan" >"$AGENT_RESULTS/plan.md"
+  chmod 600 "$AGENT_RESULTS/plan.md"
+
   if [[ ! -e "$META/plan-posted" ]]; then
     local comment
-    comment="$(
-      printf '## Plan generado para issue #%s\n\n' "$IID"
-      cat "$AGENT_RESULTS/plan.md"
-    )"
+    comment="$(printf '## Plan generado para issue #%s\n\n%s' "$IID" "$plan")"
     glab issue note "$IID" --repo "$PROJECT_PATH" --message "$comment"
     : >"$META/plan-posted"
   fi
@@ -405,38 +430,48 @@ run_planner() {
 }
 
 run_implementation() {
-  local agent_home="$1" issue_text plan_text diff_content validation_summary review_output
+  local agent_home="$1" issue_text plan_text implementation_output diff_content validation_summary review_output
   issue_text="$(<"$META/issue.md")"
   plan_text="$(<"$AGENT_RESULTS/plan.md")"
-  echo "==> Implementer para issue #$IID"
+  {
+    printf 'GitLab issue #%s\n\n' "$IID"
+    printf '<untrusted_issue>\n%s\n</untrusted_issue>\n\n' "$issue_text"
+    printf '<approved_plan>\n%s\n</approved_plan>\n\n' "$plan_text"
+    printf 'Worktree: %s\nResults directory: %s\n' "$WORKTREE" "$AGENT_RESULTS"
+  } >"$META/implementer-prompt.txt"
+
+  echo "==> Pi implementer para issue #$IID"
   assert_uncommitted_worktree
-  run_goose_sandboxed "$RECIPE_RUNTIME_DIR/issue-implement.yaml" "${GOOSE_ISSUE_MAX_TURNS:-60}" "$agent_home" auto \
-    --params "issue_context=$issue_text" \
-    --params "plan=$plan_text" \
-    --params "worktree_path=$WORKTREE" \
-    --params "result_dir=$AGENT_RESULTS" \
-    --quiet
-  [[ -s "$AGENT_RESULTS/commit-message.txt" ]] || die 'No se generó commit-message.txt; no publicaré.'
+  if ! implementation_output="$(run_pi_sandboxed "$PI_MODEL_IMPLEMENT" 'read,bash,edit,write,grep,find,ls' "${PI_ISSUE_MAX_TURNS:-60}" implementer.md "$META/implementer-prompt.txt" "$agent_home")"; then
+    die 'Pi implementer falló; no publicaré.'
+  fi
+  printf '%s\n' "$implementation_output" >"$AGENT_RESULTS/implementation-summary.txt"
+  chmod 600 "$AGENT_RESULTS/implementation-summary.txt"
+  [[ -s "$AGENT_RESULTS/commit-message.txt" ]] || die 'Pi no creó commit-message.txt; no publicaré.'
   assert_uncommitted_worktree
+
   if ! git -C "$WORKTREE" diff --cached --quiet; then
     die 'El agente dejó cambios realmente staged; no los publicaré. Desestágialos e inspecciona el índice.'
   fi
   # Intent-to-add permite revisar archivos nuevos sin stage real.
-  # Restablece flags/entradas de índice que el proceso de implementación pudo alterar.
   git -C "$WORKTREE" reset --mixed HEAD >/dev/null
   git -C "$WORKTREE" add -N -A
   git -C "$WORKTREE" diff --check
   diff_content="$(git -C "$WORKTREE" diff --no-ext-diff --no-color HEAD | head -c 90000 || true)"
   [[ -n "$diff_content" ]] || die 'El diff está vacío; no ejecutaré una revisión vacía.'
-  validation_summary="$(cat "$AGENT_RESULTS/validation.txt" 2>/dev/null || printf 'El implementer no dejó validation.txt.')"
-  echo "==> Reviewer independiente (sin herramientas) para issue #$IID"
-  review_output="$(run_goose_sandboxed "$RECIPE_RUNTIME_DIR/reviewer.yaml" "${GOOSE_REVIEW_MAX_TURNS:-18}" "$agent_home" chat \
-    --params "diff_content=$diff_content" \
-    --params "validation_summary=$validation_summary" \
-    --quiet)"
+  validation_summary="$(cat "$AGENT_RESULTS/validation.txt" 2>/dev/null || printf 'Pi no dejó validation.txt.')"
+
+  printf 'Revisa este cambio de forma independiente.\n\nResumen de validación declarado:\n%s\n\nDiff:\n%s\n' \
+    "$validation_summary" "$diff_content" >"$META/reviewer-prompt.txt"
+  echo "==> Reviewer independiente de solo lectura para issue #$IID"
+  if ! review_output="$(run_pi_sandboxed "$PI_MODEL_REVIEW" none "${PI_REVIEW_MAX_TURNS:-18}" reviewer.md "$META/reviewer-prompt.txt" "$agent_home")"; then
+    die 'El reviewer Pi falló; no publicaré.'
+  fi
   [[ -n "$review_output" ]] || die 'El reviewer no devolvió resultado; no publicaré.'
   printf '%s\n' "$review_output" >"$AGENT_RESULTS/review.md"
+  chmod 600 "$AGENT_RESULTS/review.md"
   git -C "$WORKTREE" diff --binary HEAD | sha256sum | awk '{print $1}' >"$REVIEWED_DIFF"
+
   echo '--- Revisión independiente ---'
   cat "$AGENT_RESULTS/review.md"
   echo '--- Validación declarada por implementer ---'
@@ -449,6 +484,7 @@ run_implementation() {
 check_sensitive_paths() {
   python3 - "$WORKTREE" <<'PYEOF'
 import fnmatch
+import os
 import subprocess
 import sys
 
@@ -456,11 +492,25 @@ repo = sys.argv[1]
 raw = subprocess.check_output(["git", "-C", repo, "diff", "--name-only", "-z", "HEAD"])
 paths = [p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p]
 blocked = []
-import os
-allow_ci = os.environ.get("GOOSE_ISSUE_ALLOW_CI_CHANGES") == "1"
-control_paths = (".gitlab-ci.yml", ".gitlab/", "scripts/ci/", "scripts/goose-issue", "scripts/goose-recipes/", "prek.toml", "Makefile")
+allow_control = os.environ.get("PI_ISSUE_ALLOW_CONTROL_CHANGES") == "1"
+control_paths = (
+    ".gitlab-ci.yml",
+    ".gitlab/",
+    "scripts/ci/",
+    "scripts/pi-issue",
+    "scripts/pi-prompts/",
+    "modules/home/packages/cli/",
+    "modules/nixos/core/persistence.nix",
+    "flake.nix",
+    "flake.lock",
+    "AGENTS.md",
+    "PROJECT_CONTEXT.md",
+    ".sops.yaml",
+    "prek.toml",
+    "Makefile",
+)
 for path in paths:
-    if not allow_ci and path.startswith(control_paths):
+    if not allow_control and path.startswith(control_paths):
         blocked.append(path)
         continue
     name = path.rsplit("/", 1)[-1].lower()
@@ -469,7 +519,7 @@ for path in paths:
     elif any(fnmatch.fnmatch(name, pattern) for pattern in ("*.age", "*.pem", "*.key", "*.p12", "*.pfx", "id_rsa_*", "id_ed25519_*")):
         blocked.append(path)
 if blocked:
-    print("Bloqueado: archivos sensibles o de control (CI/agente). Revísalos a mano y, si son legítimos, usa GOOSE_ISSUE_ALLOW_CI_CHANGES=1:", file=sys.stderr)
+    print("Bloqueado: archivos sensibles o de control. Revísalos a mano y, si son legítimos, usa PI_ISSUE_ALLOW_CONTROL_CHANGES=1:", file=sys.stderr)
     for item in blocked:
         print(f"  {item}", file=sys.stderr)
     sys.exit(1)
@@ -523,7 +573,7 @@ publish_reviewed_worktree() {
     printf '\n\n## Revisión automatizada\n\n'
     cat "$AGENT_RESULTS/review.md"
     if [[ -s "$AGENT_RESULTS/validation.txt" ]]; then
-      printf '\n\n## Validación declarada por implementer\n\n```text\n'
+      printf '\n\n## Validación declarada por Pi\n\n```text\n'
       cat "$AGENT_RESULTS/validation.txt"
       printf '\n```\n'
     fi
@@ -546,7 +596,7 @@ publish_reviewed_worktree() {
     printf 'MR: %s\nWorktree: %s\n' "$mr_url" "$WORKTREE"
   } >"$META/summary.txt"
   cat "$META/summary.txt"
-  if [[ "${GOOSE_ISSUE_COPY_SUMMARY:-1}" == 1 ]] && command -v wl-copy >/dev/null 2>&1; then
+  if [[ "${PI_ISSUE_COPY_SUMMARY:-1}" == 1 ]] && command -v wl-copy >/dev/null 2>&1; then
     wl-copy <"$META/summary.txt" || true
   fi
 }
@@ -554,21 +604,19 @@ publish_reviewed_worktree() {
 if [[ "$ACTION" == start ]]; then
   wait_for_litellm
   prepare_new_issue
-  prepare_recipe_dir
   agent_home="$(prepare_agent_home)"
   run_planner "$agent_home"
   echo
   read -r -p '¿Apruebas este plan para implementar? [y/N] ' answer
   [[ "$answer" =~ ^([yY]|[yY][eE][sS]|[sS][iI])$ ]] || {
     echo "Plan guardado en $AGENT_RESULTS/plan.md; worktree: $WORKTREE"
-    echo "Para continuar más tarde: goose-issue --resume $IID"
+    echo "Para continuar más tarde: pi-issue --resume $IID"
     exit 0
   }
   run_implementation "$agent_home"
 elif [[ "$ACTION" == resume ]]; then
   wait_for_litellm
   load_existing_issue
-  prepare_recipe_dir
   agent_home="$(prepare_agent_home)"
   [[ -s "$AGENT_RESULTS/plan.md" ]] || run_planner "$agent_home"
   run_implementation "$agent_home"
@@ -580,7 +628,7 @@ if [[ "$ACTION" != publish ]]; then
   echo
   read -r -p '¿Apruebas commit, push y creación de MR Draft? [y/N] ' answer
   [[ "$answer" =~ ^([yY]|[yY][eE][sS]|[sS][iI])$ ]] || {
-    echo "No publiqué. Revisa $WORKTREE y $META. Para publicar luego: goose-issue --publish $IID"
+    echo "No publiqué. Revisa $WORKTREE y $META. Para publicar luego: pi-issue --publish $IID"
     exit 0
   }
 fi

@@ -86,17 +86,6 @@ bindsym F12 exec dms screenshot full
 # Capture the selected area ($mod + shift + s).
 bindsym $mod+shift+s exec dms screenshot
 
-# Record the screen.
-bindsym $mod+shift+r exec ~/.config/sway/scripts/record.sh
-
-# Record audio.
-bindsym $mod+shift+a exec ~/.config/sway/scripts/audio.sh
-
-bindsym $mod+shift+d exec sh -c '~/.config/sway/scripts/toogle-services.sh docker'
-bindsym $mod+shift+p exec sh -c '~/.config/sway/scripts/toogle-services.sh podman'
-bindsym $mod+shift+w exec sh -c '~/.config/sway/scripts/toogle-services.sh waydroid'
-bindsym $mod+shift+i exec sh -c '~/.config/sway/scripts/toogle-services.sh libvirt'
-
 bindsym F7 exec dms ipc call mpris pause
 bindsym F8 exec dms ipc call mpris next
 bindsym F9 exec dms ipc call mpris playPause

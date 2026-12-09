@@ -25,7 +25,7 @@ nix-config/
 │   └── packages.nix                    # Custom flake packages (including install)
 ├── PROJECT_CONTEXT.md                  # Reusable project context for agents
 ├── ROADMAP.md                          # Proposed future work; not an implementation plan
-├── AGENTS.md                           # Repository instructions for agents (Goose)
+├── AGENTS.md                           # Repository instructions for agents (Pi)
 ├── Makefile                            # Build and deployment targets via nix develop
 ├── .gitlab-ci.yml                      # CI/CD pipeline (nix fmt, statix, flake check, build)
 ├── .editorconfig                       # Consistent code style
