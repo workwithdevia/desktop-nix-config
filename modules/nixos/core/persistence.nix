@@ -20,6 +20,8 @@
     "/home/${username}/.config/dms"
     "/home/${username}/.local/state/dms"
     "/home/${username}/.pi"
+    "/home/${username}/.engram"
+    "/home/${username}/.gentle-ai"
   ];
 
   environment.persistence."/persist" = {
@@ -55,6 +57,8 @@
         ".npm"
         ".local/share/pi"
         ".pi"
+        ".engram"
+        ".gentle-ai"
         ".cache/gitstatus"
         ".cache/p10k-workwithdevia"
 

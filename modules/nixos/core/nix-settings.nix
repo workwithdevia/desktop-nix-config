@@ -1,4 +1,4 @@
-{
+{pkgs, ...}: {
   nix = {
     settings = {
       experimental-features = [
@@ -16,6 +16,13 @@
   };
 
   programs.nix-ld.enable = true;
+
+  # Expose nix-ld libraries to dlopen()-loaded native extensions (e.g. NumPy).
+  environment.sessionVariables.LD_LIBRARY_PATH = "/run/current-system/sw/share/nix-ld/lib";
+
+  programs.nix-ld.libraries = with pkgs; [
+    portaudio
+  ];
 
   nixpkgs = {
     config = {
