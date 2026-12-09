@@ -49,11 +49,26 @@ in {
     4. Report model tiers used, validation results, and any unresolved risks.
   '';
 
-  # Home Manager merges the JSON settings recursively (including package lists).
-  # The resulting settings.json remains a declarative Nix Store symlink.
+  # gentle-pi (Gentle Shell) replaces pi-subagents: its native subagent tools
+  # register the same tool names. Pinned; Pi installs it on first start.
+  # Home Manager merges the JSON settings recursively.
   programs.pi-coding-agent.settings = {
-    packages = ["npm:pi-subagents@0.90.0"];
+    packages = [
+      "npm:gentle-pi@5.2.1"
+      "npm:gentle-engram@0.8.0"
+      "npm:pi-web-access@0.48.0"
+      "npm:pi-btw@0.8.0"
+    ];
+    # gentle-pi replaces Pi's builtin codemode renderer; declared so Pi never
+    # asks to edit settings.json by hand.
+    extensions = ["-builtin:codemode"];
+    # gentle-pi's postinstall wants fullscreen; declared (also disables its write).
+    tuiMode = "fullscreen";
   };
+
+  # Use Home Manager's supported mutable-settings mode for Pi's package manager.
+  # This replaces custom activation hooks that unlinked/copied settings.json.
+  programs.pi-coding-agent.mutableSettings = true;
 
   home.file =
     {
