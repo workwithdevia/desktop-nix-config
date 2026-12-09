@@ -1,0 +1,110 @@
+{
+  "title": "Pi Coding Agent Keybinds",
+  "provider": "pi",
+  "binds": {
+    "Session": [
+      {
+        "key": "Enter",
+        "desc": "Send message; queue a steering message while the agent is working"
+      },
+      {
+        "key": "Shift + Enter",
+        "desc": "Insert a new line in the message"
+      },
+      {
+        "key": "Escape",
+        "desc": "Interrupt the current response"
+      },
+      {
+        "key": "Ctrl + C",
+        "desc": "Clear the editor; press twice to quit"
+      },
+      {
+        "key": "Ctrl + G",
+        "desc": "Open the external editor ($VISUAL or $EDITOR)"
+      },
+      {
+        "key": "/quit",
+        "desc": "Quit the session"
+      }
+    ],
+    "Slash commands": [
+      {
+        "key": "/hotkeys",
+        "desc": "List all keyboard shortcuts"
+      },
+      {
+        "key": "/model",
+        "desc": "Switch the active model"
+      },
+      {
+        "key": "/settings",
+        "desc": "Configure thinking level, theme and message behavior"
+      },
+      {
+        "key": "/resume",
+        "desc": "Browse and resume previous sessions"
+      },
+      {
+        "key": "/new",
+        "desc": "Start a new session"
+      },
+      {
+        "key": "/tree",
+        "desc": "Navigate previous conversation branches"
+      },
+      {
+        "key": "/fork",
+        "desc": "Create a new session from a previous message"
+      },
+      {
+        "key": "/compact",
+        "desc": "Compact conversation context"
+      },
+      {
+        "key": "/reload",
+        "desc": "Reload extensions, keybindings, skills and prompts"
+      },
+      {
+        "key": "/plan",
+        "desc": "Available only if a project prompt template named plan is configured"
+      },
+      {
+        "key": "/quit",
+        "desc": "Exit Pi"
+      }
+    ],
+    "CLI": [
+      {
+        "key": "pi",
+        "desc": "Start a new interactive session"
+      },
+      {
+        "key": "pi --continue",
+        "desc": "Continue the most recent session"
+      },
+      {
+        "key": "pi --resume",
+        "desc": "Browse and select a previous session"
+      },
+      {
+        "key": "pi -p \"...\" --no-session",
+        "desc": "Execute a one-off task without saving a session"
+      },
+      {
+        "key": "pi --help",
+        "desc": "Display CLI options"
+      }
+    ],
+    "Extensions and MCP": [
+      {
+        "key": "pi -e <extension>",
+        "desc": "Load a Pi extension, including an MCP integration extension"
+      },
+      {
+        "key": "/reload",
+        "desc": "Reload configured extensions"
+      }
+    ]
+  }
+}

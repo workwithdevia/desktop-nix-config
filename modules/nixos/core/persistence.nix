@@ -19,6 +19,7 @@
   systemd.services."home-manager-${username}".unitConfig.RequiresMountsFor = [
     "/home/${username}/.config/dms"
     "/home/${username}/.local/state/dms"
+    "/home/${username}/.pi"
   ];
 
   environment.persistence."/persist" = {
@@ -31,9 +32,7 @@
     ];
     users.${username} = {
       directories = [
-        "Desktop"
         "Documents"
-        "Downloads"
         "Music"
         "Pictures"
         "Videos"
@@ -54,13 +53,14 @@
         ".local/share/direnv"
         ".local/share/zoxide"
         ".npm"
-        ".local/share/goose"
+        ".local/share/pi"
+        ".pi"
         ".cache/gitstatus"
         ".cache/p10k-workwithdevia"
 
         ".cache/zellij"
         ".local/share/zellij"
-        ".local/share/wezterm"
+        ".local/share/ghostty"
         ".local/share/nvim"
         ".local/state/nvim"
 

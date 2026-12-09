@@ -125,7 +125,7 @@
         };
 
         env = {
-          TERM = "wezterm";
+          TERM = "ghostty";
         };
 
         font_family = "FiraCode Nerd Font";

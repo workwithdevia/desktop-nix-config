@@ -1,0 +1,32 @@
+{
+  "title": "Ghostty Keybinds",
+  "provider": "ghostty",
+  "binds": {
+    "Configuration": [
+      {
+        "key": "Ctrl + Shift + ,",
+        "desc": "Reload Ghostty configuration"
+      }
+    ],
+    "Mouse selection": [
+      {
+        "key": "Shift + drag",
+        "desc": "Select text even when Zellij captures mouse events"
+      },
+      {
+        "key": "On selection",
+        "desc": "Copy to both clipboard and primary selection"
+      },
+      {
+        "key": "Middle click",
+        "desc": "Paste primary selection"
+      }
+    ],
+    "Multiplexing": [
+      {
+        "key": "Zellij",
+        "desc": "Tabs, panes, sessions and SSH are managed by Zellij."
+      }
+    ]
+  }
+}
