@@ -3,7 +3,9 @@ set -Eeuo pipefail
 IFS=$'\n\t'
 
 for cmd in ghostty python3 tee date; do
-  command -v "$cmd" >/dev/null 2>&1 || { echo "ERROR: missing command: $cmd" >&2; exit 1; }
+  command -v "$cmd" >/dev/null 2>&1 || {
+    echo "ERROR: missing command: $cmd" >&2; exit 1
+  }
 done
 
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ghostty-gpu-check"
@@ -95,6 +97,6 @@ if not gpu_ok:
 PY
 
 if command -v wl-copy >/dev/null 2>&1; then
-  wl-copy < "$LOG_FILE" 2>/dev/null || true
+  wl-copy <"$LOG_FILE" 2>/dev/null || true
   echo "\nFull GPU diagnostic log copied to Wayland clipboard."
 fi
