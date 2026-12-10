@@ -7,6 +7,7 @@
     pc-wwd = {
       role = "desktop";
       homeTmpfsSize = "8G";
+      defaultWorkProfile = "Development";
       displays = {
         comment = "Display settings for multi-monitor desktop";
         commands = [
@@ -21,6 +22,7 @@
     pc-portatil = {
       role = "laptop";
       homeTmpfsSize = "4G";
+      defaultWorkProfile = "SecurityAudit";
       displays = {
         comment = "Display settings for laptop";
         commands = [

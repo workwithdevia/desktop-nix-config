@@ -182,21 +182,21 @@
   "currentThemeName": "purple",
   "customThemeFile": "",
   "registryThemeVariants": {},
-  "radiusStrength": 38,
+  "radiusStrength": 56,
   "radiusMode": "fixed",
-  "fixedRadius": 19,
+  "fixedRadius": 16,
   "clockFormat": "24h",
   "showSeconds": false,
   "padHours12Hour": false,
   "useFahrenheit": false,
   "animationDuration": 467,
-  "enableRippleEffects": false,
+  "enableRippleEffects": true,
   "popoutElevationEnabled": true,
-  "scrollbarsEnabled": false,
+  "scrollbarsEnabled": true,
   "blurBorderEnabled": true,
   "blurBorderColor": "outline",
   "blurBorderCustomColor": "#ffffff",
-  "blurBorderOpacity": 0.38,
+  "blurBorderOpacity": 0.32,
   "wallpaperFillMode": "Fill",
   "wallpaperBackgroundColorMode": "black",
   "wallpaperBackgroundCustomColor": "#000000",
@@ -209,14 +209,14 @@
   "weatherEnabled": false,
   "fontFamily": "Google Sans Flex",
   "monoFontFamily": "Fira Code",
-  "fontWeight": 500,
+  "fontWeight": 400,
   "fontScale": 0.98,
   "textRenderType": 1,
   "textRenderQuality": 2,
   "lockScreenShowPowerActions": true,
   "lockScreenShowProfileImage": true,
   "lockScreenWallpaperPath": "",
-  "lockScreenWallpaperFillMode": "Fit",
+  "lockScreenWallpaperFillMode": "Stretch",
   "lockScreenFontFamily": "",
   "powerActionConfirm": false,
   "powerActionHoldDuration": 0.5,
@@ -240,14 +240,14 @@
         "all"
       ],
       "showOnLastDisplay": true,
-      "position": 1,
-      "mode": "comfortable",
+      "position": 2,
+      "mode": "compact",
       "middleClickAction": "close",
       "taskbarAlign": "center",
       "widgetExpansion": "popout",
       "iconSize": 40,
-      "spacing": 8,
-      "itemSpacing": 8,
+      "spacing": 10,
+      "itemSpacing": 10,
       "margin": 0,
       "bottomGap": 0,
       "transparency": 1,
@@ -310,10 +310,12 @@
   "matugenSpec": "2025",
   "runUserMatugenTemplates": true,
   "matugenTargetMonitor": "",
-  "popupTransparency": 0.81,
-  "floatingWindowSyncGlobal": true,
+  "generateThemeAtStartup": false,
+  "popupTransparency": 0.8,
+  "floatingWindowSyncGlobal": false,
   "floatingWindowTitleBars": false,
-  "floatingWindowTransparency": 0.6,
+  "floatingWindowTransparency": 0.47,
+  "floatingWindowForegroundTransparency": 0.23,
   "widgetBackgroundColor": "sch",
   "widgetBackgroundCustomColor": "#6750A4",
   "widgetBackgroundCustomStrength": 0.5,
@@ -338,10 +340,10 @@
   "calendarBackend": "auto",
   "windSpeedUnit": "kmh",
   "syncComponentAnimationSpeeds": true,
-  "reduceMotion": false,
-  "springBounce": 0,
-  "motionEffect": 2,
-  "density": "comfortable",
+  "reduceMotion": true,
+  "springBounce": 2,
+  "motionEffect": 3,
+  "density": "spacious",
   "interfaceStyle": "classic",
   "m3ElevationEnabled": true,
   "m3ElevationIntensity": 12,
@@ -353,11 +355,11 @@
   "barElevationEnabled": false,
   "blurEnabled": false,
   "blurForegroundLayers": true,
-  "foregroundLayerTransparency": 0.68,
-  "blurLayerOutlineOpacity": 0.27,
+  "foregroundLayerTransparency": 0.71,
+  "blurLayerOutlineOpacity": 0.19,
   "sectionDividerOpacity": 0.07,
-  "focusRingEnabled": false,
-  "focusRingWidth": 2.5,
+  "focusRingEnabled": true,
+  "focusRingWidth": 1.5,
   "focusRingColor": "secondary",
   "blurredWallpaperLayer": false,
   "blurWallpaperOnOverview": false,
@@ -496,27 +498,27 @@
   "greeterPamExternallyManaged": false,
   "browserPickerViewMode": "grid",
   "appPickerViewMode": "grid",
-  "sortAppsAlphabetically": false,
+  "sortAppsAlphabetically": true,
   "appLauncherGridColumns": 4,
-  "rememberLastQuery": false,
+  "rememberLastQuery": true,
   "rememberLastMode": true,
   "spotlightSectionViewModes": {},
   "appDrawerSectionViewModes": {},
   "niriOverviewOverlayEnabled": true,
   "niriOverviewLauncherStyle": "full",
-  "dankLauncherV2Size": "compact",
-  "dankLauncherV2ShowSourceBadges": true,
-  "dankLauncherV2BorderEnabled": false,
+  "dankLauncherV2Size": "large",
+  "dankLauncherV2ShowSourceBadges": false,
+  "dankLauncherV2BorderEnabled": true,
   "dankLauncherV2BorderThickness": 2,
   "dankLauncherV2BorderColor": "primary",
   "dankLauncherV2ShowFooter": true,
   "dankLauncherV2UnloadOnClose": false,
-  "dankLauncherV2IncludeFilesInAll": false,
-  "dankLauncherV2IncludeFoldersInAll": false,
-  "launcherUseOverlayLayer": false,
-  "launcherStyle": "full",
+  "dankLauncherV2IncludeFilesInAll": true,
+  "dankLauncherV2IncludeFoldersInAll": true,
+  "launcherUseOverlayLayer": true,
+  "launcherStyle": "island",
   "avatarRing": "tertiary",
-  "spotlightBarShowModeChips": false,
+  "spotlightBarShowModeChips": true,
   "keybindsFloatingWindow": false,
   "dashTabPosition": "auto",
   "dashTabs": [
@@ -569,8 +571,7 @@
       "panelColumns": 4
     },
     "media": {
-      "cardBackgrounds": true,
-      "artStyle": "squircle"
+      "artStyle": "rounded"
     },
     "clock": {
       "seconds": true,
@@ -589,6 +590,9 @@
     }
   },
   "wellbeingEnabled": true,
+  "wellbeingAppLimits": {
+    "Chromium-browser": 120
+  },
   "networkPreference": "auto",
   "iconThemeDark": "System Default",
   "iconThemeLight": "System Default",
@@ -646,7 +650,7 @@
   "batteryCriticalThreshold": 10,
   "batteryNotifyCritical": true,
   "batteryLowThreshold": 20,
-  "batteryNotifyLow": false,
+  "batteryNotifyLow": true,
   "batteryChargeLimitNotificationType": 0,
   "batteryLowNotificationType": 0,
   "batteryCriticalNotificationType": 1,
@@ -671,20 +675,22 @@
   "matugenTemplateMangowc": false,
   "matugenTemplateQt5ct": false,
   "matugenTemplateQt6ct": false,
-  "matugenTemplateFirefox": true,
+  "matugenTemplateFcitx5": false,
+  "matugenTemplateQtengine": false,
+  "matugenTemplateFirefox": false,
   "matugenTemplatePywalfox": false,
-  "matugenTemplateZenBrowser": true,
+  "matugenTemplateZenBrowser": false,
   "matugenTemplateVesktop": false,
-  "matugenTemplateVencord": true,
+  "matugenTemplateVencord": false,
   "matugenTemplateEquibop": false,
-  "matugenTemplateGhostty": false,
+  "matugenTemplateGhostty": true,
   "matugenTemplateKitty": false,
   "matugenTemplateFoot": false,
   "matugenTemplateAlacritty": false,
   "matugenTemplateNeovim": true,
-  "matugenTemplateGhostty": true,
+  "matugenTemplateWezterm": false,
   "matugenTemplateDgop": false,
-  "matugenTemplateKcolorscheme": true,
+  "matugenTemplateKcolorscheme": false,
   "matugenTemplateVscode": false,
   "matugenTemplateEmacs": false,
   "matugenTemplateZed": false,
@@ -725,7 +731,7 @@
   "notificationCompactMode": false,
   "notificationShowTimeoutBar": false,
   "notificationDedupeEnabled": true,
-  "notificationPopupPosition": 0,
+  "notificationPopupPosition": 5,
   "notificationAnimationDuration": 600,
   "notificationHistoryEnabled": true,
   "notificationHistoryMaxCount": 50,
@@ -734,9 +740,15 @@
   "notificationHistorySaveNormal": true,
   "notificationHistorySaveCritical": true,
   "notificationRules": [],
+  "notificationDndWhileScreenSharing": false,
   "notificationFocusedMonitor": false,
   "osdAlwaysShowValue": false,
   "osdPosition": 5,
+  "osdPositionOverrides": {
+    "mediaPlayback": 6,
+    "volume": 6,
+    "mic": 6
+  },
   "osdVolumeEnabled": true,
   "osdMediaVolumeEnabled": true,
   "osdMediaPlaybackEnabled": true,
@@ -773,18 +785,10 @@
     "notifications": false
   },
   "displayProfiles": {},
-  "displayProfileAutoSelect": false,
+  "displayProfileAutoSelect": true,
   "displayShowDisconnected": false,
   "displaySnapToEdge": true,
-  "connectedFrameBarStyleBackups": {
-    "default": {
-      "shadowIntensity": 0,
-      "squareCorners": false,
-      "attachToScreenEdge": false,
-      "gothCornersEnabled": false,
-      "borderEnabled": false
-    }
-  },
+  "connectedFrameBarStyleBackups": {},
   "barConfigs": [
     {
       "id": "default",
@@ -795,16 +799,191 @@
         "all"
       ],
       "showOnLastDisplay": false,
-      "leftWidgets": [
+      "leftWidgets": [],
+      "centerWidgets": [
         {
-          "id": "launcherButton",
+          "id": "music",
           "enabled": true
         },
         {
-          "id": "workspaceSwitcher",
+          "id": "clock",
+          "enabled": true,
+          "clockClickAction": "dash",
+          "overflowMode": "bar",
+          "background": true,
+          "clockCompactMode": false,
+          "clockNotificationBadge": true
+        },
+        {
+          "id": "weather",
           "enabled": true
         }
       ],
+      "rightWidgets": [
+        {
+          "id": "clipboard",
+          "enabled": true
+        },
+        {
+          "id": "vpn",
+          "enabled": true
+        },
+        {
+          "id": "battery",
+          "enabled": false,
+          "showBatteryPercentOnlyOnBattery": true,
+          "showBatteryTime": false,
+          "showBatteryPowerCharging": false,
+          "showBatteryPowerDischarging": false
+        },
+        {
+          "id": "dockerManager",
+          "enabled": true
+        },
+        {
+          "id": "bitwarden",
+          "enabled": true
+        }
+      ],
+      "spacing": 4,
+      "innerPadding": 6,
+      "bottomGap": 0,
+      "transparency": 0.78,
+      "widgetTransparency": 0.1,
+      "squareCorners": false,
+      "noBackground": true,
+      "gothCornersEnabled": false,
+      "gothCornerRadiusOverride": true,
+      "gothCornerRadiusValue": 33,
+      "borderEnabled": false,
+      "borderColor": "surfaceText",
+      "borderOpacity": 1,
+      "borderThickness": 1,
+      "fontScale": 1,
+      "autoHide": true,
+      "autoHideDelay": 125,
+      "openOnOverview": false,
+      "visible": true,
+      "popupGapsAuto": true,
+      "popupGapsManual": 36,
+      "clickThrough": false,
+      "widgetPadding": 11,
+      "iconScale": 1,
+      "maximizeWidgetIcons": false,
+      "maximizeWidgetText": false,
+      "widgetOutlineEnabled": false,
+      "shadowIntensity": 0,
+      "followInterfaceStyle": false,
+      "widgetFollowInterfaceStyle": false,
+      "dot": false,
+      "hideOnLastDisplay": false,
+      "hoverPopouts": true,
+      "hoverPopoutDelay": 375,
+      "autoHideStrict": false,
+      "island": true,
+      "barLengthMode": "fit",
+      "barInsetPadding": 29,
+      "attachToScreenEdge": false,
+      "islandWidgetStash": {
+        "entry": {
+          "id": "island",
+          "enabled": true
+        },
+        "sectionId": "center",
+        "index": 3
+      },
+      "islandNotch": true,
+      "islandAlongOffset": 0,
+      "islandRouteClipboard": "island",
+      "islandRoutePowerMenu": "follow",
+      "islandRouteControlCenter": "follow",
+      "islandRouteLauncher": "follow",
+      "islandRouteNotificationCenter": "island",
+      "islandRouteDash": "island",
+      "islandRouteMedia": "island",
+      "islandRouteWeather": "follow",
+      "islandRouteWallpaper": "island",
+      "islandInteractionMode": "click",
+      "islandDashTabs": true,
+      "islandMediaLyrics": true,
+      "islandMediaAutoSwitch": true,
+      "islandFloating": false,
+      "islandPlacement": "edge",
+      "islandCompactThickness": 42,
+      "islandSatelliteGap": 16,
+      "islandPalette": "bright",
+      "islandHomeLayout": [
+        {
+          "id": "workspaces",
+          "enabled": true
+        },
+        {
+          "id": "clock",
+          "enabled": true
+        },
+        {
+          "id": "notifications",
+          "enabled": true
+        },
+        {
+          "id": "privacy",
+          "enabled": true
+        },
+        {
+          "id": "tray",
+          "enabled": true
+        },
+        {
+          "id": "status",
+          "enabled": true
+        },
+        {
+          "id": "media",
+          "enabled": false
+        },
+        {
+          "id": "weather",
+          "enabled": false
+        },
+        {
+          "id": "volume",
+          "enabled": false
+        },
+        {
+          "id": "brightness",
+          "enabled": false
+        },
+        {
+          "id": "keyboardLayout",
+          "enabled": false
+        }
+      ],
+      "islandHomeStatusContent": "connectivity",
+      "islandSatellitePosition": "island",
+      "islandHomeClockDisplay": "time",
+      "islandHomeCompactTight": false,
+      "islandNotificationPopups": true,
+      "islandSystemOsd": false,
+      "islandNotificationExpand": false,
+      "islandNotificationBadgeClearOnOpen": true,
+      "islandUseOverlayLayer": true,
+      "islandMediaClockVisible": true,
+      "islandReserveThickness": 40,
+      "islandSatelliteBackground": true,
+      "islandSatelliteGothCorners": true,
+      "islandSatelliteFollowInterfaceStyle": true,
+      "widgetStyle": "flat"
+    },
+    {
+      "id": "dot1796912144609",
+      "name": "Dot",
+      "enabled": false,
+      "position": 1,
+      "screenPreferences": [
+        "all"
+      ],
+      "showOnLastDisplay": true,
+      "leftWidgets": [],
       "centerWidgets": [
         {
           "id": "music",
@@ -821,28 +1000,11 @@
       ],
       "rightWidgets": [
         {
-          "id": "systemTray",
-          "enabled": true
-        },
-        {
           "id": "clipboard",
           "enabled": true
         },
         {
-          "id": "notificationButton",
-          "enabled": true
-        },
-        {
           "id": "vpn",
-          "enabled": true
-        },
-        {
-          "id": "diskUsage",
-          "enabled": true,
-          "mountPath": "/"
-        },
-        {
-          "id": "memUsage",
           "enabled": true
         },
         {
@@ -854,14 +1016,14 @@
           "showBatteryPowerDischarging": false
         },
         {
-          "id": "controlCenterButton",
+          "id": "notificationButton",
           "enabled": true
         }
       ],
       "spacing": 4,
-      "innerPadding": 2,
+      "innerPadding": 6,
       "bottomGap": 0,
-      "transparency": 1,
+      "transparency": 0.8,
       "widgetTransparency": 1,
       "squareCorners": false,
       "noBackground": true,
@@ -874,24 +1036,99 @@
       "borderThickness": 1,
       "fontScale": 1,
       "autoHide": false,
-      "autoHideDelay": 250,
+      "autoHideDelay": 125,
       "openOnOverview": false,
       "visible": true,
       "popupGapsAuto": true,
       "popupGapsManual": 36,
       "clickThrough": false,
-      "widgetPadding": 8,
+      "widgetPadding": 11,
       "iconScale": 1,
       "maximizeWidgetIcons": false,
       "maximizeWidgetText": false,
       "widgetOutlineEnabled": false,
       "shadowIntensity": 0,
-      "followInterfaceStyle": true,
+      "followInterfaceStyle": false,
       "widgetFollowInterfaceStyle": false,
-      "dot": false,
+      "dot": true,
       "hideOnLastDisplay": false,
       "hoverPopouts": true,
-      "hoverPopoutDelay": 375
+      "hoverPopoutDelay": 375,
+      "autoHideStrict": false,
+      "island": false,
+      "barLengthMode": "fit",
+      "barInsetPadding": 29,
+      "attachToScreenEdge": false,
+      "islandNotch": true,
+      "islandAlongOffset": 0,
+      "islandRouteClipboard": "follow",
+      "islandRoutePowerMenu": "follow",
+      "islandRouteControlCenter": "follow",
+      "islandRouteLauncher": "follow",
+      "islandRouteNotificationCenter": "follow",
+      "islandRouteDash": "island",
+      "islandRouteMedia": "island",
+      "islandRouteWeather": "island",
+      "islandRouteWallpaper": "island",
+      "islandInteractionMode": "hybrid",
+      "islandDashTabs": true,
+      "islandMediaLyrics": true,
+      "islandMediaAutoSwitch": true,
+      "islandFloating": true,
+      "islandPlacement": "edge",
+      "islandCompactThickness": 42,
+      "islandSatelliteGap": 16,
+      "islandPalette": "bright",
+      "islandHomeLayout": [
+        {
+          "id": "clock",
+          "enabled": true
+        },
+        {
+          "id": "notifications",
+          "enabled": true
+        },
+        {
+          "id": "privacy",
+          "enabled": true
+        },
+        {
+          "id": "tray",
+          "enabled": true
+        },
+        {
+          "id": "status",
+          "enabled": true
+        },
+        {
+          "id": "workspaces",
+          "enabled": true
+        },
+        {
+          "id": "media",
+          "enabled": false
+        },
+        {
+          "id": "weather",
+          "enabled": false
+        },
+        {
+          "id": "volume",
+          "enabled": false
+        },
+        {
+          "id": "brightness",
+          "enabled": false
+        },
+        {
+          "id": "keyboardLayout",
+          "enabled": false
+        }
+      ],
+      "islandHomeStatusContent": "connectivity",
+      "islandSatellitePosition": "edges",
+      "islandHomeClockDisplay": "time",
+      "islandHomeCompactTight": false
     }
   ],
   "desktopWidgetInstances": [],
@@ -924,13 +1161,14 @@
   ],
   "launcherPluginVisibility": {},
   "launcherPluginOrder": [],
-  "frameEnabled": true,
-  "frameThickness": 16,
+  "launcherKeybinds": {},
+  "frameEnabled": false,
+  "frameThickness": 20,
   "frameRounding": 23,
   "frameScreenPreferences": [
     "all"
   ],
-  "frameBarSize": 40,
+  "frameBarSize": 44,
   "frameShowOnOverview": false,
   "frameBlurEnabled": true,
   "frameCloseGaps": false,
@@ -938,8 +1176,8 @@
   "frameLauncherArcExtender": true,
   "frameLauncherEdgeHover": true,
   "frameMode": "connected",
-  "barInsetPaddingShared": -1,
+  "barInsetPaddingShared": 48,
   "barInsetPaddingSyncAll": false,
-  "frameBarInsetPadding": -1,
+  "frameBarInsetPadding": 26,
   "configVersion": 42
 }

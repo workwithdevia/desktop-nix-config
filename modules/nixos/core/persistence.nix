@@ -19,9 +19,10 @@
   systemd.services."home-manager-${username}".unitConfig.RequiresMountsFor = [
     "/home/${username}/.config/dms"
     "/home/${username}/.local/state/dms"
-    "/home/${username}/.pi"
-    "/home/${username}/.engram"
-    "/home/${username}/.gentle-ai"
+    "/home/${username}/.config/DankMaterialShell"
+    "/home/${username}/.config/Bitwarden CLI"
+    "/home/${username}/.local/share/keyrings"
+    "/home/${username}/.local/state/qs-bitwarden-cli"
   ];
 
   environment.persistence."/persist" = {
@@ -34,19 +35,25 @@
     ];
     users.${username} = {
       directories = [
+        "Desktop"
         "Documents"
+        "Downloads"
         "Music"
         "Pictures"
         "Videos"
         "repos"
         "desktop-nix-config"
-
         ".ssh"
         ".gnupg"
         ".config/sops"
         ".local/share/keyrings"
         ".config/Bitwarden"
+        ".config/Bitwarden CLI"
         ".config/glab-cli"
+
+        # Bitwarden Dankbar / official `bw` CLI state.
+        ".local/share/qs-bitwarden-cli"
+        ".local/state/qs-bitwarden-cli"
 
         ".config/chromium"
         ".local/share/vlc"
@@ -55,16 +62,12 @@
         ".local/share/direnv"
         ".local/share/zoxide"
         ".npm"
-        ".local/share/pi"
-        ".pi"
-        ".engram"
-        ".gentle-ai"
+        ".local/share/goose"
         ".cache/gitstatus"
         ".cache/p10k-workwithdevia"
-
         ".cache/zellij"
         ".local/share/zellij"
-        ".local/share/ghostty"
+        ".local/share/wezterm"
         ".local/share/nvim"
         ".local/state/nvim"
 
@@ -72,9 +75,6 @@
         ".config/dms"
         ".local/state/dms"
 
-        ".cache/DankMaterialShell"
-        ".local/state/DankMaterialShell"
-        ".local/share/DankMaterialShell"
         ".local/share/dankcal"
       ];
       files = [

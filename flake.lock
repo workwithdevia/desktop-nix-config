@@ -1,5 +1,23 @@
 {
   "nodes": {
+    "bitwarden-dankbar": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794742796,
+        "narHash": "sha256-/4RXzv7otnoaZppqvVp1gAXqfPHmSItl+ocyEo4nlII=",
+        "ref": "refs/tags/dms/1.12.0-dms.2",
+        "rev": "299161aa02dd6dad7f8061be41224fc4bc2c21b2",
+        "revCount": 729,
+        "type": "git",
+        "url": "https://github.com/coldi1337/dms-bitwarden-cli"
+      },
+      "original": {
+        "ref": "refs/tags/dms/1.12.0-dms.2",
+        "rev": "299161aa02dd6dad7f8061be41224fc4bc2c21b2",
+        "type": "git",
+        "url": "https://github.com/coldi1337/dms-bitwarden-cli"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -7,11 +25,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796676218,
-        "narHash": "sha256-EyuYIgWgkbFl8xgHlIFr/5bZLhodge8AYVWKnc/bGm8=",
+        "lastModified": 1796912355,
+        "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "4c5311618475463ea759d4a6f8db95e135e665e4",
+        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
         "type": "github"
       },
       "original": {
@@ -174,11 +192,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796785475,
-        "narHash": "sha256-jJp58foFiXcN1+u5uNfvxn5+GL/gi9+PvAY7rDlqvHI=",
+        "lastModified": 1796887118,
+        "narHash": "sha256-JfFKAuh2HHpODI8FXany/+Gz+SHrrCNvFiWJAO6LV2o=",
         "owner": "xddxdd",
         "repo": "nix-cachyos-kernel",
-        "rev": "b1a0c978e67b5f91f017e675e1c3a95745c439a0",
+        "rev": "8f75e02b229d6989da52defc3906ff184a4d86cb",
         "type": "github"
       },
       "original": {
@@ -272,11 +290,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796754155,
-        "narHash": "sha256-NhUNRA9N4t1xLKhiK/fyTjnCmu8SNDoUJVe7rrRw0gg=",
+        "lastModified": 1796869308,
+        "narHash": "sha256-7RaSNzMjqjsLnjsgWAy/3cT1mX9SjlXxsanMZ9oROzo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "76e5f03029dfcfad3daca73b0818d87b838c54f1",
+        "rev": "b4faf4caf6e236af59c5d119b44a894817f7551b",
         "type": "github"
       },
       "original": {
@@ -324,11 +342,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796864832,
-        "narHash": "sha256-CSnfs50b8jFI2r6Ne5TLuu2k6eI+F1zQV94BeyM+7rk=",
+        "lastModified": 1796937259,
+        "narHash": "sha256-sta6Booj0XPOsuiZkzTMmOWTt0hfcKQQ3ugTmcSgYSA=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "853d094ca474e19c8d3d3ef2ea98d882adb85c33",
+        "rev": "941c1f4d5b745048ef0ed3db903996b3b1d1cd44",
         "type": "github"
       },
       "original": {
@@ -340,11 +358,11 @@
     "ohmyzsh": {
       "flake": false,
       "locked": {
-        "lastModified": 1796836331,
-        "narHash": "sha256-ioV8FHz1B+LPahFsH+3OfvDfG6U3NUuQjnugHb6t/Zc=",
+        "lastModified": 1796932338,
+        "narHash": "sha256-0JMXpxT4kxFTkE5E1iG2iHG6ygSSyS7k3a1HpXmBif4=",
         "owner": "ohmyzsh",
         "repo": "ohmyzsh",
-        "rev": "ee24ce51c7b898718ec5a250ce48f5a88ed01568",
+        "rev": "8e3f188f0163b652e8c899bc47aae5ba66cfce45",
         "type": "github"
       },
       "original": {
@@ -371,6 +389,7 @@
     },
     "root": {
       "inputs": {
+        "bitwarden-dankbar": "bitwarden-dankbar",
         "disko": "disko",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
@@ -516,11 +535,11 @@
     "zsh-syntax-highlighting": {
       "flake": false,
       "locked": {
-        "lastModified": 1791566209,
-        "narHash": "sha256-ekCMmobd/OaCYStIoEx0l0HEn+6cD98jPlG8lMLl5bQ=",
+        "lastModified": 1796835989,
+        "narHash": "sha256-xjJiPSuwxkKkcjT0w1zd4U4KmKG+Jh2s+vVuwvaR5Zk=",
         "owner": "zsh-users",
         "repo": "zsh-syntax-highlighting",
-        "rev": "e6683f20e5c38d3e5447f45845d04ddda75d0f23",
+        "rev": "71cc62871d79f0e68bfd6ccecbc624bb1a0ebbc2",
         "type": "github"
       },
       "original": {

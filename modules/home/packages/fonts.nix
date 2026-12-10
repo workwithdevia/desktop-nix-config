@@ -6,6 +6,7 @@
     fira-code
     font-awesome
     nerd-fonts.jetbrains-mono
+    nerd-fonts.symbols-only
 
     # Office standards (metric-compatible replacements for LibreOffice)
     liberation_ttf # Metric-compatible replacements for Arial, Times New Roman, and Courier New
