@@ -35,7 +35,7 @@ in {
     Cost controls:
     - Never silently escalate to a paid model after an error or HTTP 429.
     - Before launching a paid agent, state the LiteLLM alias and why the task
-      merits it. Do not use paid agents for trivial work.
+      merits it. Do not use paid agents for trivial tasks.
     - Prefer one paid worker at a time. Parallelize paid workers only when tasks
       are independent and the expected benefit outweighs the token cost.
     - Keep prompts narrow, ask agents for concise evidence, and avoid repeating
@@ -59,16 +59,76 @@ in {
       "npm:pi-web-access@0.48.0"
       "npm:pi-btw@0.8.0"
     ];
+
     # gentle-pi replaces Pi's builtin codemode renderer; declared so Pi never
     # asks to edit settings.json by hand.
     extensions = ["-builtin:codemode"];
+
     # gentle-pi's postinstall wants fullscreen; declared (also disables its write).
     tuiMode = "fullscreen";
   };
 
   # Use Home Manager's supported mutable-settings mode for Pi's package manager.
-  # This replaces custom activation hooks that unlinked/copied settings.json.
   programs.pi-coding-agent.mutableSettings = true;
+
+  # Migrate legacy immutable settings symlinks before Home Manager's native
+  # mutable-settings merger runs.
+  #
+  # This is profile-independent and safe to execute repeatedly.
+  home.activation =
+    lib.mkIf (
+      config.programs.pi-coding-agent.enable
+      && config.programs.pi-coding-agent.mutableSettings
+      && config.programs.pi-coding-agent.settings != {}
+    ) {
+      piCodingAgentMutableSettingsMigration =
+        lib.hm.dag.entryBetween
+        ["piCodingAgentMutableSettings"]
+        ["linkGeneration"]
+        ''
+          (
+            settings_path=${lib.escapeShellArg "${config.programs.pi-coding-agent.configDir}/settings.json"}
+            candidate_path=
+
+            trap '
+              [[ -z "$candidate_path" ]] || rm -f -- "$candidate_path"
+            ' EXIT
+
+            if [[ -L "$settings_path" ]]; then
+              link_target="$(readlink -- "$settings_path")"
+
+              case "$link_target" in
+                /nix/store/*)
+                  if [[ -v DRY_RUN ]]; then
+                    echo "Would migrate legacy Pi settings symlink: $settings_path"
+
+                  elif [[ -f "$link_target" ]]; then
+                    mkdir -p "$(dirname "$settings_path")"
+                    candidate_path="$(mktemp "''${settings_path}.migration.XXXXXX")"
+
+                    if ! cp -- "$link_target" "$candidate_path" \
+                      || ! chmod 600 -- "$candidate_path" \
+                      || ! mv -fT -- "$candidate_path" "$settings_path"; then
+                      errorEcho "Could not migrate legacy Pi settings at '$settings_path'."
+                      exit 1
+                    fi
+
+                    candidate_path=
+
+                  elif [[ ! -e "$link_target" && ! -L "$link_target" ]]; then
+                    # Remove only the stale symlink, never its target.
+                    rm -- "$settings_path"
+
+                  else
+                    errorEcho "Unexpected non-file Nix store target: '$link_target'."
+                    exit 1
+                  fi
+                  ;;
+              esac
+            fi
+          )
+        '';
+    };
 
   home.file =
     {
