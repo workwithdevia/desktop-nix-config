@@ -80,11 +80,8 @@ bindsym XF86AudioRaiseVolume exec dms ipc call audio increment 3
 bindsym XF86AudioLowerVolume exec dms ipc call audio decrement 3
 bindsym XF86AudioMute exec dms ipc call audio mute
 
-# Capture the entire screen.
-bindsym F12 exec dms screenshot full
-
 # Capture the selected area ($mod + shift + s).
-bindsym $mod+shift+s exec dms screenshot
+bindsym $mod+shift+s exec dms ipc call screenCaptureToolbar open
 
 bindsym F7 exec dms ipc call mpris pause
 bindsym F8 exec dms ipc call mpris next

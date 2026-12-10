@@ -6,15 +6,47 @@
   homeManager,
   sopsModule,
 }: let
-  homeUser = config: role: let
-    roleConfig =
-      if role == "Development"
-      then config.config
-      else config.config.specialisation.${role}.configuration;
-  in
-    roleConfig.home-manager.users.${username};
+  workModes = [
+    "Development"
+    "Design"
+    "SecurityAudit"
+  ];
 
-  packageNames = packages: lib.unique (map lib.getName packages);
+  defaultWorkMode = host: let
+    specialisationNames =
+      builtins.attrNames host.config.specialisation;
+
+    baseModes =
+      builtins.filter
+      (mode: !(builtins.elem mode specialisationNames))
+      workModes;
+  in
+    if builtins.length baseModes == 1
+    then builtins.head baseModes
+    else
+      throw ''
+        Invalid work-mode configuration.
+
+        Expected exactly one base profile among:
+        ${builtins.concatStringsSep ", " workModes}
+
+        Found specialisations:
+        ${builtins.concatStringsSep ", " specialisationNames}
+      '';
+
+  roleConfiguration = host: role:
+    if !(builtins.elem role workModes)
+    then throw "Unknown work profile: ${role}"
+    else if role == defaultWorkMode host
+    then host.config
+    else host.config.specialisation.${role}.configuration;
+
+  homeUser = host: role:
+    (roleConfiguration host role).home-manager.users.${username};
+
+  packageNames = packages:
+    lib.unique (map lib.getName packages);
+
   evaluateHome = modules:
     homeManager.lib.homeManagerConfiguration {
       inherit pkgs;
@@ -36,60 +68,129 @@
           }
         ];
     };
+
   evaluateHomePackages = module:
     packageNames (evaluateHome [module]).config.home.packages;
+
   homeManagerDefaults = evaluateHomePackages {};
+
   profilePackages = module:
     builtins.filter (
       package: !(builtins.elem package homeManagerDefaults)
     ) (evaluateHomePackages module);
+
   commonPackages = profilePackages ../modules/home/packages;
+
   modePackages =
     lib.mapAttrs (_: profilePackages)
     (import ../modules/profiles/work-profile-packages.nix);
 
   checkRoleBoundaries = hostName: host: let
-    developmentConfig = host.config;
-    designConfig = host.config.specialisation.Design.configuration;
-    securityAuditConfig = host.config.specialisation.SecurityAudit.configuration;
-    developmentHomePackages = packageNames (homeUser host "Development").home.packages;
-    designHomePackages = packageNames (homeUser host "Design").home.packages;
-    securityAuditHomePackages = packageNames (homeUser host "SecurityAudit").home.packages;
-    developmentSystemPackages = packageNames developmentConfig.environment.systemPackages;
-    designSystemPackages = packageNames designConfig.environment.systemPackages;
+    defaultRole = defaultWorkMode host;
+
+    specialisationNames =
+      builtins.attrNames host.config.specialisation;
+
+    expectedSpecialisations =
+      builtins.filter
+      (role: role != defaultRole)
+      workModes;
+
+    developmentConfig =
+      roleConfiguration host "Development";
+
+    designConfig =
+      roleConfiguration host "Design";
+
+    securityAuditConfig =
+      roleConfiguration host "SecurityAudit";
+
+    developmentHome =
+      homeUser host "Development";
+
+    designHome =
+      homeUser host "Design";
+
+    securityAuditHome =
+      homeUser host "SecurityAudit";
+
+    developmentHomePackages =
+      packageNames developmentHome.home.packages;
+
+    designHomePackages =
+      packageNames designHome.home.packages;
+
+    securityAuditHomePackages =
+      packageNames securityAuditHome.home.packages;
+
+    developmentSystemPackages =
+      packageNames developmentConfig.environment.systemPackages;
+
+    designSystemPackages =
+      packageNames designConfig.environment.systemPackages;
+
     developmentOnlyPackages = modePackages.Development;
     designOnlyPackages = modePackages.Design;
     securityAuditOnlyPackages = modePackages.SecurityAudit;
-    setsAreDisjoint = left: right: lib.intersectLists left right == [];
+
+    setsAreDisjoint = left: right:
+      lib.intersectLists left right == [];
+
     hasAllPackages = available: required:
-      builtins.all (package: builtins.elem package available) required;
+      builtins.all
+      (package: builtins.elem package available)
+      required;
+
     hasNoPackages = available: forbidden:
-      builtins.all (package: !(builtins.elem package available)) forbidden;
-    winAppsPackages = ["winapps" "winapps-launcher"];
-    gpuRemotePackage = pkgs.callPackage ../modules/home/packages/security-audit/gpu-remote/package.nix {
-      apiKeyPath = "/run/secrets/runpod-api-key";
-      saladApiKeyPath = "/run/secrets/salad-api-key";
-    };
+      builtins.all
+      (package: !(builtins.elem package available))
+      forbidden;
+
+    winAppsPackages = [
+      "winapps"
+      "winapps-launcher"
+    ];
+
+    gpuRemotePackage =
+      pkgs.callPackage
+      ../modules/home/packages/security-audit/gpu-remote/package.nix
+      {
+        apiKeyPath = "/run/secrets/runpod-api-key";
+        saladApiKeyPath = "/run/secrets/salad-api-key";
+      };
+
     additionalSecurityAuditPackages = map lib.getName [
       pkgs.aflplusplus
       pkgs.kube-linter
       pkgs.kube-score
       gpuRemotePackage
     ];
+
     labConfigFiles = [
       "containers/systemd/security-audit-lab.network"
       "containers/systemd/security-audit-juice-shop.container"
       "containers/systemd/security-audit-dvwa.container"
     ];
+
     hasLabConfig = home:
-      builtins.all (file: builtins.hasAttr file home.xdg.configFile) labConfigFiles;
-    hasNoLabConfig = home: !(hasLabConfig home);
-    hasRunpodSecret = home: builtins.hasAttr "runpod-api-key" home.sops.secrets;
-    hasSaladSecret = home: builtins.hasAttr "salad-api-key" home.sops.secrets;
+      builtins.all
+      (file: builtins.hasAttr file home.xdg.configFile)
+      labConfigFiles;
+
+    hasNoLabConfig = home:
+      !(hasLabConfig home);
+
+    hasRunpodSecret = home:
+      builtins.hasAttr "runpod-api-key" home.sops.secrets;
+
+    hasSaladSecret = home:
+      builtins.hasAttr "salad-api-key" home.sops.secrets;
+
     hasC2Flag = home:
       builtins.hasAttr "my" home
       && builtins.hasAttr "security" home.my
       && builtins.hasAttr "enableC2Frameworks" home.my.security;
+
     providerEnabledHome =
       (evaluateHome [
         ../modules/home/packages/security-audit
@@ -99,13 +200,18 @@
         }
       ]).config;
   in
-    assert lib.sort builtins.lessThan (builtins.attrNames host.config.specialisation) == ["Design" "SecurityAudit"];
+    assert defaultRole
+    == "Development"
+    || defaultRole == "Design"
+    || defaultRole == "SecurityAudit";
+    assert lib.sort builtins.lessThan specialisationNames
+    == lib.sort builtins.lessThan expectedSpecialisations;
     assert lib.hasSuffix "-Development" developmentConfig.system.nixos.label;
     assert lib.hasSuffix "-Design" designConfig.system.nixos.label;
     assert lib.hasSuffix "-SecurityAudit" securityAuditConfig.system.nixos.label;
-    assert (homeUser host "Development").home.activationPackage.drvPath != null;
-    assert (homeUser host "Design").home.activationPackage.drvPath != null;
-    assert (homeUser host "SecurityAudit").home.activationPackage.drvPath != null;
+    assert developmentHome.home.activationPackage.drvPath != null;
+    assert designHome.home.activationPackage.drvPath != null;
+    assert securityAuditHome.home.activationPackage.drvPath != null;
     assert hasAllPackages developmentHomePackages commonPackages
     && hasAllPackages designHomePackages commonPackages
     && hasAllPackages securityAuditHomePackages commonPackages
@@ -118,29 +224,29 @@
     && hasNoPackages developmentHomePackages additionalSecurityAuditPackages
     && hasNoPackages designHomePackages additionalSecurityAuditPackages
     || throw "${hostName} local-analysis tools must be exclusive to SecurityAudit";
-    assert hasLabConfig (homeUser host "SecurityAudit")
-    && hasNoLabConfig (homeUser host "Development")
-    && hasNoLabConfig (homeUser host "Design")
+    assert hasLabConfig securityAuditHome
+    && hasNoLabConfig developmentHome
+    && hasNoLabConfig designHome
     || throw "${hostName} practice-lab Quadlets must be exclusive to SecurityAudit";
     assert hasRunpodSecret providerEnabledHome
     && hasSaladSecret providerEnabledHome
-    && !(hasRunpodSecret (homeUser host "Development"))
-    && !(hasRunpodSecret (homeUser host "Design"))
-    && !(hasSaladSecret (homeUser host "Development"))
-    && !(hasSaladSecret (homeUser host "Design"))
+    && !(hasRunpodSecret developmentHome)
+    && !(hasRunpodSecret designHome)
+    && !(hasSaladSecret developmentHome)
+    && !(hasSaladSecret designHome)
     && (
       if hostName == "pc-wwd"
       then
-        hasRunpodSecret (homeUser host "SecurityAudit")
-        && hasSaladSecret (homeUser host "SecurityAudit")
+        hasRunpodSecret securityAuditHome
+        && hasSaladSecret securityAuditHome
       else
-        !(hasRunpodSecret (homeUser host "SecurityAudit"))
-        && !(hasSaladSecret (homeUser host "SecurityAudit"))
+        !(hasRunpodSecret securityAuditHome)
+        && !(hasSaladSecret securityAuditHome)
     )
     || throw "${hostName} provider API keys must be exclusive to SecurityAudit";
-    assert hasC2Flag (homeUser host "SecurityAudit")
-    && !(hasC2Flag (homeUser host "Development"))
-    && !(hasC2Flag (homeUser host "Design"))
+    assert hasC2Flag securityAuditHome
+    && !(hasC2Flag developmentHome)
+    && !(hasC2Flag designHome)
     && !providerEnabledHome.my.security.enableC2Frameworks
     || throw "${hostName} the disabled C2 flag must be exclusive to SecurityAudit";
     assert setsAreDisjoint developmentOnlyPackages designOnlyPackages
@@ -161,11 +267,20 @@
       else hasNoPackages developmentSystemPackages winAppsPackages
     )
     || throw "${hostName} has incorrect WinApps package scope";
-    assert lib.sort builtins.lessThan developmentSystemPackages == lib.sort builtins.lessThan designSystemPackages;
-    assert lib.sort builtins.lessThan developmentSystemPackages == lib.sort builtins.lessThan (packageNames securityAuditConfig.environment.systemPackages); true;
+    assert lib.sort builtins.lessThan developmentSystemPackages
+    == lib.sort builtins.lessThan designSystemPackages;
+    assert lib.sort builtins.lessThan developmentSystemPackages
+    == lib.sort builtins.lessThan
+    (packageNames securityAuditConfig.environment.systemPackages); true;
 
-  roleBoundaryCheck = assert builtins.all (hostName: checkRoleBoundaries hostName nixosConfigurations.${hostName}) ["pc-wwd" "pc-portatil"];
-    pkgs.runCommand "work-mode-role-boundaries" {} "touch $out";
+  roleBoundaryCheck = assert builtins.all
+  (hostName:
+    checkRoleBoundaries hostName nixosConfigurations.${hostName})
+  (builtins.attrNames nixosConfigurations);
+    pkgs.runCommand "work-mode-role-boundaries" {} ''
+      touch "$out"
+    '';
+
   gpuRemoteReadonlyCheck =
     pkgs.runCommand "gpu-remote-readonly-tests" {
       nativeBuildInputs = [pkgs.python3];
@@ -177,7 +292,9 @@
       touch "$out"
     '';
 in
-  builtins.mapAttrs (_: config: config.config.system.build.toplevel) nixosConfigurations
+  builtins.mapAttrs
+  (_: config: config.config.system.build.toplevel)
+  nixosConfigurations
   // {
     role-boundaries = roleBoundaryCheck;
     gpu-remote-readonly = gpuRemoteReadonlyCheck;

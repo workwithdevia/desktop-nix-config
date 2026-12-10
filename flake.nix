@@ -100,6 +100,11 @@
     };
 
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
+
+    bitwarden-dankbar = {
+      url = "git+https://github.com/coldi1337/dms-bitwarden-cli?ref=refs/tags/dms/1.12.0-dms.2&rev=299161aa02dd6dad7f8061be41224fc4bc2c21b2";
+      flake = false;
+    };
   };
 
   outputs = inputs:
