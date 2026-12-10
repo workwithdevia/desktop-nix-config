@@ -69,4 +69,5 @@ in {
 
   # Do not auto-start sops-nix on login; bitwarden-sops-trigger starts it after unlock.
   systemd.user.services.sops-nix.Install.WantedBy = lib.mkForce [];
+  wayland.windowManager.sway.systemd.xdgAutostart = true;
 }
