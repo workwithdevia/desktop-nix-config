@@ -21,12 +21,16 @@ in {
 
   # Interactive `sops` (edit/create secrets): age-plugin-sshagent identity.
   # The Ed25519 key lives in the Bitwarden SSH agent (SSH_AUTH_SOCK) and never touches disk.
-  home.sessionVariables.SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
+  home.sessionVariables.SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
+
+  # Public age-plugin-sshagent descriptor (fingerprint + salt), shared by all hosts.
+  # The SSH private key remains inside the Bitwarden agent; this file is safe to version.
+  home.file.".config/sops/age/nix.age-plugin-sshagent.identity".source = ./age/nix.age-plugin-sshagent.identity;
 
   sops.age = {
     generateKey = false;
     plugins = [agePluginSshagent];
-    keyFile = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
+    keyFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
     sshKeyPaths = lib.mkForce [];
   };
 
@@ -44,11 +48,19 @@ in {
     };
     Service = {
       Type = "simple";
+      Restart = "on-failure";
+      RestartSec = "10s";
       ExecStart = "${pkgs.writeShellScript "bitwarden-sops-trigger" ''
+        set -euo pipefail
         export SSH_AUTH_SOCK="${config.home.homeDirectory}/.bitwarden-ssh-agent.sock"
-        until [ -S "$SSH_AUTH_SOCK" ] && ${pkgs.openssh}/bin/ssh-add -L >/dev/null 2>&1; do
+        identity_file="${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity"
+        expected_fingerprint="SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
+        # Wait for the declarative descriptor and the exact Bitwarden key.
+        until [ -s "$identity_file" ] && [ -S "$SSH_AUTH_SOCK" ] && \
+          ${pkgs.openssh}/bin/ssh-add -l 2>/dev/null | ${pkgs.gnugrep}/bin/grep --quiet --fixed-strings "$expected_fingerprint"; do
           sleep 2
         done
+        echo "Bitwarden identity wwd nix is available; starting sops-nix."
         exec ${pkgs.systemd}/bin/systemctl --user start sops-nix.service
       ''}";
     };
@@ -57,4 +69,5 @@ in {
 
   # Do not auto-start sops-nix on login; bitwarden-sops-trigger starts it after unlock.
   systemd.user.services.sops-nix.Install.WantedBy = lib.mkForce [];
+  wayland.windowManager.sway.systemd.xdgAutostart = true;
 }

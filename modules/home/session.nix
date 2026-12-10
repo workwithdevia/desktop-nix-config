@@ -8,7 +8,6 @@
 
   home.sessionVariables = {
     EDITOR = "nvim";
-    SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/sshagent-wwd-nix.txt";
     VISUAL = "nvim";
     TERMINAL = "ghostty";
     DEFAULT_TERMINAL = "ghostty";
