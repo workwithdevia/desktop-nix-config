@@ -22,6 +22,11 @@ commit-message:
   stage: validate
   tags:
     - pc-wwd
+  retry:
+    max: 2
+    when:
+      - runner_interrupted
+      - runner_system_failure
   script:
     - ./scripts/ci/check-commits.sh
 
