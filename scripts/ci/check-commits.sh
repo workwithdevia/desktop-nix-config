@@ -5,15 +5,17 @@ set -Eeuo pipefail
 # Branch pipelines intentionally skip this check.
 
 log() { printf '%s\n' "$*"; }
-die() { log "ERROR: $*" >&2; exit 1; }
+die() {
+  log "ERROR: $*" >&2; exit 1
+}
 
 require_commit() {
   local name="$1"
   local sha="$2"
 
   [[ -n "$sha" ]] || die "$name está vacío."
-  git cat-file -e "${sha}^{commit}" 2>/dev/null \
-    || die "$name no está disponible en el checkout: $sha. Revisa GIT_DEPTH y los refs descargados."
+  git cat-file -e "${sha}^{commit}" 2>/dev/null ||
+    die "$name no está disponible en el checkout: $sha. Revisa GIT_DEPTH y los refs descargados."
 }
 
 resolve_parent() {
@@ -31,13 +33,13 @@ fi
 
 command -v git >/dev/null 2>&1 || die "git no está disponible en PATH."
 
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" \
-  || die "No se está ejecutando dentro de un checkout Git."
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" ||
+  die "No se está ejecutando dentro de un checkout Git."
 cd "$ROOT"
 
 VALIDATOR="$ROOT/scripts/validate-commit-msg"
-[[ -f "$VALIDATOR" && -r "$VALIDATOR" ]] \
-  || die "No existe o no se puede leer el validador: scripts/validate-commit-msg"
+[[ -f "$VALIDATOR" && -r "$VALIDATOR" ]] ||
+  die "No existe o no se puede leer el validador: scripts/validate-commit-msg"
 
 EVENT_TYPE="${CI_MERGE_REQUEST_EVENT_TYPE:-detached}"
 PIPELINE_SHA="${CI_COMMIT_SHA:-}"
@@ -62,7 +64,7 @@ case "$EVENT_TYPE" in
     fi
     ;;
 
-  merged_result|merge_train)
+  merged_result | merge_train)
     # In these pipeline types CI_COMMIT_SHA is a synthetic merge commit.
     # If GitLab exposes PIPELINE_BASE_SHA, pair it with that synthetic commit:
     # this excludes commits already present on the target/train base.
@@ -87,13 +89,13 @@ case "$EVENT_TYPE" in
       require_commit "source HEAD" "$HEAD_SHA"
       require_commit "target HEAD" "$TARGET_SHA"
 
-      SHALLOW_REPOSITORY="$(git rev-parse --is-shallow-repository 2>/dev/null)" \
-        || die "No se pudo determinar si el checkout es shallow."
-      [[ "$SHALLOW_REPOSITORY" == "false" ]] \
-        || die "El checkout es shallow y no se puede calcular un merge-base fiable. Configura GIT_DEPTH: '0' en el job de CI."
+      SHALLOW_REPOSITORY="$(git rev-parse --is-shallow-repository 2>/dev/null)" ||
+        die "No se pudo determinar si el checkout es shallow."
+      [[ "$SHALLOW_REPOSITORY" == "false" ]] ||
+        die "El checkout es shallow y no se puede calcular un merge-base fiable. Configura GIT_DEPTH: '0' en el job de CI."
 
-      BASE_SHA="$(git merge-base "$TARGET_SHA" "$HEAD_SHA" 2>/dev/null)" \
-        || die "No se pudo calcular el merge-base entre el HEAD destino y el HEAD fuente."
+      BASE_SHA="$(git merge-base "$TARGET_SHA" "$HEAD_SHA" 2>/dev/null)" ||
+        die "No se pudo calcular el merge-base entre el HEAD destino y el HEAD fuente."
       RANGE_SOURCE="merge-base(target HEAD, source HEAD)"
     fi
     ;;
@@ -106,8 +108,8 @@ esac
 require_commit "BASE_SHA ($RANGE_SOURCE)" "$BASE_SHA"
 require_commit "HEAD_SHA" "$HEAD_SHA"
 
-git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA" 2>/dev/null \
-  || die "La base del MR no es ancestro del HEAD seleccionado. Revisa las variables SHA del pipeline."
+git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA" 2>/dev/null ||
+  die "La base del MR no es ancestro del HEAD seleccionado. Revisa las variables SHA del pipeline."
 
 log "Mode: Merge Request ($EVENT_TYPE)"
 log "MR: !${CI_MERGE_REQUEST_IID}"
@@ -124,10 +126,10 @@ fi
 
 COMMITS=()
 if [[ -n "$COMMITS_OUTPUT" ]]; then
-  mapfile -t COMMITS <<< "$COMMITS_OUTPUT"
+  mapfile -t COMMITS <<<"$COMMITS_OUTPUT"
 fi
 
-if (( ${#COMMITS[@]} == 0 )); then
+if ((${#COMMITS[@]} == 0)); then
   log "✓ No hay commits no-merge que validar."
   exit 0
 fi
@@ -143,7 +145,7 @@ for commit in "${COMMITS[@]}"; do
     die "No se pudo leer el subject del commit $commit."
   fi
 
-  printf '%s\n' "$subject" > "$TMP_MESSAGE"
+  printf '%s\n' "$subject" >"$TMP_MESSAGE"
 
   log
   log "Commit: ${commit:0:12} — $subject"
@@ -156,7 +158,7 @@ for commit in "${COMMITS[@]}"; do
 done
 
 log
-if (( failures > 0 )); then
+if ((failures > 0)); then
   log "ERROR: $failures de ${#COMMITS[@]} commit(s) incumplen el formato requerido."
   exit 1
 fi
