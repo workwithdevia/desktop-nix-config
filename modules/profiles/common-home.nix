@@ -67,7 +67,9 @@ in {
     Install.WantedBy = ["graphical-session.target"];
   };
 
-  # Do not auto-start sops-nix on login; bitwarden-sops-trigger starts it after unlock.
-  systemd.user.services.sops-nix.Install.WantedBy = lib.mkForce [];
-  wayland.windowManager.sway.systemd.xdgAutostart = true;
+  # Activate XDG autostart entries as part of the NixOS-managed Sway session.
+  xdg.configFile."systemd/user/sway-session.target.d/50-xdg-autostart.conf".text = ''
+    [Unit]
+    Wants=xdg-desktop-autostart.target
+  '';
 }
