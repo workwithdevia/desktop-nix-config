@@ -1,11 +1,15 @@
-{lib, ...}: {
+{
+  lib,
+  pkgs,
+  ...
+}: {
   # Declarative Bitwarden desktop autostart.
   xdg.configFile."autostart/bitwarden.desktop".text = ''
     [Desktop Entry]
     Type=Application
     Name=Bitwarden
     Comment=Bitwarden password manager
-    Exec=${lib.getExe pkgs.bitwarden-desktop} %U
+    Exec=bitwarden
     TryExec=${lib.getExe pkgs.bitwarden-desktop}
     Icon=bitwarden
     Terminal=false
