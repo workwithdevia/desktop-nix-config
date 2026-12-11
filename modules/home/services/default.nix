@@ -1,5 +1,5 @@
 {
   imports = [
-    ./rclone-google-drive.nix
+    ./secrets-ready.nix
   ];
 }

@@ -35,9 +35,7 @@
     ];
     users.${username} = {
       directories = [
-        "Desktop"
         "Documents"
-        "Downloads"
         "Music"
         "Pictures"
         "Videos"

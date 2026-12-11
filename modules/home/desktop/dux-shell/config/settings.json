@@ -72,7 +72,7 @@
         ],
         "syncPositionAcrossScreens": true,
         "showMediaPlayer": true,
-        "showWeather": true,
+        "showWeather": false,
         "background": false
       }
     },
@@ -150,7 +150,7 @@
         ],
         "syncPositionAcrossScreens": true,
         "showMediaPlayer": true,
-        "showWeather": true,
+        "showWeather": false,
         "background": false
       }
     },
@@ -308,7 +308,7 @@
   "matugenScheme": "scheme-tonal-spot",
   "matugenContrast": 0.17,
   "matugenSpec": "2025",
-  "runUserMatugenTemplates": true,
+  "runUserMatugenTemplates": false,
   "matugenTargetMonitor": "",
   "generateThemeAtStartup": false,
   "popupTransparency": 0.8,
@@ -668,9 +668,9 @@
   "muxUseCustomCommand": true,
   "muxCustomCommand": "ghostty",
   "muxSessionFilter": "",
-  "runDmsMatugenTemplates": true,
-  "matugenTemplateGtk": true,
-  "matugenTemplateNiri": true,
+  "runDmsMatugenTemplates": false,
+  "matugenTemplateGtk": false,
+  "matugenTemplateNiri": false,
   "matugenTemplateHyprland": false,
   "matugenTemplateMangowc": false,
   "matugenTemplateQt5ct": false,
@@ -683,11 +683,11 @@
   "matugenTemplateVesktop": false,
   "matugenTemplateVencord": false,
   "matugenTemplateEquibop": false,
-  "matugenTemplateGhostty": true,
+  "matugenTemplateGhostty": false,
   "matugenTemplateKitty": false,
   "matugenTemplateFoot": false,
   "matugenTemplateAlacritty": false,
-  "matugenTemplateNeovim": true,
+  "matugenTemplateNeovim": false,
   "matugenTemplateWezterm": false,
   "matugenTemplateDgop": false,
   "matugenTemplateKcolorscheme": false,
@@ -704,7 +704,7 @@
       "harmony": 0.5
     }
   },
-  "matugenTemplateNeovimSetBackground": true,
+  "matugenTemplateNeovimSetBackground": false,
   "notificationOverlayEnabled": true,
   "notificationPopupShadowEnabled": true,
   "notificationPopupPrivacyMode": false,
@@ -798,7 +798,7 @@
       "screenPreferences": [
         "all"
       ],
-      "showOnLastDisplay": false,
+      "showOnLastDisplay": true,
       "leftWidgets": [],
       "centerWidgets": [
         {
@@ -813,10 +813,6 @@
           "background": true,
           "clockCompactMode": false,
           "clockNotificationBadge": true
-        },
-        {
-          "id": "weather",
-          "enabled": true
         }
       ],
       "rightWidgets": [
@@ -861,7 +857,7 @@
       "borderThickness": 1,
       "fontScale": 1,
       "autoHide": true,
-      "autoHideDelay": 125,
+      "autoHideDelay": 436,
       "openOnOverview": false,
       "visible": true,
       "popupGapsAuto": true,
@@ -879,7 +875,7 @@
       "hideOnLastDisplay": false,
       "hoverPopouts": true,
       "hoverPopoutDelay": 375,
-      "autoHideStrict": false,
+      "autoHideStrict": true,
       "island": true,
       "barLengthMode": "fit",
       "barInsetPadding": 29,
@@ -907,7 +903,7 @@
       "islandDashTabs": true,
       "islandMediaLyrics": true,
       "islandMediaAutoSwitch": true,
-      "islandFloating": false,
+      "islandFloating": true,
       "islandPlacement": "edge",
       "islandCompactThickness": 42,
       "islandSatelliteGap": 16,
@@ -972,7 +968,8 @@
       "islandSatelliteBackground": true,
       "islandSatelliteGothCorners": true,
       "islandSatelliteFollowInterfaceStyle": true,
-      "widgetStyle": "flat"
+      "widgetStyle": "flat",
+      "islandSharedRouting": "normal"
     },
     {
       "id": "dot1796912144609",
@@ -991,10 +988,6 @@
         },
         {
           "id": "clock",
-          "enabled": true
-        },
-        {
-          "id": "weather",
           "enabled": true
         }
       ],
