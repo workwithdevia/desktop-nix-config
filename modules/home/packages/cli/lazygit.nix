@@ -300,6 +300,7 @@ in {
       pkgs.wl-clipboard
       pkgs.glab
       pkgs.bubblewrap
+      pkgs.gh
     ]
     ++ lib.optionals hasLiteLLMProvider [piIssue];
 }
