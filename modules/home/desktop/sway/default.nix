@@ -12,7 +12,10 @@ in {
     '';
 
     sway = {
-      source = ./config;
+      source = lib.fileset.toSource {
+        root = ./config;
+        fileset = lib.fileset.difference ./config ./config/scripts;
+      };
       recursive = true;
     };
 

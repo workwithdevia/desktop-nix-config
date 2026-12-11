@@ -3,6 +3,7 @@
   config,
   pkgs,
   lib,
+  inputs,
   ...
 }: let
   agePluginSshagent = pkgs.callPackage ../../pkgs/age-plugin-sshagent.nix {};
@@ -10,6 +11,10 @@
   ageIdentityFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
 
   bitwardenSshSocket = "%t/qs-bitwarden-cli/ssh-agent.sock";
+
+  sopsInstallSecrets = import ../../pkgs/sops-install-secrets-patched.nix {
+    inherit inputs pkgs;
+  };
 in {
   imports = [
     ../home
@@ -47,6 +52,8 @@ in {
     sshKeyPaths = lib.mkForce [];
   };
 
+  sops.package = sopsInstallSecrets;
+
   # Environment for the sops-nix systemd user service.
   # %t expands to the runtime directory of the user (usually /run/user/<UID>).
   sops.environment.SSH_AUTH_SOCK = bitwardenSshSocket;
@@ -71,6 +78,7 @@ in {
 
     Service = {
       Type = "simple";
+      RemainAfterExit = true;
       Restart = "on-failure";
       RestartSec = "10s";
 
