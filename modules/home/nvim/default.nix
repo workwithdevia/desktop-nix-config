@@ -1,4 +1,11 @@
-{pkgs, ...}: {
+{
+  lib,
+  pkgs,
+  ...
+}: let
+  configDir = ./config;
+  initFile = ./config/init.lua;
+in {
   programs.neovim = {
     enable = true;
 
@@ -8,19 +15,24 @@
     # Create automatic aliases for familiar commands.
     viAlias = true;
     vimAlias = true;
+
+    # Home Manager generates ~/.config/nvim/init.lua itself, so our init.lua is
+    # appended there instead of being linked (avoids the recursive-link conflict).
+    initLua = builtins.readFile initFile;
   };
 
   # 1. Inject configuration
-  # Tell Nix to use the 'config' directory alongside this file.
-  # and link it safely to ~/.config/nvim/.
+  # Link everything in ./config to ~/.config/nvim/ except init.lua (see above).
   xdg.configFile."nvim" = {
-    source = ./config;
+    source = lib.fileset.toSource {
+      root = configDir;
+      fileset = lib.fileset.difference configDir initFile;
+    };
     recursive = true;
   };
 
   # 2. Ecosystem dependencies
   # Modern Neovim (LSP, Treesitter, Telescope) requires external tools.
-  # installed system-wide to work correctly.
   home.packages = with pkgs; [
     gcc # C compiler (required by nvim-treesitter)
     ripgrep # Very fast text search (required by Telescope)

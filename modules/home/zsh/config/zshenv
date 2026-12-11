@@ -1,5 +1,5 @@
 ZSH="$HOME/.oh-my-zsh"
-export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/qs-bitwarden-cli/ssh-agent.sock"
 PATH="$PATH:/opt/nvim-linux-x86_64/bin"
 PATH="$PATH:$HOME/.local/bin"
 ANSIBLE_BECOME_EXE=sudo.ws

@@ -10,6 +10,7 @@
   ];
 
   boot.loader.systemd-boot.configurationLimit = 10;
+  boot.loader.grub.configurationLimit = 10;
 
   # Base hardening for all hosts.
   my.security = {
