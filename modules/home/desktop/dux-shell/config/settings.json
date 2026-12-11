@@ -798,7 +798,7 @@
       "screenPreferences": [
         "all"
       ],
-      "showOnLastDisplay": false,
+      "showOnLastDisplay": true,
       "leftWidgets": [],
       "centerWidgets": [
         {
@@ -861,7 +861,7 @@
       "borderThickness": 1,
       "fontScale": 1,
       "autoHide": true,
-      "autoHideDelay": 125,
+      "autoHideDelay": 436,
       "openOnOverview": false,
       "visible": true,
       "popupGapsAuto": true,
@@ -879,7 +879,7 @@
       "hideOnLastDisplay": false,
       "hoverPopouts": true,
       "hoverPopoutDelay": 375,
-      "autoHideStrict": false,
+      "autoHideStrict": true,
       "island": true,
       "barLengthMode": "fit",
       "barInsetPadding": 29,
@@ -907,7 +907,7 @@
       "islandDashTabs": true,
       "islandMediaLyrics": true,
       "islandMediaAutoSwitch": true,
-      "islandFloating": false,
+      "islandFloating": true,
       "islandPlacement": "edge",
       "islandCompactThickness": 42,
       "islandSatelliteGap": 16,
@@ -972,7 +972,8 @@
       "islandSatelliteBackground": true,
       "islandSatelliteGothCorners": true,
       "islandSatelliteFollowInterfaceStyle": true,
-      "widgetStyle": "flat"
+      "widgetStyle": "flat",
+      "islandSharedRouting": "normal"
     },
     {
       "id": "dot1796912144609",

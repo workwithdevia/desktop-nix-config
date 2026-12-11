@@ -6,6 +6,10 @@
   ...
 }: let
   agePluginSshagent = pkgs.callPackage ../../pkgs/age-plugin-sshagent.nix {};
+
+  ageIdentityFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
+
+  bitwardenSshSocket = "%t/qs-bitwarden-cli/ssh-agent.sock";
 in {
   imports = [
     ../home
@@ -19,52 +23,86 @@ in {
     pkgs.ssh-to-age
   ];
 
-  # Interactive `sops` (edit/create secrets): age-plugin-sshagent identity.
-  # The Ed25519 key lives in the Bitwarden SSH agent (SSH_AUTH_SOCK) and never touches disk.
-  home.sessionVariables.SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
+  # Interactive SOPS operations.
+  # The Ed25519 private key remains inside the Bitwarden SSH agent.
+  home.sessionVariables.SOPS_AGE_KEY_FILE = ageIdentityFile;
 
-  # Public age-plugin-sshagent descriptor (fingerprint + salt), shared by all hosts.
-  # The SSH private key remains inside the Bitwarden agent; this file is safe to version.
-  home.file.".config/sops/age/nix.age-plugin-sshagent.identity".source = ./age/nix.age-plugin-sshagent.identity;
+  # Public age-plugin-sshagent descriptor (fingerprint + salt).
+  # Safe to version: no private key material is stored here.
+  home.file.".config/sops/age/nix.age-plugin-sshagent.identity".source =
+    ./age/nix.age-plugin-sshagent.identity;
 
+  # SOPS / age configuration.
   sops.age = {
     generateKey = false;
-    plugins = [agePluginSshagent];
-    keyFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
+
+    # Ensure age-plugin-sshagent is available to sops-nix.
+    plugins = [
+      agePluginSshagent
+    ];
+
+    keyFile = ageIdentityFile;
+
+    # Do not convert or import conventional SSH private key files.
     sshKeyPaths = lib.mkForce [];
   };
 
-  sops.environment.SSH_AUTH_SOCK = "${config.home.homeDirectory}/.bitwarden-ssh-agent.sock";
+  # Environment for the sops-nix systemd user service.
+  # %t expands to the runtime directory of the user (usually /run/user/<UID>).
+  sops.environment.SSH_AUTH_SOCK = bitwardenSshSocket;
 
-  # Exposed for initial gitlab-runner registration (read by root only if not registered yet).
+  # Exposed for initial GitLab Runner registration.
+  # Read by root only if the runner has not yet been registered.
   sops.secrets."gitlab/runner_token" = {};
 
-  # Non-blocking background watcher: starts sops-nix once Bitwarden is unlocked.
+  # Non-blocking background watcher:
+  # start sops-nix only after Bitwarden is unlocked and the expected
+  # SSH identity is available.
   systemd.user.services.bitwarden-sops-trigger = {
     Unit = {
       Description = "Start sops-nix once Bitwarden SSH agent is unlocked";
-      After = ["graphical-session.target"];
-      PartOf = ["graphical-session.target"];
+      After = [
+        "graphical-session.target"
+      ];
+      PartOf = [
+        "graphical-session.target"
+      ];
     };
+
     Service = {
       Type = "simple";
       Restart = "on-failure";
       RestartSec = "10s";
+
       ExecStart = "${pkgs.writeShellScript "bitwarden-sops-trigger" ''
         set -euo pipefail
-        export SSH_AUTH_SOCK="${config.home.homeDirectory}/.bitwarden-ssh-agent.sock"
-        identity_file="${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity"
+
+        : "''${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
+
+        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/qs-bitwarden-cli/ssh-agent.sock"
+
+        identity_file="${ageIdentityFile}"
         expected_fingerprint="SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
-        # Wait for the declarative descriptor and the exact Bitwarden key.
-        until [ -s "$identity_file" ] && [ -S "$SSH_AUTH_SOCK" ] && \
-          ${pkgs.openssh}/bin/ssh-add -l 2>/dev/null | ${pkgs.gnugrep}/bin/grep --quiet --fixed-strings "$expected_fingerprint"; do
+
+        echo "Waiting for Bitwarden SSH agent and identity wwd nix..."
+
+        # Wait for the descriptor, socket and expected identity.
+        until [ -s "$identity_file" ] \
+          && [ -S "$SSH_AUTH_SOCK" ] \
+          && ${pkgs.openssh}/bin/ssh-add -l 2>/dev/null \
+            | ${pkgs.gnugrep}/bin/grep --quiet --fixed-strings "$expected_fingerprint"; do
           sleep 2
         done
+
         echo "Bitwarden identity wwd nix is available; starting sops-nix."
+
         exec ${pkgs.systemd}/bin/systemctl --user start sops-nix.service
       ''}";
     };
-    Install.WantedBy = ["graphical-session.target"];
+
+    Install.WantedBy = [
+      "graphical-session.target"
+    ];
   };
 
   # Activate XDG autostart entries as part of the NixOS-managed Sway session.
