@@ -72,7 +72,7 @@
         ],
         "syncPositionAcrossScreens": true,
         "showMediaPlayer": true,
-        "showWeather": true,
+        "showWeather": false,
         "background": false
       }
     },
@@ -150,7 +150,7 @@
         ],
         "syncPositionAcrossScreens": true,
         "showMediaPlayer": true,
-        "showWeather": true,
+        "showWeather": false,
         "background": false
       }
     },
@@ -308,7 +308,7 @@
   "matugenScheme": "scheme-tonal-spot",
   "matugenContrast": 0.17,
   "matugenSpec": "2025",
-  "runUserMatugenTemplates": true,
+  "runUserMatugenTemplates": false,
   "matugenTargetMonitor": "",
   "generateThemeAtStartup": false,
   "popupTransparency": 0.8,
@@ -668,9 +668,9 @@
   "muxUseCustomCommand": true,
   "muxCustomCommand": "ghostty",
   "muxSessionFilter": "",
-  "runDmsMatugenTemplates": true,
-  "matugenTemplateGtk": true,
-  "matugenTemplateNiri": true,
+  "runDmsMatugenTemplates": false,
+  "matugenTemplateGtk": false,
+  "matugenTemplateNiri": false,
   "matugenTemplateHyprland": false,
   "matugenTemplateMangowc": false,
   "matugenTemplateQt5ct": false,
@@ -683,11 +683,11 @@
   "matugenTemplateVesktop": false,
   "matugenTemplateVencord": false,
   "matugenTemplateEquibop": false,
-  "matugenTemplateGhostty": true,
+  "matugenTemplateGhostty": false,
   "matugenTemplateKitty": false,
   "matugenTemplateFoot": false,
   "matugenTemplateAlacritty": false,
-  "matugenTemplateNeovim": true,
+  "matugenTemplateNeovim": false,
   "matugenTemplateWezterm": false,
   "matugenTemplateDgop": false,
   "matugenTemplateKcolorscheme": false,
@@ -704,7 +704,7 @@
       "harmony": 0.5
     }
   },
-  "matugenTemplateNeovimSetBackground": true,
+  "matugenTemplateNeovimSetBackground": false,
   "notificationOverlayEnabled": true,
   "notificationPopupShadowEnabled": true,
   "notificationPopupPrivacyMode": false,
@@ -813,10 +813,6 @@
           "background": true,
           "clockCompactMode": false,
           "clockNotificationBadge": true
-        },
-        {
-          "id": "weather",
-          "enabled": true
         }
       ],
       "rightWidgets": [
@@ -992,10 +988,6 @@
         },
         {
           "id": "clock",
-          "enabled": true
-        },
-        {
-          "id": "weather",
           "enabled": true
         }
       ],
