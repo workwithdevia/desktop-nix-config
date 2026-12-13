@@ -17,6 +17,11 @@
   };
 
   systemd.services."home-manager-${username}".unitConfig.RequiresMountsFor = [
+    "/home/${username}/Documents"
+    "/home/${username}/Music"
+    "/home/${username}/Pictures"
+    "/home/${username}/Videos"
+    "/home/${username}/.megaCmd"
     "/home/${username}/.config/dms"
     "/home/${username}/.local/state/dms"
     "/home/${username}/.config/DankMaterialShell"
@@ -39,6 +44,7 @@
         "Music"
         "Pictures"
         "Videos"
+        ".megaCmd"
         "repos"
         "desktop-nix-config"
         ".ssh"
@@ -64,6 +70,7 @@
         ".cache/gitstatus"
         ".cache/p10k-workwithdevia"
         ".cache/zellij"
+        ".cache/rclone-mega"
         ".local/share/zellij"
         ".local/share/wezterm"
         ".local/share/nvim"

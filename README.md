@@ -109,7 +109,7 @@ nix-config/
 │       │   ├── security-audit/         #     Auditing, local analysis, and practice lab
 │       │   │   └── lab/                #       Isolated Quadlets: Juice Shop and DVWA
 │       │   └── wayland/                #     utils
-│       ├── services/                   #   rclone-google-drive
+│       ├── services/                   #   megacmd-sync
 │       ├── zsh/                        #   Shell + p10k + plugins
 │       ├── ghostty/                    #   Terminal emulator
 │       ├── zellij/                     #   Terminal multiplexer
@@ -376,7 +376,7 @@ The audit inspects the home tmpfs and several common root paths. Uncovered files
 | **Browser**               | Chromium                                                      |
 | **Virtualisation**        | Podman (libvirt, Waydroid, Android, and Docker not activated) |
 | **Secrets**               | sops-nix (AGE encryption)                                     |
-| **Backups**               | rclone → Google Drive                                         |
+| **Backups**               | MEGAcmd ↔ MEGA (local offline sync)                                         |
 | **CI/CD**                 | GitLab CI + GitLab Runner                                     |
 | **Hardening**             | AppArmor, auditd, fail2ban, kernel lockdown, firewall         |
 

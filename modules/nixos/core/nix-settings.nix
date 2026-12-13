@@ -29,9 +29,6 @@
     /run/current-system/bin/switch-to-configuration boot
   '';
 
-  # Expose nix-ld libraries to dlopen()-loaded native extensions (e.g. NumPy).
-  environment.sessionVariables.LD_LIBRARY_PATH = "/run/current-system/sw/share/nix-ld/lib";
-
   programs.nix-ld.libraries = with pkgs; [
     portaudio
   ];
