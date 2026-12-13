@@ -376,7 +376,7 @@ The audit inspects the home tmpfs and several common root paths. Uncovered files
 | **Browser**               | Chromium                                                      |
 | **Virtualisation**        | Podman (libvirt, Waydroid, Android, and Docker not activated) |
 | **Secrets**               | sops-nix (AGE encryption)                                     |
-| **Backups**               | MEGAcmd ↔ MEGA (local offline sync)                                         |
+| **Backups**               | MEGAcmd ↔ MEGA (local offline sync)                           |
 | **CI/CD**                 | GitLab CI + GitLab Runner                                     |
 | **Hardening**             | AppArmor, auditd, fail2ban, kernel lockdown, firewall         |
 
