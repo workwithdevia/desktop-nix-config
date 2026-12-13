@@ -14,6 +14,15 @@ vim.keymap.set(
   { desc = "Delete other buffers but the current one" }
 )
 
+-- GitLab CLI
+vim.keymap.set("n", "<leader>gL", "<cmd>terminal glab mr list<cr>", {
+  desc = "GitLab Merge Requests",
+})
+
+vim.keymap.set("n", "<leader>gA", "<cmd>terminal glab issue list<cr>", {
+  desc = "GitLab Issues",
+})
+
 -- Pi (+ gentle-pi) in a right-hand terminal split, rooted at the project.
 -- Pi is the only AI engine: no second agent stack lives inside Neovim.
 local function pi_terminal()

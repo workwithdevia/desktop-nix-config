@@ -51,8 +51,8 @@ affect system activation, personal data, credentials, or billing.
 
 ## Data durability and platform changes
 
-- Design encrypted backups alongside the existing rclone-to-Google-Drive sync:
-  define the persisted-data scope, SOPS-managed password, retention, laptop
+- Design encrypted backups alongside the MEGAcmd bidirectional local sync to MEGA:
+  define the persisted-data scope, SOPS-encrypted MEGA credentials, retention, laptop
   battery behavior, and a documented restore test before implementation.
 - Prepare a Secure Boot proposal covering the existing bootloader, TPM2/LUKS
   PCR re-enrollment, specialisations, key persistence under `/persist`, and
