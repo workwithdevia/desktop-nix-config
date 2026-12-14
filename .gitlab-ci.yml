@@ -15,7 +15,7 @@ branch-name:
   stage: validate
   tags:
     - pc-wwd
-  script:3
+  script:
     - ./scripts/ci/check-branch.sh
 
 commit-message:
