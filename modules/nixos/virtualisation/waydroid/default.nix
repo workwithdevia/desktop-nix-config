@@ -3,7 +3,7 @@
   lib,
   ...
 }: let
-  waydroidUser = "workwithdevia";
+  waydroidUser = "operator";
   waydroidUid = 1000;
 
   pythonEnv = pkgs.python3.withPackages (ps:
@@ -171,7 +171,7 @@ in {
             INSTALL_LOG="/var/lib/waydroid/xuper-install.log"
 
             # ==========================================================
-            # Run commands as workwithdevia.
+            # Run commands as operator.
             # ==========================================================
 
             waydroid_user() {
@@ -185,7 +185,7 @@ in {
 
             # ==========================================================
             # Run administrative operations as root while preserving
-            # workwithdevia's session D-Bus.
+            # operator's session D-Bus.
             # ==========================================================
 
             waydroid_root() {

@@ -6,10 +6,13 @@
 
 ## 🖥️ Hosts
 
+The host inventory is generated from `hosts/<host>/meta.nix`: [host inventory](docs/generated/host-inventory.md).
+
+
 | Host          | Type                    | NixOS profile                                   | Home Manager profile           | `specialArgs`      |
 | ------------- | ----------------------- | ----------------------------------------------- | ------------------------------ | ------------------ |
-| `pc-wwd`      | Desktop (multi-monitor) | `common-nixos` + `work-modes` + `desktop-nixos` | `common-home` + `desktop-home` | `isLaptop = false` |
-| `pc-portatil` | Laptop                  | `common-nixos` + `work-modes` + `laptop-nixos`  | `common-home` + `laptop-home`  | `isLaptop = true`  |
+| `desktop`      | Desktop (multi-monitor) | `common-nixos` + `work-modes` + `desktop-nixos` | `common-home` + `desktop-home` | `isLaptop = false` |
+| `laptop` | Laptop                  | `common-nixos` + `work-modes` + `laptop-nixos`  | `common-home` + `laptop-home`  | `isLaptop = true`  |
 
 ## 📁 Structure
 
@@ -35,13 +38,13 @@ nix-config/
 ├── commitlint.config.js                # commitlint rules
 ├── prek.toml                           # prek (git hooks) configuration
 ├── hosts/                              # Machine-specific configurations
-│   ├── pc-wwd/
+│   ├── desktop/
 │   │   ├── configuration.nix           #   Imports: common-nixos + work-modes + desktop-nixos
 │   │   ├── home.nix                    #   Imports: common-home + desktop-home
 │   │   ├── disk.nix                    #   Disk partitioning (disko)
 │   │   ├── hardware-configuration.nix  #   Generated automatically; do not edit manually
 │   │   └── secrets.yaml                #   Encrypted with sops-nix
-│   └── pc-portatil/
+│   └── laptop/
 │       ├── configuration.nix           #   Imports: common-nixos + work-modes + laptop-nixos
 │       ├── home.nix                    #   Imports: common-home + laptop-home
 │       ├── disk.nix
@@ -129,7 +132,7 @@ nix-config/
 Shared host configuration lives in `modules/profiles/`. Each NixOS configuration combines hardware, the common base, the work profile, and host-specific settings. Home Manager combines shared user configuration with host-specific settings.
 
 ```nix
-# hosts/pc-wwd/configuration.nix — desktop with extended virtualisation
+# hosts/desktop/configuration.nix — desktop with extended virtualisation
 imports = [
   ./hardware-configuration.nix
   ../../modules/profiles/common-nixos.nix
@@ -137,7 +140,7 @@ imports = [
   ../../modules/profiles/desktop-nixos.nix
 ];
 
-# hosts/pc-wwd/home.nix — desktop Home Manager
+# hosts/desktop/home.nix — desktop Home Manager
 imports = [
   ../../modules/profiles/common-home.nix
   ../../modules/profiles/desktop-home.nix
@@ -145,7 +148,7 @@ imports = [
 ```
 
 ```nix
-# hosts/pc-portatil/configuration.nix — laptop with Wi-Fi, TLP, and Bluetooth
+# hosts/laptop/configuration.nix — laptop with Wi-Fi, TLP, and Bluetooth
 imports = [
   ./hardware-configuration.nix
   ../../modules/profiles/common-nixos.nix
@@ -153,14 +156,14 @@ imports = [
   ../../modules/profiles/laptop-nixos.nix
 ];
 
-# hosts/pc-portatil/home.nix — laptop Home Manager
+# hosts/laptop/home.nix — laptop Home Manager
 imports = [
   ../../modules/profiles/common-home.nix
   ../../modules/profiles/laptop-home.nix
 ];
 ```
 
-WinApps and its launcher are installed as NixOS packages only on `pc-wwd`, from `modules/profiles/desktop-nixos.nix`; the laptop does not receive them. The Home Manager module in `modules/home/desktop/winapps/` is not part of the active imports.
+WinApps and its launcher are installed as NixOS packages only on `desktop`, from `modules/profiles/desktop-nixos.nix`; the laptop does not receive them. The Home Manager module in `modules/home/desktop/winapps/` is not part of the active imports.
 
 Calendar, Search, and Files use the NixOS modules provided by nixpkgs in `modules/nixos/desktop/`; their services and desktop integration remain at the system layer. Calendar preferences are declared per user in Home Manager. Packages specific to Development, Design, and SecurityAudit are added only in their specialisations.
 
@@ -179,7 +182,7 @@ make lab-down  # stop them
 
 The `latest` tags are mutable; choose and pin image digests before using the lab regularly. No remote compute or credential-recovery workflow is configured. The `enableC2Frameworks` option exists only in SecurityAudit, defaults to false, and currently gates an empty package list; no C2 framework is included.
 
-SecurityAudit provides `gpu-remote`, a read-only provider selector for Runpod and Salad, plus a local-only Hashcat benchmark. Runpod supports account, limits, GPU catalog/pricing, and data-center reads; Salad supports an organization's GPU class and published-price catalog. Every provider request is a fixed HTTPS `GET`; the client cannot create, start, stop, or delete resources and has no SSH or remote workload support. Both SOPS integrations are enabled only on `pc-wwd`, where `runpod-api-key` and `salad-api-key` are present in the encrypted host secrets. Each secret is declared with mode `0400` only in SecurityAudit. Use only `account:read` and `catalog:read` scopes for Runpod. The documented API hosts are production endpoints without a documented sandbox; queries read real provider account/catalog data but do not create resources or incur GPU compute charges. Tests use mocked responses. See [the GPU provider client safety notes](./modules/home/packages/security-audit/gpu-remote/README.md).
+SecurityAudit provides `gpu-remote`, a read-only provider selector for Runpod and Salad, plus a local-only Hashcat benchmark. Runpod supports account, limits, GPU catalog/pricing, and data-center reads; Salad supports an organization's GPU class and published-price catalog. Every provider request is a fixed HTTPS `GET`; the client cannot create, start, stop, or delete resources and has no SSH or remote workload support. Both SOPS integrations are enabled only on `desktop`, where `runpod-api-key` and `salad-api-key` are present in the encrypted host secrets. Each secret is declared with mode `0400` only in SecurityAudit. Use only `account:read` and `catalog:read` scopes for Runpod. The documented API hosts are production endpoints without a documented sandbox; queries read real provider account/catalog data but do not create resources or incur GPU compute charges. Tests use mocked responses. See [the GPU provider client safety notes](./modules/home/packages/security-audit/gpu-remote/README.md).
 
 ### Runpod, Salad, and local lab scope
 
@@ -195,13 +198,13 @@ Each host receives build-time flags that modules use to conditionally enable or 
 
 ```nix
 # flake/hosts.nix
-pc-wwd = {
+desktop = {
   role = "desktop";
   homeTmpfsSize = "8G";
   displays.commands = [ "output HDMI-A-2 ..." "output DP-2 ..." ];
 };
 
-pc-portatil = {
+laptop = {
   role = "laptop";
   homeTmpfsSize = "4G";
   displays.commands = [ "output eDP-1 ..." ];
@@ -221,7 +224,7 @@ pc-portatil = {
 
 The CIS Benchmark hardening options are enabled by default on both hosts:
 
-| Option                              | pc-wwd | pc-portatil         |
+| Option                              | desktop | laptop         |
 | ----------------------------------- | ------ | ------------------- |
 | `my.security.enableAppArmor`        | ✅     | ✅                  |
 | `my.security.enableKernelHardening` | ✅     | ✅                  |
@@ -237,8 +240,8 @@ Home Manager provides `age-plugin-sshagent` for SOPS workflows using an Ed25519 
 
 ```sh
 mkdir -p "$HOME/.config/sops/age"
-age-plugin-sshagent keygen -k "wwd git" -o "$HOME/.config/sops/age/sshagent-wwd-git.txt"
-SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/sshagent-wwd-git.txt" sops <command>
+age-plugin-sshagent keygen -k "desktop git" -o "$HOME/.config/sops/age/sshagent-desktop-git.txt"
+SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/sshagent-desktop-git.txt" sops <command>
 ```
 
 Add the printed public AGE recipient to SOPS recipient configuration and re-encrypt only the intended files manually. The plugin is available to Home Manager's SOPS environment and user commands; NixOS boot-time decryption remains host-key based and does not depend on the user agent. Do not store private keys in the repository. Anyone with access to the SSH agent, including through agent forwarding, can derive the corresponding AGE identity.
@@ -258,12 +261,12 @@ stages: [format-lint, check, build]
 2. Run the installation script from the ISO:
 
 ```bash
-bash <(curl -sSL https://gitlab.com/workwithdevia-group/desktop/nix-config/-/raw/main/scripts/install.sh)
+bash <(curl -sSL https://gitlab.com/NAMESPACE-group/desktop/nix-config/-/raw/main/scripts/install.sh)
 ```
 
-It can also be run from a checkout with `nix run .#install -- --host pc-wwd`. The installer should only be run from the NixOS ISO.
+It can also be run from a checkout with `nix run .#install -- --host desktop`. The installer should only be run from the NixOS ISO.
 
-3. Enter the host name (`pc-wwd` or `pc-portatil`).
+3. Enter the host name (`desktop` or `laptop`).
 
 The script:
 
@@ -316,15 +319,15 @@ nix flake check
 ### Build per host
 
 ```bash
-nix build .#nixosConfigurations.pc-wwd.config.system.build.toplevel --no-link
-nix build .#nixosConfigurations.pc-portatil.config.system.build.toplevel --no-link
+nix build .#nixosConfigurations.desktop.config.system.build.toplevel --no-link
+nix build .#nixosConfigurations.laptop.config.system.build.toplevel --no-link
 ```
 
 ### Deployment
 
 ```bash
 # Build and switch locally
-sudo nixos-rebuild switch --flake .#pc-wwd
+sudo nixos-rebuild switch --flake .#desktop
 
 # Update dependencies
 nix flake update
@@ -341,18 +344,18 @@ The `Makefile` groups common commands using the devShell tools:
 
 ```bash
 make help              # List all targets
-make build             # Build pc-wwd
-make build HOST=pc-portatil
+make build             # Build desktop
+make build HOST=laptop
 make build-all         # Build all hosts
 make diff              # Build and read-only comparison with the active system
-make specs             # List pc-wwd specialisations
-make specs HOST=pc-portatil
+make specs             # List desktop specialisations
+make specs HOST=laptop
 make persist-audit     # Read-only audit of non-persisted paths
 make lab-up            # Start Juice Shop and DVWA on loopback (SecurityAudit)
 make lab-down          # Stop the local lab
 make format            # Same as nix fmt
-make deploy            # Build and nixos-rebuild switch for pc-wwd
-make deploy HOST=pc-portatil
+make deploy            # Build and nixos-rebuild switch for desktop
+make deploy HOST=laptop
 make switch            # Run nixos-rebuild switch only (sudo)
 make clean             # Remove result/result-* and the local .direnv cache
 make gc                # Garbage-collect old generations (requires sudo)

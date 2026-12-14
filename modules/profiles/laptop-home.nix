@@ -1,4 +1,4 @@
-# Profile: laptop-home — Home Manager extras for pc-portatil.
+# Profile: laptop-home — Home Manager extras for laptop.
 {
   imports = [../home/desktop/dux-shell/laptop-overrides.nix];
 

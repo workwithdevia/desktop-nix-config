@@ -52,7 +52,7 @@ in {
         Type = "simple";
 
         # Optional: run as your desktop user.
-        # User = "workwithdevia";
+        # User = "operator";
 
         # Run the CLI client using the option values.
         ExecStart = "${pkgs.droidcam}/bin/droidcam-cli -video ${cfg.ip} ${toString cfg.port}";

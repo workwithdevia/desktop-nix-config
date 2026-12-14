@@ -7,8 +7,8 @@ affect system activation, personal data, credentials, or billing.
 
 ## Immediate reliability follow-up
 
-- **Investigate the failed `pc-wwd` switch before another attempt.** The current
-  report showed `home-workwithdevia-.local-share-dms.mount` failing with
+- **Investigate the failed `desktop` switch before another attempt.** The current
+  report showed `home-operator-.local-share-dms.mount` failing with
   `Result=resources`. Its destination was a symlink from `.local/share/dms` to
   `DankMaterialShell`, while both names have separate paths under `/persist`.
   The mount unit's journal had no retained entries. Determine the intended

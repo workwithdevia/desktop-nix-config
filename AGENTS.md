@@ -66,7 +66,7 @@ This repository is the declarative source of truth for the user's NixOS and Home
 
 - Prefer lightweight tools and bounded parallelism. The workstation has approximately 16 GiB RAM; avoid recommending additional RAM or unnecessarily heavyweight concurrent builds.
 - Do not assume kernel, package, or NixOS versions from old notes. Query the active system and the flake before relying on version-specific details.
-- The known hosts have included `pc-wwd` and `pc-portatil`, and profiles have included `Common`, `Development`, `Design`, and `SecurityAudit`. Treat these names as hints, not proof: enumerate current flake outputs before targeting a host or profile.
+- The known hosts have included `desktop` and `laptop`, and profiles have included `Common`, `Development`, `Design`, and `SecurityAudit`. Treat these names as hints, not proof: enumerate current flake outputs before targeting a host or profile.
 
 ### Validation and completion
 

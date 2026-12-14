@@ -1,7 +1,7 @@
 {pkgs, ...}: {
   programs.firefox = {
     enable = true;
-    profiles.workwithdevia = {
+    profiles.operator = {
       id = 0;
       name = "Default";
       isDefault = true;

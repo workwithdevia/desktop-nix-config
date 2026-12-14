@@ -16,8 +16,7 @@
 }: let
   models = import ./pi-models.nix;
 
-  secretsText = builtins.readFile config.sops.defaultSopsFile;
-  hasSecret = name: lib.hasInfix "${name}:" secretsText;
+  hasSecret = name: builtins.hasAttr name config.sops.secrets;
 
   hasGroq = hasSecret "groq-api-key";
   hasCloudflare =
@@ -232,33 +231,6 @@
   };
 in {
   home.packages = lib.optionals enableLiteLLM [pkgs.litellm];
-
-  sops.secrets = lib.mkMerge [
-    (lib.mkIf enableLiteLLM {
-      "litellm-master-key".mode = "0400";
-    })
-    (lib.mkIf hasGroq {
-      "groq-api-key".mode = "0400";
-    })
-    (lib.mkIf hasCloudflare {
-      "cloudflare-api-key".mode = "0400";
-      "cloudflare-account-id".mode = "0400";
-    })
-    (lib.mkIf hasGemini {
-      "gemini-api-key".mode = "0400";
-    })
-    (lib.mkIf hasOpenRouter {
-      "openrouter-api-key".mode = "0400";
-    })
-
-    (lib.mkIf hasDashscope {
-      "dashscope-api-key".mode = "0400";
-    })
-
-    (lib.mkIf hasDeepSeek {
-      "deepseek-api-key".mode = "0400";
-    })
-  ];
 
   systemd.user.services.litellm = lib.mkIf enableLiteLLM {
     Unit = {

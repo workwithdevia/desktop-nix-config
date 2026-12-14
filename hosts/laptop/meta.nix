@@ -2,8 +2,10 @@
   system = "x86_64-linux";
   stateVersion = "26.11";
   # El primer usuario es el principal (greeter, /agrolab, checks).
-  users = ["workwithdevia"];
+  users = ["operator"];
   features.gpuRemote = false;
+  features.gitlabRunner = false;
+  features.realtekALC897 = true;
   role = "laptop";
   homeTmpfsSize = "4G";
   defaultWorkProfile = "SecurityAudit";
