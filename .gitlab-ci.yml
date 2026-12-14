@@ -14,14 +14,14 @@ variables:
 branch-name:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - ./scripts/ci/check-branch.sh
 
 commit-message:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   retry:
     max: 2
     when:
@@ -33,42 +33,42 @@ commit-message:
 format:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix fmt -- --check
 
 statix:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix develop .#default --command statix check
 
 deadnix:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix develop .#default --command deadnix .
 
 flake-check:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix flake check
 
 host-inventory:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix develop .#default --command bash ./scripts/ci/host-inventory.sh check
 
 architecture-check:
   stage: validate
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix develop .#default --command bash ./scripts/ci/check-architecture.sh
     - nix develop .#default --command shellcheck scripts/ci/flake-inventory.sh scripts/ci/host-inventory.sh scripts/ci/build-affected-hosts.sh scripts/ci/check-architecture.sh
@@ -80,7 +80,7 @@ architecture-check:
 build-affected-hosts:
   stage: build
   tags:
-    - desktop
+    - pc-wwd
   script:
     - nix develop .#default --command bash ./scripts/ci/build-affected-hosts.sh
 
@@ -91,7 +91,7 @@ build-affected-hosts:
 deploy-desktop:
   stage: deploy
   tags:
-    - desktop
+    - pc-wwd
 
   rules:
     - when: never
