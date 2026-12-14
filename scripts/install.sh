@@ -12,7 +12,7 @@
 set -euo pipefail
 
 # 1. Configure variables
-REPO_URL="https://gitlab.com/NAMESPACE-group/desktop/nix-config"
+REPO_URL="https://github.com/workwithdevia/desktop-nix-config"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 # Fuera de /mnt: disko monta los discos nuevos encima de /mnt.
 TARGET_DIR="$(mktemp -d)/nix-config"
