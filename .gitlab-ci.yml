@@ -65,7 +65,7 @@ host-inventory:
   script:
     - nix develop .#default --command bash ./scripts/ci/host-inventory.sh check
 
-architecture-check:s
+architecture-check:
   stage: validate
   tags:
     - pc-wwd
