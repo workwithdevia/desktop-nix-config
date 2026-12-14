@@ -11,7 +11,7 @@
     ];
 
     text = ''
-      host="''${1:-pc-wwd}"
+      host="''${1:-desktop}"
 
       exec nix \
         --extra-experimental-features "nix-command flakes" \

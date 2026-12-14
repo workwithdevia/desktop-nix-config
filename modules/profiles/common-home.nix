@@ -57,11 +57,6 @@ in {
   # Environment for the sops-nix systemd user service.
   # %t expands to the runtime directory of the user (usually /run/user/<UID>).
   sops.environment.SSH_AUTH_SOCK = bitwardenSshSocket;
-
-  # Exposed for initial GitLab Runner registration.
-  # Read by root only if the runner has not yet been registered.
-  sops.secrets."gitlab/runner_token" = {};
-
   # Non-blocking background watcher:
   # start sops-nix only after Bitwarden is unlocked and the expected
   # SSH identity is available.
@@ -92,7 +87,7 @@ in {
         identity_file="${ageIdentityFile}"
         expected_fingerprint="SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
 
-        echo "Waiting for Bitwarden SSH agent and identity wwd nix..."
+        echo "Waiting for Bitwarden SSH agent and identity desktop nix..."
 
         # Wait for the descriptor, socket and expected identity.
         until [ -s "$identity_file" ] \
@@ -102,7 +97,7 @@ in {
           sleep 2
         done
 
-        echo "Bitwarden identity wwd nix is available; starting sops-nix."
+        echo "Bitwarden identity desktop nix is available; starting sops-nix."
 
         exec ${pkgs.systemd}/bin/systemctl --user start sops-nix.service
       ''}";

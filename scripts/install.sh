@@ -6,13 +6,13 @@
 #   ./install.sh
 #
 # Non-interactive usage (CI/CD):
-#   ./install.sh --host pc-wwd
-#   HOSTNAME=pc-portatil ./install.sh
+#   ./install.sh --host desktop
+#   HOSTNAME=laptop ./install.sh
 
 set -euo pipefail
 
 # 1. Configure variables
-REPO_URL="https://gitlab.com/workwithdevia-group/desktop/nix-config"
+REPO_URL="https://gitlab.com/NAMESPACE-group/desktop/nix-config"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 TARGET_DIR="/mnt/etc/nixos"
 selected_host="${HOSTNAME:-}"
@@ -47,7 +47,7 @@ done
 # 2. Validate HOSTNAME
 if [[ -z "$selected_host" ]]; then
   echo "=================================================="
-  echo "  NixOS Installation Assistant — WWD"
+  echo "  NixOS Installation Assistant — desktop"
   echo "=================================================="
   echo ""
   read -r -p "Enter the host name to install: " selected_host

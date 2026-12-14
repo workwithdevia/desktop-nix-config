@@ -7,8 +7,7 @@
   ...
 }: let
   models = import ./pi-models.nix;
-  secretsText = builtins.readFile config.sops.defaultSopsFile;
-  hasSecret = name: lib.hasInfix "${name}:" secretsText;
+  hasSecret = name: builtins.hasAttr name config.sops.secrets;
 
   litellmKeyPath =
     lib.attrByPath

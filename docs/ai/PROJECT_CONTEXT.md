@@ -6,10 +6,10 @@ This document records user-confirmed operational context. It is not a substitute
 
 ## Repository and deployment
 
-- Repository: `workwithdevia/desktop-nix-config` (public GitHub repository).
+- Repository: `operator/desktop-nix-config` (public GitHub repository).
 - Common local path: `~/desktop-nix-config`.
-- The user has previously used `make switch`, which invokes `sudo nixos-rebuild switch --flake .#pc-wwd`. Inspect the current `Makefile` before relying on this command.
-- Known flake host names have included `pc-wwd` and `pc-portatil`; known specialisations have included `Common`, `Development`, `Design`, and `SecurityAudit`. Enumerate current `nixosConfigurations` and inspect the host definitions before selecting one.
+- The user has previously used `make switch`, which invokes `sudo nixos-rebuild switch --flake .#desktop`. Inspect the current `Makefile` before relying on this command.
+- Known flake host names have included `desktop` and `laptop`; known specialisations have included `Common`, `Development`, `Design`, and `SecurityAudit`. Enumerate current `nixosConfigurations` and inspect the host definitions before selecting one.
 - A previously used shared module entry point was `modules/nixos/core/default.nix`; never assume it is unchanged. Inspect current imports and module layout.
 
 ## Declarative ownership
@@ -29,7 +29,7 @@ This document records user-confirmed operational context. It is not a substitute
 
 ## Storage and persistence facts
 
-- `/home/workwithdevia` has previously been mounted as tmpfs; verify with `findmnt` before relying on that state.
+- `/home/operator` has previously been mounted as tmpfs; verify with `findmnt` before relying on that state.
 - `/persist` has previously been a separate ext4-backed persistent mount.
 - `/agrolab` is on the root NVMe ext4 filesystem, NOT under `/persist`. Do not assume its contents disappear on reboot or are ephemeral.
 - Project workspaces and bind mounts may change; use `findmnt -T PATH` and inspect persistence modules before moving or deleting data.

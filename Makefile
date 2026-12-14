@@ -7,8 +7,8 @@
 #
 # Quick usage:
 #   make help                     -> list all targets
-#   make build                    -> build the default host (pc-wwd)
-#   make build HOST=pc-portatil   -> build a specific host
+#   make build                    -> build the default host (desktop)
+#   make build HOST=laptop   -> build a specific host
 #   make build-all                -> build all hosts
 #   make diff                     -> compare the build with the active system
 #   make specs                    -> list the host's specialisations
@@ -24,9 +24,8 @@ SHELL := $(shell command -v bash)
 # Variables
 # ------------------------------------------------------------------------------
 
-# Default host (override with: make build HOST=pc-portatil)
-HOST  ?= pc-wwd
-HOSTS := $(patsubst hosts/%/meta.nix,%,$(wildcard hosts/*/meta.nix))
+# Default host (override with: make build HOST=laptop)
+HOST  ?= desktop
 
 FLAKE := .
 
@@ -51,7 +50,7 @@ help: ## Show this help
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 	@echo ""
-	@echo "  HOST variable = $(HOST)  (change with: make build HOST=pc-portatil)"
+	@echo "  HOST variable = $(HOST)  (change with: make build HOST=laptop)"
 
 # ------------------------------------------------------------------------------
 # Entorno de desarrollo
@@ -69,11 +68,19 @@ shell: develop ## Alias de `develop`
 build: ## Build the host (HOST) with nix build (without nom TUI)
 	$(BUILD) $(TOPLEVEL)
 
-build-all: ## Build all hosts
-	@for h in $(HOSTS); do \
-		echo "==> Building $$h"; \
-		$(BUILD) .#nixosConfigurations.$$h.config.system.build.toplevel || exit 1; \
-	done
+build-all: ## Build all hosts discovered from the Nix flake inventory
+	$(DEV) bash ./scripts/ci/build-affected-hosts.sh --all
+hosts: ## List hosts from nixosConfigurations
+	$(DEV) bash ./scripts/ci/host-inventory.sh names
+
+host-inventory-update: ## Regenerate docs/generated/host-inventory.md
+	$(DEV) bash ./scripts/ci/host-inventory.sh update
+
+host-inventory-check: ## Check generated host inventory for drift
+	$(DEV) bash ./scripts/ci/host-inventory.sh check
+
+build-affected: ## Build hosts affected by the current Git range
+	$(DEV) bash ./scripts/ci/build-affected-hosts.sh
 
 # ------------------------------------------------------------------------------
 # Deployment

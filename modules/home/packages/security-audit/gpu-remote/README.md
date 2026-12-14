@@ -30,7 +30,7 @@ through arguments, environment values, logs, or the Nix store.
 
 ## Secret setup
 
-The Runpod and Salad SOPS integrations are enabled only on `pc-wwd`, where
+The Runpod and Salad SOPS integrations are enabled only on `desktop`, where
 `runpod-api-key` and `salad-api-key` are present in the encrypted host secrets
 file. Both keys are declared with mode `0400` only in SecurityAudit and read
 from their SOPS runtime paths. Never put plaintext in the repository, shell

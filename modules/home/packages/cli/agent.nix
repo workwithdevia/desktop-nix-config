@@ -12,10 +12,9 @@
   gitlabMcpVersion = "2.3.31";
   gitlabReadOnly = true;
 
-  secretsText = builtins.readFile config.sops.defaultSopsFile;
-  hasSecret = name: lib.hasInfix "${name}:" secretsText;
+  hasSecret = name: builtins.hasAttr name config.sops.secrets;
 
-  hasGitlabToken = hasSecret "mcp_token";
+  hasGitlabToken = hasSecret "gitlab/mcp_token";
   hasLiteLLMKey = hasSecret "litellm-master-key";
   hasUpstream =
     hasSecret "groq-api-key"
@@ -65,12 +64,6 @@
     };
   };
 in {
-  sops.secrets = lib.mkMerge [
-    (lib.mkIf hasGitlabToken {
-      "gitlab/mcp_token" = {};
-    })
-  ];
-
   programs.pi-coding-agent = lib.mkIf enablePi {
     enable = true;
     package = pkgs.pi-coding-agent;

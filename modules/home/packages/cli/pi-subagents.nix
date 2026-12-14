@@ -4,9 +4,8 @@
   lib,
   ...
 }: let
-  secretsText = builtins.readFile config.sops.defaultSopsFile;
-  hasQwen = lib.hasInfix "dashscope-api-key:" secretsText;
-  hasDeepSeek = lib.hasInfix "deepseek-api-key:" secretsText;
+  hasQwen = builtins.hasAttr "dashscope-api-key" config.sops.secrets;
+  hasDeepSeek = builtins.hasAttr "deepseek-api-key" config.sops.secrets;
 in {
   # Global instructions make delegation decisions predictable and cost-aware.
   # The current parent model is normally selected from pi-free; paid specialists

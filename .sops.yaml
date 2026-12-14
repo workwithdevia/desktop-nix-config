@@ -1,12 +1,12 @@
 keys:
-  - &wwd-agent age1pwews0fm2lehnt0tz0cj2gmzfrk2cheq0cytc3hlc9hxnmpnacpqj6j5gz
+  - &desktop-agent age1pwews0fm2lehnt0tz0cj2gmzfrk2cheq0cytc3hlc9hxnmpnacpqj6j5gz
 
 creation_rules:
-  - path_regex: hosts/pc-wwd/secrets\.yaml$
+  - path_regex: hosts/desktop/secrets\.yaml$
     key_groups:
       - age:
-          - *wwd-agent
-  - path_regex: hosts/pc-portatil/secrets\.yaml$
+          - *desktop-agent
+  - path_regex: hosts/laptop/secrets\.yaml$
     key_groups:
       - age:
-          - *wwd-agent
+          - *desktop-agent

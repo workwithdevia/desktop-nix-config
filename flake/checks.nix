@@ -67,7 +67,7 @@
               stateVersion = "26.11";
             };
             sops = {
-              defaultSopsFile = ../hosts/pc-wwd/secrets.yaml;
+              defaultSopsFile = ../hosts/desktop/secrets.yaml;
               age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
             };
           }
@@ -296,11 +296,9 @@
       python -m unittest discover -v
       touch "$out"
     '';
-in
-  builtins.mapAttrs
-  (_: config: config.config.system.build.toplevel)
-  nixosConfigurations
-  // {
-    role-boundaries = roleBoundaryCheck;
-    gpu-remote-readonly = gpuRemoteReadonlyCheck;
-  }
+in {
+  # Host toplevels are built selectively by CI; checks validate contracts and modules.
+
+  role-boundaries = roleBoundaryCheck;
+  gpu-remote-readonly = gpuRemoteReadonlyCheck;
+}
