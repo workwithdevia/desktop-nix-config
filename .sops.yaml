@@ -2,6 +2,11 @@ keys:
   - &desktop-agent age1pwews0fm2lehnt0tz0cj2gmzfrk2cheq0cytc3hlc9hxnmpnacpqj6j5gz
 
 creation_rules:
+  - path_regex: hosts/desktop/system-secrets\.yaml$
+    key_groups:
+      - age:
+          - *desktop-agent
+          - age1v3ryu5e0ylwu9qz05s0qwa49u55m7pv4xlmmtgjn092wf782vd7qkt6ynh
   - path_regex: hosts/desktop/secrets\.yaml$
     key_groups:
       - age:
