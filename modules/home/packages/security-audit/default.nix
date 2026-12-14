@@ -1,6 +1,6 @@
 {
   config,
-  hostname,
+  hostMetadata,
   lib,
   pkgs,
   ...
@@ -168,8 +168,8 @@ in {
         "salad-api-key".mode = "0400";
       })
     ];
-    my.security.runpodReadOnlyApi.enable = lib.mkDefault (hostname == "pc-wwd");
-    my.security.saladReadOnlyApi.enable = lib.mkDefault (hostname == "pc-wwd");
+    my.security.runpodReadOnlyApi.enable = lib.mkDefault (hostMetadata.features.gpuRemote or false);
+    my.security.saladReadOnlyApi.enable = lib.mkDefault (hostMetadata.features.gpuRemote or false);
 
     home.packages = lib.unique (
       lib.concatLists (lib.attrValues groups)

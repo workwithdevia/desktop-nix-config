@@ -25,7 +25,7 @@ in {
     tags = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
-        "pc-wwd"
+        config.networking.hostName
         "nixos"
         "x86_64-linux"
       ];
@@ -96,7 +96,7 @@ in {
               --executor shell \
               --shell bash \
               --tag-list "${lib.concatStringsSep "," cfg.tags}" \
-              --description "pc-wwd-nixos-runner"
+              --description "${config.networking.hostName}-nixos-runner"
 
             echo "Runner registered successfully."
           fi

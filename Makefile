@@ -26,7 +26,7 @@ SHELL := $(shell command -v bash)
 
 # Default host (override with: make build HOST=pc-portatil)
 HOST  ?= pc-wwd
-HOSTS := pc-wwd pc-portatil
+HOSTS := $(patsubst hosts/%/meta.nix,%,$(wildcard hosts/*/meta.nix))
 
 FLAKE := .
 
