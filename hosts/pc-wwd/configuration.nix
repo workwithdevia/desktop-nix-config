@@ -3,19 +3,19 @@
   lib,
   pkgs,
   inputs,
+  hostMetadata,
   ...
 }: {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/profiles/common-nixos.nix
-    ../../modules/profiles/work-modes.nix
-    ../../modules/profiles/desktop-nixos.nix
+    inputs.disko.nixosModules.disko
+    ./disko/nvme-root.nix
+    ./disko/ssd-persist.nix
   ];
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  networking.hostName = "pc-wwd";
   system.stateVersion = "26.11";
 
   # ============================================================
@@ -157,13 +157,16 @@
   # AGROLAB: directorios de trabajo en el NVMe
   # ============================================================
 
-  systemd.tmpfiles.rules = [
-    "d /agrolab 0750 workwithdevia users -"
-    "d /agrolab/workspaces 0750 workwithdevia users -"
-    "d /agrolab/cache 0750 workwithdevia users -"
-    "d /agrolab/tmp 0750 workwithdevia users -"
-    "d /agrolab/datasets 0750 workwithdevia users -"
-    "d /agrolab/experiments 0750 workwithdevia users -"
-    "d /agrolab/assets 0750 workwithdevia users -"
-  ];
+  systemd.tmpfiles.rules = let
+    owner = builtins.head hostMetadata.users;
+  in
+    map (dir: "d ${dir} 0750 ${owner} users -") [
+      "/agrolab"
+      "/agrolab/workspaces"
+      "/agrolab/cache"
+      "/agrolab/tmp"
+      "/agrolab/datasets"
+      "/agrolab/experiments"
+      "/agrolab/assets"
+    ];
 }

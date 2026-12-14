@@ -1,88 +1,67 @@
-{
-  inputs,
-  system,
-  username,
-}: let
-  hostMetadata = {
-    pc-wwd = {
-      role = "desktop";
-      homeTmpfsSize = "8G";
-      defaultWorkProfile = "Development";
-      displays = {
-        comment = "Display settings for multi-monitor desktop";
-        commands = [
-          "output HDMI-A-2 pos 0 0 res 1920x1080"
-          "output DP-2 pos 1920 0 res 1920x1080"
-          "focus HDMI-A-2"
-          "workspace 1 output HDMI-A-2"
-          "workspace 2 output DP-2"
-        ];
-      };
-    };
-    pc-portatil = {
-      role = "laptop";
-      homeTmpfsSize = "4G";
-      defaultWorkProfile = "SecurityAudit";
-      displays = {
-        comment = "Display settings for laptop";
-        commands = [
-          "output eDP-1 pos 0 0 res 1920x1080"
-          "workspace 1 output eDP-1"
-        ];
-      };
-    };
-  };
+# Descubre los equipos: cada carpeta de hosts/ con su meta.nix es un host.
+{inputs}: let
+  inherit (inputs.nixpkgs) lib;
+
+  hostNames =
+    builtins.attrNames
+    (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../hosts));
+
+  hostMetadata = lib.genAttrs hostNames (name: import (../hosts + "/${name}/meta.nix"));
 
   mkHost = hostname: metadata:
-    assert builtins.elem metadata.role ["desktop" "laptop"]; let
-      isLaptop = metadata.role == "laptop";
-    in
-      inputs.nixpkgs.lib.nixosSystem {
-        inherit system;
+    assert builtins.elem metadata.role ["desktop" "laptop"];
+    assert metadata.users != []; let
+      inherit (metadata) system;
 
-        specialArgs = {
-          inherit inputs username system hostname isLaptop;
-          hostMetadata = metadata;
-        };
-
-        modules =
-          # Disko se habilita exclusivamente para el desktop.
-          (inputs.nixpkgs.lib.optionals (hostname == "pc-wwd") [
-            inputs.disko.nixosModules.disko
-            ../hosts/pc-wwd/disko/nvme-root.nix
-            ../hosts/pc-wwd/disko/ssd-persist.nix
-          ])
-          ++ [
-            ../hosts/${hostname}/configuration.nix
-            inputs.impermanence.nixosModules.impermanence
-
-            {
-              nixpkgs.config.allowUnfree = true;
-            }
-
-            inputs.home-manager.nixosModules.home-manager
-
-            {
-              home-manager = {
-                useGlobalPkgs = true;
-                useUserPackages = true;
-                backupFileExtension = "backup";
-
-                extraSpecialArgs = {
-                  inherit inputs username system hostname isLaptop;
-                  hostMetadata = metadata;
-                };
-
-                sharedModules = [
-                  inputs.sops-nix.homeManagerModules.sops
-                ];
-
-                users.${username}.imports = [
-                  ../hosts/${hostname}/home.nix
-                ];
-              };
-            }
-          ];
+      specialArgs = {
+        inherit inputs system hostname;
+        isLaptop = metadata.role == "laptop";
+        hostMetadata = metadata;
       };
-in
-  builtins.mapAttrs mkHost hostMetadata
+
+      roleDir = ../modules/roles + "/${metadata.role}";
+    in
+      lib.nixosSystem {
+        inherit system specialArgs;
+
+        modules = [
+          (roleDir + "/nixos.nix")
+          (../hosts + "/${hostname}/configuration.nix")
+          inputs.impermanence.nixosModules.impermanence
+          inputs.home-manager.nixosModules.home-manager
+
+          ({pkgs, ...}: {
+            networking.hostName = hostname;
+            nixpkgs.config.allowUnfree = true;
+
+            users.users =
+              lib.genAttrs metadata.users (name:
+                import (../users + "/${name}/account.nix") {inherit pkgs;});
+
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              backupFileExtension = "backup";
+              extraSpecialArgs = specialArgs;
+              sharedModules = [inputs.sops-nix.homeManagerModules.sops];
+
+              users = lib.genAttrs metadata.users (name: {
+                imports = [
+                  (roleDir + "/home.nix")
+                  (../users + "/${name}/home.nix")
+                ];
+
+                home = {
+                  username = name;
+                  homeDirectory = "/home/${name}";
+                  inherit (metadata) stateVersion;
+                };
+              });
+            };
+          })
+        ];
+      };
+in {
+  inherit hostMetadata;
+  nixosConfigurations = lib.mapAttrs mkHost hostMetadata;
+}

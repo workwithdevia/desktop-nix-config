@@ -1,15 +1,12 @@
 inputs: let
   system = "x86_64-linux";
-  username = "workwithdevia";
   inherit (inputs.nixpkgs) lib;
   pkgs = import inputs.nixpkgs {
     inherit system;
     config.allowUnfree = true;
   };
 
-  nixosConfigurations = import ./hosts.nix {
-    inherit inputs system username;
-  };
+  inherit (import ./hosts.nix {inherit inputs;}) nixosConfigurations hostMetadata;
 in {
   inherit nixosConfigurations;
 
@@ -20,7 +17,7 @@ in {
   };
 
   checks.${system} = import ./checks.nix {
-    inherit pkgs lib nixosConfigurations username;
+    inherit pkgs lib nixosConfigurations hostMetadata;
     homeManager = inputs.home-manager;
     sopsModule = inputs.sops-nix.homeManagerModules.sops;
   };

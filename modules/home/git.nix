@@ -3,11 +3,6 @@
     enable = true;
 
     settings = {
-      user = {
-        name = "Jorge Devia";
-        email = "workwithdevia@gmail.com";
-      };
-
       init.defaultBranch = "main";
       pull.rebase = true;
       core.editor = "nvim";

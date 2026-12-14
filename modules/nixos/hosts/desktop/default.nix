@@ -1,5 +1,6 @@
 # Host desktop (pc-wwd): punto de entrada de sus módulos.
 {
+  config,
   inputs,
   pkgs,
   system,
@@ -21,7 +22,7 @@
   services = {
     gitlab-runner-local = {
       enable = true;
-      tags = ["pc-wwd" "nixos" "x86_64-linux"];
+      tags = [config.networking.hostName "nixos" "x86_64-linux"];
     };
 
     droidcam-client.enable = true;

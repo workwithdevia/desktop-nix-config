@@ -2,10 +2,13 @@
   pkgs,
   lib,
   nixosConfigurations,
-  username,
+  hostMetadata,
   homeManager,
   sopsModule,
 }: let
+  # Usuario ficticio para evaluar módulos de paquetes aislados.
+  username = "check-user";
+
   workModes = [
     "Development"
     "Design"
@@ -41,8 +44,10 @@
     then host.config
     else host.config.specialisation.${role}.configuration;
 
-  homeUser = host: role:
-    (roleConfiguration host role).home-manager.users.${username};
+  homeUser = host: role: let
+    users = (roleConfiguration host role).home-manager.users;
+  in
+    users.${builtins.head (builtins.attrNames users)};
 
   packageNames = packages:
     lib.unique (map lib.getName packages);
@@ -50,7 +55,7 @@
   evaluateHome = modules:
     homeManager.lib.homeManagerConfiguration {
       inherit pkgs;
-      extraSpecialArgs.hostname = "pc-wwd";
+      extraSpecialArgs.hostMetadata = {};
       modules =
         [sopsModule]
         ++ modules
@@ -235,7 +240,7 @@
     && !(hasSaladSecret developmentHome)
     && !(hasSaladSecret designHome)
     && (
-      if hostName == "pc-wwd"
+      if hostMetadata.${hostName}.features.gpuRemote or false
       then
         hasRunpodSecret securityAuditHome
         && hasSaladSecret securityAuditHome
@@ -262,7 +267,7 @@
     && hasNoPackages securityAuditOnlyPackages ["podman-compose"]
     || throw "${hostName} podman-compose must be exclusive to Development";
     assert (
-      if hostName == "pc-wwd"
+      if hostMetadata.${hostName}.role == "desktop"
       then hasAllPackages developmentSystemPackages winAppsPackages
       else hasNoPackages developmentSystemPackages winAppsPackages
     )

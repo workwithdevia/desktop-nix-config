@@ -1,6 +1,6 @@
 {
   pkgs,
-  username,
+  hostMetadata,
   ...
 }: {
   programs.sway = {
@@ -24,7 +24,7 @@
 
   services.displayManager.dux-greeter = {
     enable = true;
-    configHome = "/home/${username}";
+    configHome = "/home/${builtins.head hostMetadata.users}";
     compositor.name = "sway";
   };
 
