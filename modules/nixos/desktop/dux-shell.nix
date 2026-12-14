@@ -23,7 +23,7 @@ in {
           owner = "LuckShiba";
           repo = "DmsDockerManager";
           rev = "v1.4.0";
-          hash = "sha256-VoJCaygWnKpv0s0pqTOmzZnPM922qPDMHk4EPcgVnaU=";
+          hash = "sha256-6S78NAbcrHifUe+UMtHS9+dyR/eE/SCs0R6H0oeaERo=";
         };
       };
 
