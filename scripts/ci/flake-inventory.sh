@@ -27,6 +27,8 @@ flake_host_metadata_json() {
     }
     entries+=("$(jq -cn --arg h "$host" --argjson m "$metadata" '{($h):$m}')")
   done < <(jq -r '.[]' <<<"$names")
-  ((${#entries[@]} > 0)) || { echo "Inventario vacío." >&2; return 1; }
+  ((${#entries[@]} > 0)) || {
+    echo "Inventario vacío." >&2; return 1
+  }
   printf '%s\n' "${entries[@]}" | jq -s 'add'
 }

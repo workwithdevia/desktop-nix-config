@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "Ejecuta dentro del repositorio." >&2; exit 1; }
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+  echo "Ejecuta dentro del repositorio." >&2; exit 1
+}
 cd "$ROOT"
 fail=0
 if grep -RInE 'builtins\.readFile[[:space:]]+config\.sops\.defaultSopsFile' modules/home --include='*.nix'; then
