@@ -5,7 +5,7 @@
   # Passwordless permissions to start/stop libvirtd on demand.
   security.sudo.extraRules = [
     {
-      users = ["workwithdevia"];
+      users = ["operator"];
       commands = [
         {
           command = "/run/current-system/sw/bin/systemctl start libvirtd";

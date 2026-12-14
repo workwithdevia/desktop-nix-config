@@ -28,10 +28,23 @@
           (roleDir + "/nixos.nix")
           (../hosts + "/${hostname}/configuration.nix")
           inputs.impermanence.nixosModules.impermanence
+          inputs.sops-nix.nixosModules.sops
+          ../modules/nixos/services/gitlab-runner.nix
           inputs.home-manager.nixosModules.home-manager
 
           ({pkgs, ...}: {
             networking.hostName = hostname;
+            sops = {
+              # Encrypted host file; only ciphertext enters the Nix store.
+              defaultSopsFile = ../hosts + "/${hostname}/secrets.yaml";
+              # NixOS decrypts with this machine's persistent SSH host identity.
+              age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+            };
+
+            # Runner remains opt-in until this host's SOPS recipient and unique
+            # GitLab runner authentication token have been provisioned.
+            my.services.gitlabRunner.enable = metadata.features.gitlabRunner or false;
+
             nixpkgs.config.allowUnfree = true;
 
             users.users =

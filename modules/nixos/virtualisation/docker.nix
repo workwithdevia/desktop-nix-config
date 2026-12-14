@@ -4,7 +4,7 @@
 
   security.sudo.extraRules = [
     {
-      users = ["workwithdevia"];
+      users = ["operator"];
       commands = [
         {
           command = "/run/current-system/sw/bin/systemctl start docker";

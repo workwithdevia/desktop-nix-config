@@ -14,14 +14,14 @@ variables:
 branch-name:
   stage: validate
   tags:
-    - pc-wwd
+    - desktop
   script:
     - ./scripts/ci/check-branch.sh
 
 commit-message:
   stage: validate
   tags:
-    - pc-wwd
+    - desktop
   retry:
     max: 2
     when:
@@ -33,78 +33,68 @@ commit-message:
 format:
   stage: validate
   tags:
-    - pc-wwd
+    - desktop
   script:
     - nix fmt -- --check
 
 statix:
   stage: validate
   tags:
-    - pc-wwd
+    - desktop
   script:
     - nix develop .#default --command statix check
 
 deadnix:
   stage: validate
   tags:
-    - pc-wwd
+    - desktop
   script:
     - nix develop .#default --command deadnix .
 
 flake-check:
   stage: validate
   tags:
-    - pc-wwd
+    - desktop
   script:
     - nix flake check
+
+host-inventory:
+  stage: validate
+  tags:
+    - desktop
+  script:
+    - nix develop .#default --command bash ./scripts/ci/host-inventory.sh check
+
+architecture-check:
+  stage: validate
+  tags:
+    - desktop
+  script:
+    - nix develop .#default --command bash ./scripts/ci/check-architecture.sh
+    - nix develop .#default --command shellcheck scripts/ci/flake-inventory.sh scripts/ci/host-inventory.sh scripts/ci/build-affected-hosts.sh scripts/ci/check-architecture.sh
 
 # ============================================================
 # BUILD
 # ============================================================
 
-build-pc-wwd:
+build-affected-hosts:
   stage: build
   tags:
-    - pc-wwd
+    - desktop
   script:
-    - |
-      nix build \
-        .#nixosConfigurations.pc-wwd.config.system.build.toplevel \
-        --no-link
-
-build-pc-portatil:
-  stage: build
-  tags:
-    - pc-wwd
-  script:
-    - |
-      nix build \
-        .#nixosConfigurations.pc-portatil.config.system.build.toplevel \
-        --no-link
+    - nix develop .#default --command bash ./scripts/ci/build-affected-hosts.sh
 
 # ============================================================
 # DEPLOY
 # ============================================================
 
-deploy-pc-wwd:
+deploy-desktop:
   stage: deploy
   tags:
-    - pc-wwd
+    - desktop
 
   rules:
-    - if: '$CI_COMMIT_BRANCH != "main"'
-      when: never
-
-    - changes:
-        - hosts/pc-wwd/**/*
-        - modules/**/*
-        - flake.nix
-        - flake.lock
-        - secrets/pc-wwd.yaml
-      when: on_success
-
     - when: never
-
   script:
     - |
       systemd-run \
@@ -112,27 +102,15 @@ deploy-pc-wwd:
         --remain-after-exit \
         --setenv=PATH=/run/current-system/sw/bin:/run/wrappers/bin:/bin:/usr/bin \
         /run/current-system/sw/bin/nixos-rebuild switch \
-        --flake $CI_PROJECT_DIR#pc-wwd
+        --flake $CI_PROJECT_DIR#desktop
 
-deploy-pc-portatil:
+deploy-laptop:
   stage: deploy
   tags:
-    - pc-portatil
+    - laptop
 
   rules:
-    - if: '$CI_COMMIT_BRANCH != "main"'
-      when: never
-
-    - changes:
-        - hosts/pc-portatil/**/*
-        - modules/**/*
-        - flake.nix
-        - flake.lock
-        - secrets/pc-portatil.yaml
-      when: manual
-
     - when: never
-
   script:
     - |
       systemd-run \
@@ -140,4 +118,4 @@ deploy-pc-portatil:
         --remain-after-exit \
         --setenv=PATH=/run/current-system/sw/bin:/run/wrappers/bin:/bin:/usr/bin \
         /run/current-system/sw/bin/nixos-rebuild switch \
-        --flake $CI_PROJECT_DIR#pc-portatil
+        --flake $CI_PROJECT_DIR#laptop

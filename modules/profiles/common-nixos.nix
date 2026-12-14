@@ -1,6 +1,7 @@
 # Profile: common — NixOS shared across all hosts
 {isLaptop, ...}: {
   imports = [
+    ../nixos/core/nix-daemon-access.nix
     ../nixos
     ../nixos/desktop
     ../nixos/virtualisation/podman.nix

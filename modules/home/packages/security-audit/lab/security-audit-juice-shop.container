@@ -2,7 +2,7 @@
 Description=Local OWASP Juice Shop practice target
 
 [Container]
-Image=docker.io/bkimminich/juice-shop:latest
+Image=docker.io/bkimminich/juice-shop@sha256:4ad6595d7d2163136f8e54aaf6a38dea37aa1d470f46cd4da1160e659f6ccccd
 ContainerName=security-audit-juice-shop
 Network=security-audit-lab.network
 PublishPort=127.0.0.1:3000:3000
