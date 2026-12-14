@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "Ejecuta dentro del repositorio." >&2; exit 1; }
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+  echo "Ejecuta dentro del repositorio." >&2; exit 1
+}
 cd "$ROOT"
-for cmd in nix jq; do command -v "$cmd" >/dev/null || { echo "Falta $cmd" >&2; exit 1; }; done
+for cmd in nix jq; do command -v "$cmd" >/dev/null || {
+  echo "Falta $cmd" >&2; exit 1
+}; done
 # shellcheck source=scripts/ci/flake-inventory.sh
 source "$ROOT/scripts/ci/flake-inventory.sh"
 MODE="${1:-render}"
@@ -31,7 +35,7 @@ case "$MODE" in
     mkdir -p "$(dirname "$OUTPUT")"
     tmp="$(mktemp "${OUTPUT}.XXXXXX")"
     trap 'rm -f "$tmp"' EXIT
-    render > "$tmp"
+    render >"$tmp"
     if [[ -f "$OUTPUT" ]] && cmp -s "$tmp" "$OUTPUT"; then
       echo "Inventario sin cambios: $OUTPUT"
     else
@@ -40,12 +44,18 @@ case "$MODE" in
     fi
     ;;
   check)
-    [[ -f "$OUTPUT" ]] || { echo "Falta $OUTPUT; ejecuta make host-inventory-update." >&2; exit 1; }
+    [[ -f "$OUTPUT" ]] || {
+      echo "Falta $OUTPUT; ejecuta make host-inventory-update." >&2; exit 1
+    }
     tmp="$(mktemp)"
     trap 'rm -f "$tmp"' EXIT
-    render > "$tmp"
-    diff -u "$OUTPUT" "$tmp" || { echo "Inventario desactualizado; ejecuta make host-inventory-update." >&2; exit 1; }
+    render >"$tmp"
+    diff -u "$OUTPUT" "$tmp" || {
+      echo "Inventario desactualizado; ejecuta make host-inventory-update." >&2; exit 1
+    }
     echo "Inventario sincronizado."
     ;;
-  *) echo "Uso: $0 {names|render|update|check}" >&2; exit 2 ;;
+  *)
+    echo "Uso: $0 {names|render|update|check}" >&2; exit 2
+    ;;
 esac

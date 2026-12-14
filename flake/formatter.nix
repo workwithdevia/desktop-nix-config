@@ -34,6 +34,7 @@ pkgs.writeShellApplication {
         -type d \( -name .git -o -name .direnv -o -name node_modules \) -prune -o \
         -type f \( -name '*.md' -o -name '*.yaml' -o -name '*.yml' \) \
         ! -path './hosts/*/secrets.yaml' \
+        ! -path './hosts/*/system-secrets.yaml' \
         -print0
     )
 

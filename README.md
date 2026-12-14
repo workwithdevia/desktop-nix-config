@@ -8,11 +8,10 @@
 
 The host inventory is generated from `hosts/<host>/meta.nix`: [host inventory](docs/generated/host-inventory.md).
 
-
-| Host          | Type                    | NixOS profile                                   | Home Manager profile           | `specialArgs`      |
-| ------------- | ----------------------- | ----------------------------------------------- | ------------------------------ | ------------------ |
-| `desktop`      | Desktop (multi-monitor) | `common-nixos` + `work-modes` + `desktop-nixos` | `common-home` + `desktop-home` | `isLaptop = false` |
-| `laptop` | Laptop                  | `common-nixos` + `work-modes` + `laptop-nixos`  | `common-home` + `laptop-home`  | `isLaptop = true`  |
+| Host      | Type                    | NixOS profile                                   | Home Manager profile           | `specialArgs`      |
+| --------- | ----------------------- | ----------------------------------------------- | ------------------------------ | ------------------ |
+| `desktop` | Desktop (multi-monitor) | `common-nixos` + `work-modes` + `desktop-nixos` | `common-home` + `desktop-home` | `isLaptop = false` |
+| `laptop`  | Laptop                  | `common-nixos` + `work-modes` + `laptop-nixos`  | `common-home` + `laptop-home`  | `isLaptop = true`  |
 
 ## 📁 Structure
 
@@ -224,13 +223,13 @@ laptop = {
 
 The CIS Benchmark hardening options are enabled by default on both hosts:
 
-| Option                              | desktop | laptop         |
-| ----------------------------------- | ------ | ------------------- |
-| `my.security.enableAppArmor`        | ✅     | ✅                  |
-| `my.security.enableKernelHardening` | ✅     | ✅                  |
-| `my.security.enableFirewallStrict`  | ✅     | ✅                  |
-| `my.security.enableAuditd`          | ✅     | ❌ (battery saving) |
-| `my.security.enableFail2ban`        | ✅     | ✅                  |
+| Option                              | desktop | laptop              |
+| ----------------------------------- | ------- | ------------------- |
+| `my.security.enableAppArmor`        | ✅      | ✅                  |
+| `my.security.enableKernelHardening` | ✅      | ✅                  |
+| `my.security.enableFirewallStrict`  | ✅      | ✅                  |
+| `my.security.enableAuditd`          | ✅      | ❌ (battery saving) |
+| `my.security.enableFail2ban`        | ✅      | ✅                  |
 
 `my.security.enableOpenSSH` is also typed in the project namespace; it controls SSH and is not one of the five CIS flags.
 

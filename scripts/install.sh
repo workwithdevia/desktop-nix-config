@@ -14,7 +14,10 @@ set -euo pipefail
 # 1. Configure variables
 REPO_URL="https://gitlab.com/NAMESPACE-group/desktop/nix-config"
 REPO_BRANCH="${REPO_BRANCH:-main}"
-TARGET_DIR="/mnt/etc/nixos"
+# Fuera de /mnt: disko monta los discos nuevos encima de /mnt.
+TARGET_DIR="$(mktemp -d)/nix-config"
+NIX_FLAGS=(--extra-experimental-features "nix-command flakes")
+host_key=""
 selected_host="${HOSTNAME:-}"
 
 # Parse arguments
@@ -29,11 +32,21 @@ while [[ $# -gt 0 ]]; do
       selected_host="$2"
       shift 2
       ;;
+    --host-key)
+      if (($# < 2)); then
+        echo "❌ Error: missing path after --host-key." >&2
+        exit 2
+      fi
+
+      host_key="$2"
+      shift 2
+      ;;
     --help | -h)
-      echo "Usage: $0 [--host <hostname>]"
+      echo "Usage: $0 --host-key <ssh_host_ed25519_key> [--host <hostname>]"
       echo ""
       echo "Options:"
       echo "  --host <hostname>  Install the specified host (non-interactive)"
+      echo "  --host-key <file>  SSH host private key (with its .pub) that decrypts SOPS"
       echo "  --help             Show this help"
       exit 0
       ;;
@@ -64,9 +77,13 @@ echo "📂 Repository:    $REPO_URL ($REPO_BRANCH)"
 echo "💿 Destination:   $TARGET_DIR"
 echo ""
 
+if [[ ! -r "$host_key" || ! -r "$host_key.pub" ]]; then
+  echo "❌ Error: --host-key <file> is required (private key and .pub)." >&2
+  exit 1
+fi
+
 # 3. Clone repository
 echo "--- Cloning configuration repository ---"
-rm -rf "$TARGET_DIR"
 git clone --branch "$REPO_BRANCH" "$REPO_URL" "$TARGET_DIR"
 
 if [[ ! -f "$TARGET_DIR/hosts/$selected_host/meta.nix" ]]; then
@@ -79,13 +96,32 @@ if [[ ! -f "$TARGET_DIR/hosts/$selected_host/disk.nix" ]]; then
   exit 1
 fi
 
+# Antes de borrar discos: el host debe poder descifrar las contraseñas.
+nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
+  bash "$TARGET_DIR/scripts/secrets/verify-user-password.sh" "$selected_host" "$host_key"
+
 # 4. Partition with disko
 echo "--- Starting disko partitioning for [$selected_host] ---"
-nix run github:nix-community/disko -- --mode disko "$TARGET_DIR/hosts/$selected_host/disk.nix"
+nix "${NIX_FLAGS[@]}" run github:nix-community/disko -- --mode disko "$TARGET_DIR/hosts/$selected_host/disk.nix"
+
+# La clave debe existir antes de la primera activación (neededForUsers).
+install -d -m 0755 /mnt/etc/ssh
+install -m 0600 "$host_key" /mnt/etc/ssh/ssh_host_ed25519_key
+install -m 0644 "$host_key.pub" /mnt/etc/ssh/ssh_host_ed25519_key.pub
 
 # 5. Install NixOS
 echo "--- Installing NixOS for [$selected_host] ---"
-nixos-install --flake "$TARGET_DIR#$selected_host"
+nixos-install --no-root-passwd --flake "$TARGET_DIR#$selected_host"
+
+# nixos-install no falla si la activación falla: se comprueba aquí.
+users="$(nix "${NIX_FLAGS[@]}" eval --raw --file "$TARGET_DIR/hosts/$selected_host/meta.nix" users \
+  --apply 'builtins.concatStringsSep " "')"
+for user in $users; do
+  if ! grep -qE "^$user:\\\$" /mnt/etc/shadow; then
+    echo "❌ Error: '$user' has no password in /mnt/etc/shadow. Do not reboot." >&2
+    exit 1
+  fi
+done
 
 echo ""
 echo "=================================================="
