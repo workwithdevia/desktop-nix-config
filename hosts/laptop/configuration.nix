@@ -1,5 +1,7 @@
-{...}: {
+{inputs, ...}: {
   imports = [
+    inputs.disko.nixosModules.disko
+    ./disko/sda-root.nix
     ./hardware-configuration.nix
   ];
 
