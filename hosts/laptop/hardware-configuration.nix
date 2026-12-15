@@ -20,20 +20,8 @@
     kernelModules = ["kvm-intel"];
   };
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/6850d1f9-2c30-4e77-b66f-b29bc65c18d4";
-    fsType = "ext4";
-  };
-
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/1DE8-B516";
-    fsType = "vfat";
-    options = ["fmask=0077" "dmask=0077"];
-  };
-
-  swapDevices = [
-    {device = "/dev/disk/by-uuid/5ea91b65-254a-4c83-804b-102bab4025cd";}
-  ];
+  # Particiones y swap los define disko (hosts/laptop/disko/).
+  swapDevices = [];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
