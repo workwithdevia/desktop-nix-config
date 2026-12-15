@@ -91,8 +91,8 @@ if [[ ! -f "$TARGET_DIR/hosts/$selected_host/meta.nix" ]]; then
   exit 1
 fi
 
-if [[ ! -f "$TARGET_DIR/hosts/$selected_host/disk.nix" ]]; then
-  echo "❌ Error: '$selected_host' has no disk.nix; partition it manually." >&2
+if [[ ! -d "$TARGET_DIR/hosts/$selected_host/disko" ]]; then
+  echo "❌ Error: '$selected_host' has no disko/ directory; partition it manually." >&2
   exit 1
 fi
 
@@ -102,7 +102,7 @@ nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
 
 # 4. Partition with disko
 echo "--- Starting disko partitioning for [$selected_host] ---"
-nix "${NIX_FLAGS[@]}" run github:nix-community/disko -- --mode disko "$TARGET_DIR/hosts/$selected_host/disk.nix"
+nix "${NIX_FLAGS[@]}" run github:nix-community/disko -- --mode disko --flake "$TARGET_DIR#$selected_host"
 
 # La clave debe existir antes de la primera activación (neededForUsers).
 install -d -m 0755 /mnt/etc/ssh
