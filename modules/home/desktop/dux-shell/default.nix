@@ -16,6 +16,7 @@ in {
       # Dux Shell configuration
       ".local/state/dms/session.json".source = ./config/session.json;
       ".config/dms/settings.json".source = ./config/settings.json;
+      ".config/dms/plugins_settings.json".source = ./config/plugins_settings.json;
     }
     // lib.mapAttrs'
     (name: _:

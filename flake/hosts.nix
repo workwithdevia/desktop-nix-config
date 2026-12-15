@@ -36,7 +36,7 @@
             networking.hostName = hostname;
             sops = {
               # Encrypted host file; only ciphertext enters the Nix store.
-              defaultSopsFile = ../hosts + "/${hostname}/secrets.yaml";
+              defaultSopsFile = ../hosts + "/${hostname}/system-secrets.yaml";
               # NixOS decrypts with this machine's persistent SSH host identity.
               age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
             };

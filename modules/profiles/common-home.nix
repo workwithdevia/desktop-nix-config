@@ -85,6 +85,8 @@ in {
         export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/qs-bitwarden-cli/ssh-agent.sock"
 
         identity_file="${ageIdentityFile}"
+        ready_marker="$XDG_RUNTIME_DIR/sops-nix-user-secrets.ready"
+        rm -f "$ready_marker"
         expected_fingerprint="SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
 
         echo "Waiting for Bitwarden SSH agent and identity desktop nix..."
@@ -99,7 +101,12 @@ in {
 
         echo "Bitwarden identity desktop nix is available; starting sops-nix."
 
-        exec ${pkgs.systemd}/bin/systemctl --user start sops-nix.service
+        ready_marker="$XDG_RUNTIME_DIR/sops-nix-user-secrets.ready"
+        touch "$ready_marker"
+        if ! ${pkgs.systemd}/bin/systemctl --user start sops-nix.service; then
+          rm -f "$ready_marker"
+          exit 1
+        fi
       ''}";
     };
 

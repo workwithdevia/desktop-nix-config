@@ -3,7 +3,7 @@
   stateVersion = "26.11";
   hostAgeRecipient = "age1v3ryu5e0ylwu9qz05s0qwa49u55m7pv4xlmmtgjn092wf782vd7qkt6ynh";
   # El primer usuario es el principal (greeter, /agrolab, checks).
-  users = ["operator"];
+  users = ["workwithdevia"];
   features.gpuRemote = true;
   features.gitlabRunner = false;
   features.realtekALC897 = true;
