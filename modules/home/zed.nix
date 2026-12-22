@@ -6,6 +6,9 @@
   programs.zed-editor = {
     enable = true;
 
+    # Mantener settings.json completamente declarativo.
+    mutableUserSettings = false;
+
     extensions = [
       "nix"
       "toml"
@@ -13,12 +16,21 @@
       "make"
     ];
 
+    # Binarios disponibles para Zed y sus servidores LSP.
+    extraPackages = with pkgs; [
+      nixd
+      alejandra
+      nodejs
+      beamPackages.elixir-ls
+    ];
+
     userSettings = {
       # ============================================================
       # AI
       # ============================================================
+
       assistant = {
-        enabled = true;
+        enabled = false;
         version = "2";
         default_open_ai_model = null;
 
@@ -31,6 +43,7 @@
       # ============================================================
       # NODE
       # ============================================================
+
       node = {
         path = lib.getExe pkgs.nodejs;
         npm_path = lib.getExe' pkgs.nodejs "npm";
@@ -39,72 +52,95 @@
       # ============================================================
       # GENERAL
       # ============================================================
+
       hour_format = "hour24";
+
       auto_update = false;
 
-      # Important for a Neovim-like experience.
       hide_mouse = "on_typing_and_action";
 
-      # Stable cursor without blinking.
-      cursor_blink = false;
+      # Cursor.
+      cursor_blink = true;
+      cursor_shape = "bar";
 
-      # Hide the scrollbar.
+      # Scrollbar.
       scrollbar = {
         show = "never";
+
         axes = {
           horizontal = false;
           vertical = false;
         };
       };
 
-      # More Vim-like navigation
+      # Vim-like navigation.
       relative_line_numbers = "enabled";
 
-      # Do not allow infinite scrolling below the buffer.
       scroll_beyond_last_line = "off";
-
-      # Keep the cursor near the center.
       vertical_scroll_margin = 8;
 
-      # Do not wrap lines automatically.
-      soft_wrap = "none";
+      # Word wrap.
+      soft_wrap = "editor_width";
 
-      # No rulers
-      show_wrap_guides = false;
+      # Rulers.
+      show_wrap_guides = true;
+      wrap_guides = [
+        80
+        120
+      ];
 
-      # Show whitespace only when needed.
-      show_whitespaces = "selection";
+      # Whitespace.
+      show_whitespaces = "all";
+
+      # Editor behavior.
+      mouse_wheel_zoom = true;
+      auto_indent_on_paste = true;
+
+      tab_size = 2;
+      hard_tabs = false;
+
+      # Formatting.
+      format_on_save = "on";
+
+      code_actions_on_format = {
+        "source.organizeImports" = true;
+      };
+
+      # Bracket guides.
+      colorize_brackets = true;
 
       # ============================================================
       # EDITOR / GUTTER
       # ============================================================
+
       gutter = {
         line_numbers = true;
 
-        # Hide buttons that are usually unnecessary in Vim mode.
         runnables = false;
         breakpoints = true;
         folds = true;
 
-        # Similar to Neovim, with a reasonably stable column width.
         min_line_number_digits = 3;
       };
 
-      # Indentation guides
       indent_guides = {
         enabled = true;
         coloring = "indent_aware";
         background_coloring = "disabled";
       };
 
-      # Do not keep scopes pinned at the top.
       sticky_scroll = {
         enabled = false;
+      };
+
+      minimap = {
+        show = "never";
       };
 
       # ============================================================
       # TERMINAL
       # ============================================================
+
       terminal = {
         alternate_scroll = "off";
         blinking = "off";
@@ -128,7 +164,7 @@
           TERM = "ghostty";
         };
 
-        font_family = "FiraCode Nerd Font";
+        font_family = "JetBrainsMono Nerd Font Mono";
         font_features = null;
         font_size = null;
 
@@ -138,7 +174,15 @@
 
         button = false;
 
-        shell = "system";
+        # Zsh de NixOS.
+        shell = {
+          with_arguments = {
+            program = "/run/current-system/sw/bin/zsh";
+            args = [
+              "--login"
+            ];
+          };
+        };
 
         toolbar = {
           title = false;
@@ -150,13 +194,15 @@
       # ============================================================
       # LSP
       # ============================================================
+
       lsp = {
-        rust-analyzer.binary.path_lookup = true;
-        nix.binary.path_lookup = true;
+        nixd = {
+          binary = {
+            path_lookup = true;
+          };
+        };
 
-        elixir-ls = {
-          binary.path_lookup = true;
-
+        "elixir-ls" = {
           settings = {
             dialyzerEnabled = true;
           };
@@ -166,99 +212,142 @@
       # ============================================================
       # LANGUAGES
       # ============================================================
+
       languages = {
-        "Elixir" = {
+        # ----------------------------------------------------------
+        # NIX
+        # ----------------------------------------------------------
+
+        Nix = {
           language_servers = [
-            "!lexical"
-            "elixir-ls"
-            "!next-ls"
+            "nixd"
+            "!nil"
           ];
 
-          format_on_save.external = {
-            command = "mix";
+          formatter = {
+            external = {
+              command = "alejandra";
 
-            arguments = [
-              "format"
-              "--stdin-filename"
-              "{buffer_path}"
-              "-"
-            ];
+              arguments = [
+                "--quiet"
+                "--"
+              ];
+            };
           };
+
+          format_on_save = "on";
         };
 
-        "HEEX" = {
+        # ----------------------------------------------------------
+        # ELIXIR
+        # ----------------------------------------------------------
+
+        Elixir = {
           language_servers = [
-            "!lexical"
             "elixir-ls"
+            "!expert"
+            "!dexter"
+            "!lexical"
             "!next-ls"
           ];
 
-          format_on_save.external = {
-            command = "mix";
+          formatter = {
+            external = {
+              command = "mix";
 
-            arguments = [
-              "format"
-              "--stdin-filename"
-              "{buffer_path}"
-              "-"
-            ];
+              arguments = [
+                "format"
+                "--stdin-filename"
+                "{buffer_path}"
+                "-"
+              ];
+            };
           };
+
+          format_on_save = "on";
+        };
+
+        # ----------------------------------------------------------
+        # HEEX
+        # ----------------------------------------------------------
+
+        HEEx = {
+          language_servers = [
+            "elixir-ls"
+            "!expert"
+            "!dexter"
+            "!lexical"
+            "!next-ls"
+          ];
+
+          formatter = {
+            external = {
+              command = "mix";
+
+              arguments = [
+                "format"
+                "--stdin-filename"
+                "{buffer_path}"
+                "-"
+              ];
+            };
+          };
+
+          format_on_save = "on";
         };
       };
 
       # ============================================================
       # VIM
       # ============================================================
+
       vim_mode = true;
 
       vim = {
-        # Always start in NORMAL mode.
         default_mode = "normal";
 
-        # System clipboard, as in Neovim.
         use_system_clipboard = "always";
 
-        # Search with smartcase.
         use_smartcase_find = true;
 
-        # Regex search with /.
         use_regex_search = true;
 
-        # :s/foo/bar replaces all matches.
         gdefault = true;
 
-        # Relative line numbers in NORMAL and absolute numbers in INSERT.
         toggle_relative_line_numbers = true;
 
-        # Brief feedback after yank.
         highlight_on_yank_duration = 100;
       };
 
       # ============================================================
       # KEYMAP
       # ============================================================
-      # Set this to "None" to build everything from
-      # Vim/Zed keybindings, but VSCode retains some useful shortcuts.
+
       base_keymap = "VSCode";
 
       # ============================================================
-      # DIRenv
+      # DIRENV / NIX
       # ============================================================
+
       load_direnv = "shell_hook";
 
       # ============================================================
       # THEME
       # ============================================================
+
       theme = {
-        mode = "system";
-        light = "One Light";
+        mode = "dark";
         dark = "One Dark";
+        light = "One Light";
       };
 
       # ============================================================
       # FONTS
       # ============================================================
+
       ui_font_size = 16;
+
+      buffer_font_family = "JetBrainsMono Nerd Font";
       buffer_font_size = 16;
     };
   };

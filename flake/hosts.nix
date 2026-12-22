@@ -10,7 +10,8 @@
 
   mkHost = hostname: metadata:
     assert builtins.elem metadata.role ["desktop" "laptop"];
-    assert metadata.users != []; let
+    assert metadata.users != [];
+    let
       inherit (metadata) system;
 
       specialArgs = {

@@ -33,6 +33,14 @@ hooks = [
     pass_filenames = true
   },
 
+  {
+    id = "gitleaks",
+    name = "gitleaks",
+    entry = "gitleaks dir --redact --no-banner .",
+    language = "system",
+    pass_filenames = false
+  },
+
   # ==========================================================
   # COMMIT-MSG
   # ==========================================================

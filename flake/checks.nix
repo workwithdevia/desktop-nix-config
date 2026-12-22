@@ -320,10 +320,36 @@
       python -m unittest discover -v
       touch "$out"
     '';
-in {
-  # Host toplevels are built selectively by CI; checks validate contracts and modules.
+  repositoryQualityCheck =
+    pkgs.runCommand "repository-quality" {
+      nativeBuildInputs = [pkgs.alejandra pkgs.statix pkgs.deadnix pkgs.gitleaks];
+      src = ../.;
+    } ''
+      mkdir source
+      cp -R "$src"/. source/
+      chmod -R u+w source
+      cd source
+      alejandra --check .
+      statix check .
+      deadnix --fail .
+      gitleaks dir --redact --no-banner .
+      touch "$out"
+    '';
 
-  role-boundaries = roleBoundaryCheck;
-  user-accounts = userAccountsCheck;
-  gpu-remote-readonly = gpuRemoteReadonlyCheck;
-}
+  # Every physical workstation is build-checked without activating it.
+  hostToplevelChecks =
+    lib.mapAttrs' (
+      hostName: host:
+        lib.nameValuePair "host-${hostName}" host.config.system.build.toplevel
+    )
+    nixosConfigurations;
+in
+  {
+    # Host toplevels are built selectively by CI; checks validate contracts and modules.
+
+    role-boundaries = roleBoundaryCheck;
+    user-accounts = userAccountsCheck;
+    gpu-remote-readonly = gpuRemoteReadonlyCheck;
+    repository-quality = repositoryQualityCheck;
+  }
+  // hostToplevelChecks

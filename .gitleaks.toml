@@ -1,0 +1,18 @@
+title = "desktop-nix-config Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# BEGIN desktop-nix-config: public age-plugin-sshagent recipient
+[[allowlists]]
+description = "Allow only the public age recipient comment in the ssh-agent identity file."
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+paths = [
+  '''^modules/profiles/age/nix\.age-plugin-sshagent\.identity$''',
+]
+regexes = [
+  '''^\s*#\s*public key:\s*age1[0-9a-z]+(\s.*)?$''',
+]
+# END desktop-nix-config: public age-plugin-sshagent recipient

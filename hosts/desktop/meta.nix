@@ -5,7 +5,7 @@
   # El primer usuario es el principal (greeter, /agrolab, checks).
   users = ["workwithdevia"];
   features.gpuRemote = true;
-  features.gitlabRunner = false;
+  features.gitlabRunner = true;
   features.realtekALC897 = true;
   role = "desktop";
   homeTmpfsSize = "8G";

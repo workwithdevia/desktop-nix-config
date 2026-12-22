@@ -215,6 +215,7 @@
   "textRenderQuality": 2,
   "lockScreenShowPowerActions": true,
   "lockScreenShowProfileImage": true,
+  "lockScreenShowWeather": false,
   "lockScreenWallpaperPath": "",
   "lockScreenWallpaperFillMode": "Stretch",
   "lockScreenFontFamily": "",

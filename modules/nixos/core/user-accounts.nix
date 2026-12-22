@@ -59,11 +59,11 @@ in {
     }
     (lib.mkIf provisioned {
       sops.secrets = lib.listToAttrs (map (name:
-        lib.nameValuePair (secretName name) {
-          sopsFile = secretsFile;
-          neededForUsers = true;
-        })
-      hostMetadata.users);
+          lib.nameValuePair (secretName name) {
+            sopsFile = secretsFile;
+            neededForUsers = true;
+          })
+        hostMetadata.users);
 
       users.users = lib.genAttrs hostMetadata.users (name: {
         hashedPasswordFile = config.sops.secrets.${secretName name}.path;
