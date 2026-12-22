@@ -25,7 +25,7 @@ O ejecutar `scripts/validate-local-hosts.sh --build`.
 ## Añadir un computador
 
 1. Crear `hosts/<nombre>/meta.nix` con `system`, `role`, `users`, AGE recipient y `features`.
-2. Reutilizar `common-nixos`, `common-home` y perfiles por rol.
+2. Reutilizar `modules/roles/`, una composición de `modules/desktop/` y los usuarios.
 3. Declarar opciones nuevas como `mkEnableOption`, sin activar capacidades opcionales en los hosts existentes.
 4. Ejecutar `nix flake show`, `nix flake check --no-build` y `nix flake check --max-jobs 1 --cores 2`.
 5. Revisar que el check `host-<nombre>` aparezca.

@@ -1,4 +1,4 @@
-# Profile: common — Home Manager shared across all hosts
+# Rol común — Home Manager shared across all hosts
 {
   config,
   pkgs,
@@ -6,20 +6,20 @@
   inputs,
   ...
 }: let
-  agePluginSshagent = pkgs.callPackage ../../pkgs/age-plugin-sshagent.nix {};
+  agePluginSshagent = pkgs.callPackage ../../../pkgs/age-plugin-sshagent.nix {};
 
   ageIdentityFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
 
-  bitwardenSshSocket = "%t/qs-bitwarden-cli/ssh-agent.sock";
+  bitwardenSshSocket = "%t/${config.my.desktop.sshAgentSocket}";
 
-  sopsInstallSecrets = import ../../pkgs/sops-install-secrets-patched.nix {
+  sopsInstallSecrets = import ../../../pkgs/sops-install-secrets-patched.nix {
     inherit inputs pkgs;
   };
 in {
   imports = [
-    ../home
-    ../home/packages
-    ../home/desktop
+    ../../home
+    ../../home/packages
+    ../../desktop/common/ssh-agent.nix
   ];
 
   home.packages = [
@@ -82,7 +82,7 @@ in {
 
         : "''${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
 
-        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/qs-bitwarden-cli/ssh-agent.sock"
+        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/${config.my.desktop.sshAgentSocket}"
 
         identity_file="${ageIdentityFile}"
         ready_marker="$XDG_RUNTIME_DIR/sops-nix-user-secrets.ready"
@@ -114,10 +114,4 @@ in {
       "graphical-session.target"
     ];
   };
-
-  # Activate XDG autostart entries as part of the NixOS-managed Sway session.
-  xdg.configFile."systemd/user/sway-session.target.d/50-xdg-autostart.conf".text = ''
-    [Unit]
-    Wants=xdg-desktop-autostart.target
-  '';
 }

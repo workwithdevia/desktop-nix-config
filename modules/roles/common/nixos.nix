@@ -1,13 +1,12 @@
-# Profile: common — NixOS shared across all hosts
+# Rol común — NixOS shared across all hosts
 {isLaptop, ...}: {
   imports = [
-    ../nixos/core/nix-daemon-access.nix
-    ../nixos
-    ../nixos/desktop
-    ../nixos/virtualisation/podman.nix
-    ../nixos/core/security-cis.nix
-    ../nixos/core/luks-tpm.nix
-    ../nixos/core/wifi.nix
+    ../../nixos/core/nix-daemon-access.nix
+    ../../nixos
+    ../../nixos/virtualisation/podman.nix
+    ../../nixos/core/security-cis.nix
+    ../../nixos/core/luks-tpm.nix
+    ../../nixos/core/wifi.nix
   ];
 
   boot.loader.systemd-boot.configurationLimit = 10;

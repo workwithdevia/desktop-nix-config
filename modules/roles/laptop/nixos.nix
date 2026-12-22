@@ -1,7 +1,14 @@
-{
+# Rol laptop: energía, idioma y herramientas de red inalámbrica.
+{pkgs, ...}: {
   imports = [
-    ../../profiles/common-nixos.nix
-    ../../profiles/work-modes.nix
-    ../../profiles/laptop-nixos.nix
+    ../common/nixos.nix
+    ../common/work-modes.nix
+    ./power.nix
+    ./locale.nix
+  ];
+
+  environment.systemPackages = with pkgs; [
+    iw
+    wl-clipboard
   ];
 }

@@ -2,7 +2,6 @@
   imports = [
     ./session.nix
     ./services
-    ./dcal.nix
     ./zsh
     ./ghostty
     ./zellij

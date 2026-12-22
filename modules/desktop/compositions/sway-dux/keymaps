@@ -1,0 +1,19 @@
+
+# Atajos de Dux Shell sobre Sway
+bindsym XF86AudioRaiseVolume exec dms ipc call audio increment 3
+bindsym XF86AudioLowerVolume exec dms ipc call audio decrement 3
+bindsym XF86AudioMute exec dms ipc call audio mute
+bindsym $mod+shift+s exec dms ipc call screenCaptureToolbar open
+bindsym F7 exec dms ipc call mpris pause
+bindsym F8 exec dms ipc call mpris next
+bindsym F9 exec dms ipc call mpris playPause
+bindsym F10 exec dms ipc call mpris decrement
+bindsym F11 exec dms ipc call mpris increment
+bindsym $mod+g exec dms ipc call keybinds toggle $(~/.config/sway/scripts/get_app.sh)
+bindsym $mod+d exec dms ipc call spotlight toggle
+bindsym Mod5+v exec dms ipc call clipboard toggle
+bindsym Mod5+p exec dms ipc call processlist focusOrToggle
+bindsym Mod5+h exec dms ipc call settings focusOrToggle
+bindsym Mod5+w exec dms ipc call keybinds openWithPath sway ~/.config/sway/config.d/keymaps
+bindsym Mod5+Shift+q exec dms ipc call powermenu open
+bindsym Mod5+Escape exec dms ipc call lock lock

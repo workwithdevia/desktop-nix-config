@@ -8,10 +8,15 @@
   features.gitlabRunner = true;
   features.realtekALC897 = true;
   role = "desktop";
+  desktop = "sway-dux";
   homeTmpfsSize = "8G";
   defaultWorkProfile = "Development";
   displays = {
     comment = "Display settings for multi-monitor desktop";
+    mirror = {
+      source = "DP-2";
+      target = "HDMI-A-2";
+    };
     commands = [
       "output HDMI-A-2 pos 0 0 res 1920x1080"
       "output DP-2 pos 1920 0 res 1920x1080"
