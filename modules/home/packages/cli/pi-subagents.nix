@@ -57,6 +57,7 @@ in {
       "npm:gentle-engram@0.8.0"
       "npm:pi-web-access@0.48.0"
       "npm:pi-btw@0.8.0"
+      "npm:pi-mcp-adapter@7.0.1"
     ];
 
     # gentle-pi replaces Pi's builtin codemode renderer; declared so Pi never

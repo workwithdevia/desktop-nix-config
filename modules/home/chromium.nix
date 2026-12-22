@@ -1,42 +1,378 @@
-# modules/home/chromium.nix  (Home Manager)
-{pkgs, ...}: {
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  chromium = pkgs.ungoogled-chromium;
+
+  extensions = [
+    {
+      id = "dbepggeogbaibhgnhhndojpepiihcmeb";
+      label = "Vimium";
+    }
+    {
+      id = "ddkjiahejlhfcafbddmgiahcphecmpfh";
+      label = "uBlock Origin Lite";
+    }
+  ];
+
+  bitwardenId = "nngceckbapebfimlnniiiahkandclblb";
+
+  updateUrl = "https://clients2.google.com/service/update2/crx";
+
+  syncChromiumExtensions = pkgs.writeShellApplication {
+    name = "sync-chromium-extensions";
+
+    runtimeInputs = [
+      pkgs.curl
+      pkgs.python3
+      pkgs.coreutils
+    ];
+
+    text = ''
+      set -euo pipefail
+
+      export SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
+
+      CONFIG_HOME="${config.xdg.configHome}"
+      DATA_HOME="${config.xdg.dataHome}"
+
+      PROFILE_DIR="$CONFIG_HOME/chromium"
+      CRX_DIR="$DATA_HOME/ungoogled-chromium/extensions"
+      DESCRIPTOR_DIR="$PROFILE_DIR/External Extensions"
+
+      UPDATE_URL="${updateUrl}"
+      CHROMIUM_VERSION="${chromium.version}"
+
+      mkdir -p "$CRX_DIR" "$DESCRIPTOR_DIR"
+
+      sync_extension() {
+        local id="$1"
+        local label="$2"
+        local metadata=""
+        local status=""
+        local version=""
+        local codebase=""
+        local current_version=""
+        local crx_file=""
+        local descriptor_file=""
+        local tmp_crx=""
+        local tmp_descriptor=""
+        local valid_crx=0
+
+        echo
+        echo "=========================================="
+        echo "Extensión: $label"
+        echo "ID: $id"
+        echo "=========================================="
+
+        if [[ ! "$id" =~ ^[a-p]{32}$ ]]; then
+          echo "ERROR: Identificador inválido."
+          return 0
+        fi
+
+        crx_file="$CRX_DIR/$id.crx"
+        descriptor_file="$DESCRIPTOR_DIR/$id.json"
+
+        # Consultar Google.
+        if ! metadata="$(
+          curl \
+            --fail \
+            --silent \
+            --show-error \
+            --location \
+            --get \
+            --retry 3 \
+            --retry-delay 1 \
+            --connect-timeout 15 \
+            --max-time 90 \
+            --data-urlencode "response=updatecheck" \
+            --data-urlencode "prodversion=$CHROMIUM_VERSION" \
+            --data-urlencode "acceptformat=crx2,crx3" \
+            --data-urlencode "x=id=$id&installsource=ondemand&uc" \
+            "$UPDATE_URL" |
+          python3 -c '
+      import sys
+      import xml.etree.ElementTree as ET
+
+      wanted_id = sys.argv[1]
+
+      try:
+          root = ET.fromstring(sys.stdin.read())
+      except ET.ParseError as exc:
+          raise SystemExit(f"XML inválido: {exc}")
+
+      apps = [
+          e for e in root.iter()
+          if e.tag.rsplit("}", 1)[-1] == "app"
+          and e.attrib.get("appid") == wanted_id
+      ]
+
+      if not apps:
+          raise SystemExit("Google no devolvió la extensión")
+
+      app = apps[0]
+
+      if app.attrib.get("status") != "ok":
+          raise SystemExit(
+              "Google respondió app status="
+              + app.attrib.get("status", "desconocido")
+          )
+
+      checks = [
+          e for e in list(app)
+          if e.tag.rsplit("}", 1)[-1] == "updatecheck"
+      ]
+
+      if not checks:
+          raise SystemExit("No se recibió updatecheck")
+
+      check = checks[0]
+      status = check.attrib.get("status", "")
+
+      if status == "noupdate":
+          print("noupdate")
+          sys.exit(0)
+
+      if status != "ok":
+          raise SystemExit(f"updatecheck status={status}")
+
+      version = check.attrib.get("version", "")
+      codebase = check.attrib.get("codebase", "")
+
+      if not version or not codebase:
+          raise SystemExit("Metadatos de descarga incompletos")
+
+      if not codebase.startswith("https://"):
+          raise SystemExit("URL HTTPS inválida")
+
+      print(f"ok\t{version}\t{codebase}")
+          ' "$id"
+        )"; then
+          echo "AVISO: No se pudo consultar $label."
+          echo "Se conserva la instalación anterior."
+          return 0
+        fi
+
+        IFS=$'\t' read -r status version codebase <<< "$metadata"
+
+        # Leer descriptor existente.
+        if [[ -f "$descriptor_file" ]]; then
+          current_version="$(
+            python3 - "$descriptor_file" <<'PY'
+      import json
+      import sys
+
+      try:
+          with open(sys.argv[1], encoding="utf-8") as f:
+              value = json.load(f).get("external_version", "")
+
+          print(value if isinstance(value, str) else "")
+      except (OSError, ValueError, TypeError):
+          print("")
+      PY
+          )"
+        fi
+
+        # Validar CRX existente.
+        if [[ -s "$crx_file" ]] &&
+          python3 - "$crx_file" <<'PY'
+      import sys
+
+      with open(sys.argv[1], "rb") as f:
+          valid = f.read(4) == b"Cr24"
+
+      raise SystemExit(0 if valid else 1)
+      PY
+        then
+          valid_crx=1
+        fi
+
+        if [[ "$status" == "noupdate" ]]; then
+          if [[ "$valid_crx" -eq 1 && -f "$descriptor_file" ]]; then
+            echo "Sin cambios: $label ($current_version)"
+          else
+            echo "AVISO: No existe una descarga local válida."
+          fi
+
+          return 0
+        fi
+
+        echo "Versión disponible: $version"
+
+        if [[ "$current_version" == "$version" &&
+              "$valid_crx" -eq 1 ]]; then
+          echo "Sin cambios: $label ($version)"
+        else
+          echo "Descargando $label..."
+
+          tmp_crx="$(mktemp "$CRX_DIR/$id.XXXXXX")"
+
+          if ! curl \
+              --fail \
+              --silent \
+              --show-error \
+              --location \
+              --retry 3 \
+              --retry-delay 1 \
+              --connect-timeout 15 \
+              --max-time 180 \
+              "$codebase" \
+              --output "$tmp_crx"; then
+
+            rm -f "$tmp_crx"
+            echo "AVISO: Falló la descarga de $label."
+            return 0
+          fi
+
+          if ! python3 - "$tmp_crx" <<'PY'
+      import sys
+
+      with open(sys.argv[1], "rb") as f:
+          if f.read(4) != b"Cr24":
+              raise SystemExit("CRX inválido")
+      PY
+          then
+            rm -f "$tmp_crx"
+            echo "AVISO: CRX inválido para $label."
+            return 0
+          fi
+
+          chmod 0644 "$tmp_crx"
+          mv -f "$tmp_crx" "$crx_file"
+        fi
+
+        # Crear descriptor CRX.
+        tmp_descriptor="$(
+          mktemp "$DESCRIPTOR_DIR/$id.XXXXXX"
+        )"
+
+        python3 - \
+          "$tmp_descriptor" \
+          "$crx_file" \
+          "$version" <<'PY'
+      import json
+      import sys
+
+      path, crx, version = sys.argv[1:]
+
+      with open(path, "w", encoding="utf-8") as f:
+          json.dump(
+              {
+                  "external_crx": crx,
+                  "external_version": version,
+              },
+              f,
+              indent=2,
+          )
+          f.write("\n")
+      PY
+
+        chmod 0644 "$tmp_descriptor"
+        mv -f "$tmp_descriptor" "$descriptor_file"
+
+        echo "Preparada: $label ($version)"
+      }
+
+      # Sincronizar las extensiones descargadas localmente.
+      ${lib.concatMapStringsSep "\n" (
+          extension: "sync_extension ${lib.escapeShellArg extension.id} ${lib.escapeShellArg extension.label}"
+        )
+        extensions}
+
+      # Delegar Bitwarden al actualizador nativo de Chromium.
+      echo
+      echo "=========================================="
+      echo "Configurando Bitwarden"
+      echo "=========================================="
+
+      tmp_descriptor="$(
+        mktemp "$DESCRIPTOR_DIR/${bitwardenId}.XXXXXX"
+      )"
+
+      python3 - "$tmp_descriptor" "$UPDATE_URL" <<'PY'
+      import json
+      import sys
+
+      path, update_url = sys.argv[1:]
+
+      with open(path, "w", encoding="utf-8") as f:
+          json.dump(
+              {
+                  "external_update_url": update_url
+              },
+              f,
+              indent=2,
+          )
+          f.write("\n")
+      PY
+
+      chmod 0644 "$tmp_descriptor"
+
+      mv -f \
+        "$tmp_descriptor" \
+        "$DESCRIPTOR_DIR/${bitwardenId}.json"
+
+      echo "Bitwarden configurado mediante external_update_url."
+      echo "Chromium administrará su instalación y actualización."
+
+      echo
+      echo "=========================================="
+      echo "Sincronización terminada."
+      echo "=========================================="
+    '';
+  };
+in {
   programs.chromium = {
     enable = true;
-    package = pkgs.ungoogled-chromium.override {commandLineArgs = ["--ozone-platform=wayland"];};
+    package = chromium;
 
     commandLineArgs = [
-      # Almacén de contraseñas: GNOME Keyring (libsecret). Bajo Sway Chromium no detecta
-      # el escritorio y usaría el almacén básico o pediría crear uno.
       "--password-store=gnome-libsecret"
 
-      # Wayland nativo (evita pasar por XWayland)
+      "--ozone-platform=wayland"
       "--ozone-platform-hint=auto"
 
-      # GPU. Si ves artefactos gráficos o cuelgues, quita estas de a una
       "--ignore-gpu-blocklist"
       "--enable-gpu-rasterization"
       "--enable-zero-copy"
 
-      # Decodificación de video por hardware (VA-API). Necesita drivers VA-API
-      # en el sistema (ver nixos-chromium.nix). Verifica en chrome://gpu.
-      # Si no se activa, prueba añadir: --use-gl=angle --use-angle=gl
       "--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL"
 
-      # Menos trabajo en segundo plano, sin costo de velocidad
       "--disable-component-update"
       "--disable-domain-reliability"
       "--no-pings"
-
-      # SOLO si vas justo de RAM (cuestan velocidad con muchas pestañas):
-      # "--process-per-site"
-      # "--renderer-process-limit=4"
     ];
+  };
 
-    # Con ungoogled-chromium, si no aparecen tras reiniciar, revisa chrome://extensions
-    extensions = [
-      {id = "dbepggeogbaibhgnhhndojpepiihcmeb";} # Vimium
-      {id = "ddkjiahejlhfcafbddmgiahcphecmpfh";} # uBlock Origin Lite (MV3)
-      {id = "nngceckbapebfimnlniiiahkandclblb";} # Bitwarden
-    ];
+  # Sincronización durante la activación de Home Manager.
+  home.activation.syncChromiumExtensions = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    if ! ${syncChromiumExtensions}/bin/sync-chromium-extensions; then
+      echo "WARNING: Falló la sincronización de Chromium."
+      echo "Home Manager continuará con la activación."
+    fi
+  '';
+
+  systemd.user.services.chromium-extension-sync = {
+    Unit.Description = "Sincronizar extensiones de Ungoogled Chromium";
+
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${syncChromiumExtensions}/bin/sync-chromium-extensions";
+    };
+  };
+
+  systemd.user.timers.chromium-extension-sync = {
+    Unit.Description = "Comprobación diaria de extensiones Chromium";
+
+    Timer = {
+      OnCalendar = "daily";
+      Persistent = true;
+      RandomizedDelaySec = "30m";
+      Unit = "chromium-extension-sync.service";
+    };
+
+    Install.WantedBy = ["timers.target"];
   };
 }

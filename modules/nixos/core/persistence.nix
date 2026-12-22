@@ -20,6 +20,8 @@
       ".ssh"
       ".gnupg"
       ".config/sops"
+      ".config/spotdl"
+      ".spotdl"
       ".local/share/keyrings"
       ".config/Bitwarden"
       ".config/Bitwarden CLI"
@@ -45,12 +47,15 @@
       ".local/share/wezterm"
       ".local/share/nvim"
       ".local/state/nvim"
+      ".local/share/zed"
 
       ".cache/dms"
       ".config/dms"
+      ".config/dconf"
       ".local/state/dms"
 
       ".local/share/dankcal"
+      ".local/share/mpd"
     ];
     files = [
       ".zsh_history"
@@ -61,38 +66,41 @@
   requiredMounts = [
     "Documents"
     "Music"
+    ".config/spotdl"
+    ".spotdl"
     "Pictures"
     "Videos"
     ".megaCmd"
     ".config/dms"
+    ".config/dconf"
     ".local/state/dms"
-    ".config/DankMaterialShell"
     ".config/Bitwarden CLI"
     ".local/share/keyrings"
     ".local/state/qs-bitwarden-cli"
+    ".local/share/mpd"
   ];
 in {
   fileSystems = lib.listToAttrs (map (name:
-    lib.nameValuePair "/home/${name}" {
-      device = "tmpfs";
-      fsType = "tmpfs";
-      neededForBoot = true;
-      options = [
-        "defaults"
-        "size=${hostMetadata.homeTmpfsSize}"
-        "mode=700"
-        "uid=${toString config.users.users.${name}.uid}"
-        "gid=100"
-      ];
-    })
-  users);
+      lib.nameValuePair "/home/${name}" {
+        device = "tmpfs";
+        fsType = "tmpfs";
+        neededForBoot = true;
+        options = [
+          "defaults"
+          "size=${hostMetadata.homeTmpfsSize}"
+          "mode=700"
+          "uid=${toString config.users.users.${name}.uid}"
+          "gid=100"
+        ];
+      })
+    users);
 
   systemd.services = lib.listToAttrs (map (name:
-    lib.nameValuePair "home-manager-${name}" {
-      unitConfig.RequiresMountsFor =
-        map (path: "/home/${name}/${path}") requiredMounts;
-    })
-  users);
+      lib.nameValuePair "home-manager-${name}" {
+        unitConfig.RequiresMountsFor =
+          map (path: "/home/${name}/${path}") requiredMounts;
+      })
+    users);
 
   environment.persistence."/persist" = {
     hideMounts = true;

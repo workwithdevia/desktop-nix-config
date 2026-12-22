@@ -27,6 +27,9 @@ SHELL := $(shell command -v bash)
 # Default host (override with: make build HOST=laptop)
 HOST  ?= desktop
 
+# Deployment behavior: ask (default), no (dry-run only), or yes (apply automatically).
+APPLY ?= ask
+
 FLAKE := .
 
 # Nix with flakes + nix-command (experimental features)
@@ -86,12 +89,28 @@ build-affected: ## Build hosts affected by the current Git range
 # Deployment
 # ------------------------------------------------------------------------------
 
-switch: ## Run nixos-rebuild switch for the host (HOST) (requires sudo)
-	sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST)
+switch: deploy ## Alias for the validated deployment workflow
 
-deploy: ## Build and switch the host (HOST)
-	$(BUILD) $(TOPLEVEL)
-	sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST)
+deploy-check: quality-fix ## Auto-fix, validate, build and simulate deployment
+	$(MAKE) lint
+	$(MAKE) check
+	$(MAKE) build HOST=$(HOST)
+	@system="$$( $(NIX) eval --raw $(TOPLEVEL).outPath )"; \
+		$(DEV) nvd diff /run/current-system "$$system"
+	sudo nixos-rebuild dry-activate --flake $(FLAKE)#$(HOST)
+
+deploy: deploy-check ## Simulate deployment, then ask before applying it
+	@case "$(APPLY)" in \
+		yes) sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST) ;; \
+		no) echo "Dry run completed. The running system was not changed." ;; \
+		ask) \
+			read -r -p "Apply the validated configuration to $(HOST)? [y/N] " answer || answer=; \
+			case "$$answer" in \
+				y|Y|yes|YES|Yes) sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST) ;; \
+				*) echo "Deployment cancelled. The running system was not changed." ;; \
+			esac ;; \
+		*) echo "Invalid APPLY value: $(APPLY). Use ask, no or yes." >&2; exit 2 ;; \
+	esac
 
 # ------------------------------------------------------------------------------
 # Code quality and validation
@@ -102,14 +121,25 @@ format: ## Format Nix, shell, Markdown, and YAML with nix fmt
 
 fmt: format ## Alias de `format`
 
+quality-fix: ## Apply automatic Nix cleanup and formatting
+	$(DEV) deadnix --edit
+	$(DEV) statix fix .
+	$(NIX) fmt
+
 lint: ## Static linting: statix + deadnix
 	$(DEV) statix check
-	$(DEV) deadnix
+	$(DEV) deadnix --fail
 
-check: ## Check the complete flake (evaluation + checks)
+secrets-audit: ## Scan the working tree for secrets with redacted output
+	@$(DEV) gitleaks dir --redact --verbose --no-banner . || { \
+		printf '%s\n' 'Secret scan failed. Review the redacted finding above; do not suppress it without verification.' >&2; \
+		exit 1; \
+	}
+
+check: secrets-audit ## Check the complete flake (evaluation + checks)
 	$(NIX) flake check
 
-validate: format lint check ## Format, lint, and check (pre-commit)
+validate: quality-fix lint check ## Fix, lint, and check the repository
 
 diff: ## Build and read-only comparison with /run/current-system
 	@system="$$( $(NIX) eval --raw $(TOPLEVEL).outPath )"; \

@@ -1,9 +1,5 @@
 # Host laptop (laptop): punto de entrada de sus módulos.
-{
-  config,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   imports = [
     ../../services/gitlab-runner.nix
 

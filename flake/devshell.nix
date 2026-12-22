@@ -7,6 +7,7 @@ pkgs.mkShell {
 
     alejandra
     deadnix
+    gitleaks
     jq
     prettier
     shellcheck
@@ -64,6 +65,7 @@ pkgs.mkShell {
     echo "  alejandra  $(alejandra --version 2>/dev/null || true)"
     echo "  statix     $(statix --version 2>/dev/null || true)"
     echo "  deadnix    $(deadnix --version 2>/dev/null || true)"
+    echo "  gitleaks   $(gitleaks version 2>/dev/null || true)"
     echo "  prek       $(prek --version 2>/dev/null || true)"
     echo "  nix        $(nix --version)"
     echo ""

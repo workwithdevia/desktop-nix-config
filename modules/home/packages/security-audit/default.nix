@@ -81,6 +81,7 @@
       cewl
       crunch
       hashcat
+      pocl # runtime OpenCL para que hashcat use la CPU si no hay GPU
       hashid
       hydra
       john
@@ -150,6 +151,8 @@
     # burpsuite is unfree: it requires allowUnfree or a predicate.
   ];
 in {
+  imports = [./wordlists.nix];
+
   options.my.security = {
     runpodReadOnlyApi.enable =
       lib.mkEnableOption "read-only Runpod account and catalog queries";
@@ -182,5 +185,9 @@ in {
 
     # Wordlist path for ffuf, gobuster, etc.
     home.sessionVariables.SECLISTS = "${pkgs.seclists}/share/wordlists/seclists";
+
+    # pocl se instala en el perfil de usuario, no en /run/opengl-driver,
+    # así que el cargador ICD no lo encuentra sin esta variable.
+    home.sessionVariables.OCL_ICD_VENDORS = "${pkgs.pocl}/etc/OpenCL/vendors/";
   };
 }

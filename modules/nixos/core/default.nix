@@ -7,6 +7,7 @@
     ./nix-settings.nix
     ./persistence.nix
     ./security.nix
+    ./invariants.nix
     ./gentle-pi-tar.nix
   ];
 }

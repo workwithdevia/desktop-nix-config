@@ -32,7 +32,7 @@ in {
   home.activation.enableBitwardenDankbarSshAgent = lib.hm.dag.entryAfter ["writeBoundary"] ''
     set -euo pipefail
 
-    settings="$HOME/.config/DankMaterialShell/plugin_settings.json"
+    settings="$HOME/.config/dms/plugin_settings.json"
     settings_dir="$(dirname "$settings")"
     install -d -m 0700 "$settings_dir"
     temporary="$(mktemp "$settings.XXXXXX")"

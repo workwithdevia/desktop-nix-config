@@ -1,6 +1,5 @@
 # Host desktop (desktop): punto de entrada de sus módulos.
 {
-  config,
   inputs,
   pkgs,
   system,
