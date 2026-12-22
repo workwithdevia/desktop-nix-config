@@ -1,4 +1,4 @@
-# Desktop: xdg-desktop-portal (ScreenCast/Screenshot vía wlr, resto GTK).
+# Sway: xdg-desktop-portal (ScreenCast/Screenshot vía wlr, resto GTK).
 {pkgs, ...}: {
   xdg.portal = {
     enable = true;

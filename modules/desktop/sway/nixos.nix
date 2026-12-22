@@ -1,8 +1,13 @@
 {
+  config,
   pkgs,
-  hostMetadata,
   ...
 }: {
+  imports = [../common/ssh-agent.nix];
+
+  # Electron/Chromium nativos en Wayland en todos los hosts con Sway.
+  environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
   programs.sway = {
     enable = true;
     package = pkgs.swayfx;
@@ -12,7 +17,7 @@
     # starts, then import it into D-Bus and the systemd user manager so GUI apps,
     # terminals and Git clients inherit the same SSH agent.
     extraSessionCommands = ''
-      export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/qs-bitwarden-cli/ssh-agent.sock"
+      export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/${config.my.desktop.sshAgentSocket}"
       ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd SSH_AUTH_SOCK
     '';
   };
@@ -21,21 +26,4 @@
     "/share/applications"
     "/share/xdg-desktop-portal"
   ];
-
-  services.displayManager.dux-greeter = {
-    enable = true;
-    configHome = "/home/${builtins.head hostMetadata.users}";
-    compositor.name = "sway";
-  };
-
-  # Ensure correct permissions for the private Dux Greeter cache.
-  systemd.tmpfiles.settings."10-dms-greeter-cache" = {
-    "/var/lib/dms-greeter/.cache".d = {
-      user = "dms-greeter";
-      group = "dms-greeter";
-      mode = "0700";
-    };
-  };
-
-  programs.gpu-screen-recorder.enable = true;
 }

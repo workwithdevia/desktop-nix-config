@@ -7,6 +7,14 @@
     bitwardenSrc = inputs.bitwarden-dankbar;
   };
 in {
+  imports = [../common/ssh-agent.nix];
+
+  # El plugin de Bitwarden crea este socket al desbloquear la bóveda.
+  my.desktop.sshAgentSocket = "qs-bitwarden-cli/ssh-agent.sock";
+
+  # Lo usa la barra de captura de pantalla.
+  programs.gpu-screen-recorder.enable = true;
+
   programs.dux-shell = {
     enable = true;
 

@@ -8,6 +8,7 @@
   features.gitlabRunner = false;
   features.realtekALC897 = true;
   role = "laptop";
+  desktop = "sway-dux";
   homeTmpfsSize = "4G";
   defaultWorkProfile = "SecurityAudit";
   displays = {

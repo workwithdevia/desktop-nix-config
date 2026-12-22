@@ -88,7 +88,7 @@
 
   modePackages =
     lib.mapAttrs (_: profilePackages)
-    (import ../modules/profiles/work-profile-packages.nix);
+    (import ../modules/roles/common/work-profile-packages.nix);
 
   checkRoleBoundaries = hostName: host: let
     defaultRole = defaultWorkMode host;

@@ -1,5 +1,5 @@
 {workProfile, ...}: let
-  packageModules = import ../profiles/work-profile-packages.nix;
+  packageModules = import ../roles/common/work-profile-packages.nix;
 in {
   imports =
     if builtins.hasAttr workProfile packageModules

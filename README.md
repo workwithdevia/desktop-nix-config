@@ -8,10 +8,10 @@
 
 The host inventory is generated from `hosts/<host>/meta.nix`: [host inventory](docs/generated/host-inventory.md).
 
-| Host      | Type                    | NixOS profile                                   | Home Manager profile           | `specialArgs`      |
-| --------- | ----------------------- | ----------------------------------------------- | ------------------------------ | ------------------ |
-| `desktop` | Desktop (multi-monitor) | `common-nixos` + `work-modes` + `desktop-nixos` | `common-home` + `desktop-home` | `isLaptop = false` |
-| `laptop`  | Laptop                  | `common-nixos` + `work-modes` + `laptop-nixos`  | `common-home` + `laptop-home`  | `isLaptop = true`  |
+| Host      | Type                    | NixOS profile                     | Home Manager profile             | `specialArgs`      |
+| --------- | ----------------------- | --------------------------------- | -------------------------------- | ------------------ |
+| `desktop` | Desktop (multi-monitor) | `roles/desktop` + `desktop.nixos` | `roles/desktop` + `desktop.home` | `isLaptop = false` |
+| `laptop`  | Laptop                  | `roles/laptop` + `desktop.nixos`  | `roles/laptop` + `desktop.home`  | `isLaptop = true`  |
 
 ## 📁 Structure
 
@@ -38,27 +38,23 @@ nix-config/
 ├── prek.toml                           # prek (git hooks) configuration
 ├── hosts/                              # Machine-specific configurations
 │   ├── desktop/
-│   │   ├── configuration.nix           #   Imports: common-nixos + work-modes + desktop-nixos
-│   │   ├── home.nix                    #   Imports: common-home + desktop-home
+│   │   ├── configuration.nix           #   Hardware and boot settings
+│   │   ├── home.nix                    #   Host-specific Home settings
 │   │   ├── disk.nix                    #   Disk partitioning (disko)
 │   │   ├── hardware-configuration.nix  #   Generated automatically; do not edit manually
 │   │   └── secrets.yaml                #   Encrypted with sops-nix
 │   └── laptop/
-│       ├── configuration.nix           #   Imports: common-nixos + work-modes + laptop-nixos
-│       ├── home.nix                    #   Imports: common-home + laptop-home
+│       ├── configuration.nix           #   Hardware and boot settings
+│       ├── home.nix                    #   Host-specific Home settings
 │       ├── disk.nix
 │       ├── hardware-configuration.nix
 │       └── secrets.yaml                #   Encrypted with sops-nix
 ├── modules/
-│   ├── profiles/                       # Profiles reusable across host types
-│   │   ├── common-nixos.nix            #   NixOS base (core, desktop, podman, secrets, hardening)
-│   │   ├── common-home.nix             #   Home Manager base (shell, editors, browsers)
-│   │   ├── desktop-nixos.nix           #   Desktop NixOS extras (GitLab Runner)
-│   │   ├── desktop-home.nix            #   Desktop Home Manager extras (rclone, multi-monitor)
-│   │   ├── laptop-nixos.nix            #   Laptop NixOS extras (Wi-Fi, TLP, Bluetooth)
-│   │   ├── laptop-home.nix             #   Laptop Home Manager extras (eDP-1 display)
-│   │   ├── work-modes.nix              #   Development base + specialisations
-│   │   └── work-profile-packages.nix   #   Single profile-to-package-module map
+│   ├── roles/                          # Form factor: common, desktop, laptop
+│   ├── desktop/                        # Desktop components and compositions
+│   │   ├── compositions/sway-dux/      #   Assembles Sway + Dux Shell
+│   │   ├── sway/ dux/ common/          #   Independent components
+│   │   └── niri/                       #   Inactive notes
 │   ├── nixos/                          # NixOS modules (system-level)
 │   │   ├── default.nix
 │   │   ├── core/                       #   Locale, user, audio, Nix settings, security, Wi-Fi, LUKS/TPM
@@ -72,14 +68,6 @@ nix-config/
 │   │   │   ├── security.nix
 │   │   │   ├── user.nix
 │   │   │   └── wifi.nix
-│   │   ├── desktop/                    #   Desktop integrations
-│   │   │   ├── default.nix
-│   │   │   ├── dux-calendar.nix        #     Calendar + graphical-session service
-│   │   │   ├── dux-files.nix           #     Dux Files + DBus integration
-│   │   │   ├── dux-search.nix          #     Dux Search + user service
-│   │   │   ├── gnome-keyring.nix
-│   │   │   ├── niri/                   #   Inactive (not imported)
-│   │   │   └── sway/
 │   │   ├── secrets/                    #   sops-nix (AGE encryption)
 │   │   ├── services/                   #   gitlab-runner
 │   │   └── virtualisation/             #   Podman active; other runtimes reserved/inactive
@@ -92,15 +80,9 @@ nix-config/
 │       ├── default.nix
 │       ├── work-profile.nix            #   Select packages from workProfile
 │       ├── brave.nix (inactive) / chromium.nix / firefox.nix (inactive)
-│       ├── dcal.nix                    #   Per-user Dux Calendar preferences
 │       ├── fzf.nix / git.nix / session.nix
 │       ├── vscode.nix / zed.nix (inactive)
-│       ├── desktop/                    #   Sway + Dux Shell (WinApps module inactive; niri inactive)
-│       │   ├── default.nix
-│       │   ├── dux-shell/
-│       │   ├── niri/                   #   Inactive (not imported)
-│       │   ├── sway/
-│       │   └── winapps/
+│       ├── winapps/                    #   Inactive
 │       ├── packages/                   #   Common baseline and per-mode packages
 │       │   ├── default.nix
 │       │   ├── fonts.nix
@@ -110,7 +92,6 @@ nix-config/
 │       │   ├── design/                 #     Draw.io, FreeCAD/BIM, and graphics (Design)
 │       │   ├── security-audit/         #     Auditing, local analysis, and practice lab
 │       │   │   └── lab/                #       Isolated Quadlets: Juice Shop and DVWA
-│       │   └── wayland/                #     utils
 │       ├── services/                   #   megacmd-sync
 │       ├── zsh/                        #   Shell + p10k + plugins
 │       ├── ghostty/                    #   Terminal emulator
@@ -126,45 +107,13 @@ nix-config/
 
 ## 🏗️ Architecture
 
-### Profiles (DRY)
+### Roles and desktop compositions
 
-Shared host configuration lives in `modules/profiles/`. Each NixOS configuration combines hardware, the common base, the work profile, and host-specific settings. Home Manager combines shared user configuration with host-specific settings.
+`flake/hosts.nix` combines, for each host, `modules/roles/<role>/`, the composition named by `desktop` in `meta.nix`, and the users listed there. See [desktop composition](docs/architecture/desktop-composition.md).
 
-```nix
-# hosts/desktop/configuration.nix — desktop with extended virtualisation
-imports = [
-  ./hardware-configuration.nix
-  ../../modules/profiles/common-nixos.nix
-  ../../modules/profiles/work-modes.nix
-  ../../modules/profiles/desktop-nixos.nix
-];
+WinApps and its launcher are installed as NixOS packages only on `desktop`, from `modules/roles/desktop/nixos.nix`; the laptop does not receive them. The Home Manager module in `modules/home/winapps/` is not part of the active imports.
 
-# hosts/desktop/home.nix — desktop Home Manager
-imports = [
-  ../../modules/profiles/common-home.nix
-  ../../modules/profiles/desktop-home.nix
-];
-```
-
-```nix
-# hosts/laptop/configuration.nix — laptop with Wi-Fi, TLP, and Bluetooth
-imports = [
-  ./hardware-configuration.nix
-  ../../modules/profiles/common-nixos.nix
-  ../../modules/profiles/work-modes.nix
-  ../../modules/profiles/laptop-nixos.nix
-];
-
-# hosts/laptop/home.nix — laptop Home Manager
-imports = [
-  ../../modules/profiles/common-home.nix
-  ../../modules/profiles/laptop-home.nix
-];
-```
-
-WinApps and its launcher are installed as NixOS packages only on `desktop`, from `modules/profiles/desktop-nixos.nix`; the laptop does not receive them. The Home Manager module in `modules/home/desktop/winapps/` is not part of the active imports.
-
-Calendar, Search, and Files use the NixOS modules provided by nixpkgs in `modules/nixos/desktop/`; their services and desktop integration remain at the system layer. Calendar preferences are declared per user in Home Manager. Packages specific to Development, Design, and SecurityAudit are added only in their specialisations.
+Calendar, Search, and Files use the NixOS modules provided by nixpkgs in `modules/desktop/dux/`; their services and desktop integration remain at the system layer. Calendar preferences are declared per user in Home Manager. Packages specific to Development, Design, and SecurityAudit are added only in their specialisations.
 
 The Brave, Firefox, Zed, Docker, Android, libvirt, Waydroid, and Niri modules are retained as inactive code and are not imported by the current profiles. They are not activated implicitly when applications or specialisations are added; activating any of them must be a separate decision for a host or mode.
 
