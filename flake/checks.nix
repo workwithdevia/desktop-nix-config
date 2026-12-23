@@ -297,7 +297,7 @@
       secret = config.sops.secrets."users/${name}/password-hash";
     in
       secret.neededForUsers && user.hashedPasswordFile == secret.path;
-    principal = builtins.head hostMetadata.${hostName}.users;
+    principal = hostMetadata.${hostName}.primaryUser;
   in
     if failed != []
     then throw "${hostName}: ${lib.concatStringsSep "\n" failed}"

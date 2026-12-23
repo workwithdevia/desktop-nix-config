@@ -73,4 +73,5 @@ Antes de añadirlo:
   3. Crea hosts/$name/secrets.yaml con sops (añade su regla en .sops.yaml).
   4. git add hosts/$name
   5. scripts/secrets/set-user-password.sh --host $name --user $user --host-pubkey <clave.pub>
+  6. make persistence-update && git add hosts/$name/persisted-paths.json
 NEXT

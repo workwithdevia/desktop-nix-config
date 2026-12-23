@@ -1,0 +1,53 @@
+{
+  "/persist": {
+    "directories": [
+      "/etc/NetworkManager/system-connections",
+      "/home/operator/.cache/dms",
+      "/home/operator/.cache/gitstatus",
+      "/home/operator/.cache/p10k-operator",
+      "/home/operator/.cache/rclone-mega",
+      "/home/operator/.cache/zellij",
+      "/home/operator/.config/Bitwarden",
+      "/home/operator/.config/Bitwarden CLI",
+      "/home/operator/.config/chromium",
+      "/home/operator/.config/dconf",
+      "/home/operator/.config/dms",
+      "/home/operator/.config/glab-cli",
+      "/home/operator/.config/sops",
+      "/home/operator/.config/spotdl",
+      "/home/operator/.gnupg",
+      "/home/operator/.local/share/dankcal",
+      "/home/operator/.local/share/direnv",
+      "/home/operator/.local/share/goose",
+      "/home/operator/.local/share/keyrings",
+      "/home/operator/.local/share/mpd",
+      "/home/operator/.local/share/nix",
+      "/home/operator/.local/share/nvim",
+      "/home/operator/.local/share/qs-bitwarden-cli",
+      "/home/operator/.local/share/vlc",
+      "/home/operator/.local/share/wezterm",
+      "/home/operator/.local/share/zed",
+      "/home/operator/.local/share/zellij",
+      "/home/operator/.local/share/zoxide",
+      "/home/operator/.local/state/dms",
+      "/home/operator/.local/state/nvim",
+      "/home/operator/.local/state/qs-bitwarden-cli",
+      "/home/operator/.megaCmd",
+      "/home/operator/.npm",
+      "/home/operator/.spotdl",
+      "/home/operator/.ssh",
+      "/home/operator/Documents",
+      "/home/operator/Music",
+      "/home/operator/Pictures",
+      "/home/operator/Videos",
+      "/home/operator/desktop-nix-config",
+      "/home/operator/repos",
+      "/var/lib/bluetooth",
+      "/var/lib/nixos",
+      "/var/log"
+    ],
+    "files": [
+      "/home/operator/.zsh_history"
+    ]
+  }
+}

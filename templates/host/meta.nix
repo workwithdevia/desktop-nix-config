@@ -1,8 +1,8 @@
 {
   system = "x86_64-linux";
   stateVersion = "@stateVersion@";
-  # El primer usuario es el principal.
   users = ["@user@"];
+  primaryUser = "@user@";
   features = {};
   role = "@role@";
   desktop = "@desktop@";

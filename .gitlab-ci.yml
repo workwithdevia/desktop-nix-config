@@ -71,7 +71,7 @@ architecture-check:
     - pc-wwd
   script:
     - nix develop .#default --command bash ./scripts/ci/check-architecture.sh
-    - nix develop .#default --command shellcheck scripts/ci/flake-inventory.sh scripts/ci/host-inventory.sh scripts/ci/build-affected-hosts.sh scripts/ci/check-architecture.sh scripts/new-host.sh
+    - nix develop .#default --command shellcheck scripts/ci/flake-inventory.sh scripts/ci/host-inventory.sh scripts/ci/build-affected-hosts.sh scripts/ci/check-architecture.sh scripts/new-host.sh scripts/update-persisted-paths.sh
 
 # ============================================================
 # BUILD

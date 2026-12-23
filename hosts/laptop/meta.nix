@@ -2,8 +2,8 @@
   system = "x86_64-linux";
   stateVersion = "26.11";
   hostAgeRecipient = "age174st4jv6hxnf8690pzwpsza0w49ccwl8zap0kg7nxddmsqsl23kseqr4nx";
-  # El primer usuario es el principal (greeter, /agrolab, checks).
   users = ["operator"];
+  primaryUser = "operator";
   features = {
     gpuRemote = false;
     gitlabRunner = false;

@@ -11,6 +11,7 @@
     "system"
     "stateVersion"
     "users"
+    "primaryUser"
     "role"
     "desktop"
     "homeTmpfsSize"
@@ -66,6 +67,7 @@
     stateVersion = str "Versión de estado de NixOS y Home Manager.";
     hostAgeRecipient = nullable types.str;
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
+    primaryUser = str "Cuenta principal: greeter, AgroLab y checks.";
     role = mkOption {type = types.enum discover.roles;};
     desktop = mkOption {type = types.enum discover.compositions;};
     homeTmpfsSize = str "Tamaño del tmpfs de cada /home.";
@@ -123,6 +125,8 @@ in
   then fail "faltan los campos obligatorios: ${lib.concatStringsSep ", " missing}"
   else if unknownUsers != []
   then fail "usuarios sin users/<nombre>/{account,home}.nix: ${lib.concatStringsSep ", " unknownUsers}"
+  else if !(builtins.elem meta.primaryUser meta.users)
+  then fail "primaryUser (${meta.primaryUser}) debe estar en users"
   else if !(lib.allUnique outputNames && lib.allUnique workspaces)
   then fail "displays.outputs repite nombres o workspaces"
   else if mirror != null && !(builtins.elem mirror.source outputNames && builtins.elem mirror.target outputNames)

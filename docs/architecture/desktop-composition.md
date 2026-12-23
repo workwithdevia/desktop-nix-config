@@ -10,6 +10,12 @@
 | `features`           | Capacidades opcionales    | `modules/features/<nombre>/`    |
 | `defaultWorkProfile` | Modo de trabajo           | `modules/roles/common/`         |
 
+`primaryUser` (uno de `users`) es la cuenta del greeter y de AgroLab.
+
+`nix flake check` compara las rutas persistidas de cada host con
+`hosts/<host>/persisted-paths.json`. Tras un cambio intencional:
+`make persistence-update`.
+
 `displays` y `keyboard` se escriben una vez; cada compositor los traduce.
 
 - Roles y composiciones comparten contrato: `default.nix` con `{ nixos; home; }`.
