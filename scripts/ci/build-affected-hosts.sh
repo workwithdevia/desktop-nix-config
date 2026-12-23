@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "Ejecuta dentro del repositorio." >&2; exit 1
+  echo "Ejecuta dentro del repositorio." >&2
+  exit 1
 }
 cd "$ROOT"
 for cmd in git nix jq; do command -v "$cmd" >/dev/null || {
-  echo "Falta $cmd" >&2; exit 1
+  echo "Falta $cmd" >&2
+  exit 1
 }; done
 # shellcheck source=scripts/ci/flake-inventory.sh
 source "$ROOT/scripts/ci/flake-inventory.sh"
@@ -20,22 +22,28 @@ while (($#)); do
     --list-only) LIST_ONLY=1 ;;
     --base)
       (($# >= 2)) || {
-        usage >&2; exit 2
+        usage >&2
+        exit 2
       }
-      BASE="$2"; shift
+      BASE="$2"
+      shift
       ;;
     --head)
       (($# >= 2)) || {
-        usage >&2; exit 2
+        usage >&2
+        exit 2
       }
-      HEAD="$2"; shift
+      HEAD="$2"
+      shift
       ;;
     -h | --help)
-      usage; exit 0
+      usage
+      exit 0
       ;;
     *)
       echo "Opción desconocida: $1" >&2
-      usage >&2; exit 2
+      usage >&2
+      exit 2
       ;;
   esac
   shift
@@ -70,8 +78,7 @@ else
             jq -e --arg h "$host" --arg u "$user" '(.[$h].users // [])|index($u)!=null' <<<"$METADATA_JSON" >/dev/null && SELECTED["$host"]=1
           done
           ;;
-        .gitlab-ci.yml | Makefile | README.md | PROJECT_CONTEXT.md | ROADMAP.md | AGENTS.md | .editorconfig | .gitignore | prek.toml | commitlint.config.js | statix.toml | scripts/* | docs/* | .agents/* | .vscode/*)
-          ;;
+        .gitlab-ci.yml | Makefile | README.md | PROJECT_CONTEXT.md | ROADMAP.md | AGENTS.md | .editorconfig | .gitignore | prek.toml | commitlint.config.js | statix.toml | scripts/* | docs/* | .agents/* | .vscode/*) ;;
         *) GLOBAL=1 ;;
       esac
     done
@@ -84,11 +91,13 @@ fi
 AFFECTED=()
 for host in "${HOSTS[@]}"; do [[ -n "${SELECTED[$host]:-}" ]] && AFFECTED+=("$host"); done
 if ((${#AFFECTED[@]} == 0)); then
-  echo "Sin cambios que requieran build de toplevel; los checks siguen ejecutándose."; exit 0
+  echo "Sin cambios que requieran build de toplevel; los checks siguen ejecutándose."
+  exit 0
 fi
 echo "Hosts afectados: ${AFFECTED[*]}"
 if ((LIST_ONLY)); then
-  printf '%s\n' "${AFFECTED[@]}"; exit 0
+  printf '%s\n' "${AFFECTED[@]}"
+  exit 0
 fi
 # Serial execution limits peak RAM on the local runner.
 for host in "${AFFECTED[@]}"; do

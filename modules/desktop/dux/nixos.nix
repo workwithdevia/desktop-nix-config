@@ -12,6 +12,19 @@ in {
   # El plugin de Bitwarden crea este socket al desbloquear la bóveda.
   my.desktop.sshAgentSocket = "qs-bitwarden-cli/ssh-agent.sock";
 
+  my.persistence = let
+    state = [
+      ".config/dms"
+      ".local/state/dms"
+      # Bitwarden Dankbar / official `bw` CLI state.
+      ".config/Bitwarden CLI"
+      ".local/state/qs-bitwarden-cli"
+    ];
+  in {
+    directories = state ++ [".cache/dms" ".local/share/qs-bitwarden-cli"];
+    requiredMounts = state;
+  };
+
   # Lo usa la barra de captura de pantalla.
   programs.gpu-screen-recorder.enable = true;
 

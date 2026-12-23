@@ -20,10 +20,12 @@ main() {
     "") ;;
     --build) build=1 ;;
     -h | --help)
-      usage; return 0
+      usage
+      return 0
       ;;
     *)
-      usage >&2; return 2
+      usage >&2
+      return 2
       ;;
   esac
 

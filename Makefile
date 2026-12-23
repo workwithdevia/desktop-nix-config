@@ -82,6 +82,9 @@ host-inventory-update: ## Regenerate docs/generated/host-inventory.md
 host-inventory-check: ## Check generated host inventory for drift
 	$(DEV) bash ./scripts/ci/host-inventory.sh check
 
+persistence-update: ## Regenerate hosts/<host>/persisted-paths.json
+	$(DEV) bash ./scripts/update-persisted-paths.sh
+
 build-affected: ## Build hosts affected by the current Git range
 	$(DEV) bash ./scripts/ci/build-affected-hosts.sh
 

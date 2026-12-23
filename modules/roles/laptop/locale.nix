@@ -1,10 +1,5 @@
-# Laptop: teclado, idioma (es_CO) y documentación.
+# Laptop: idioma (es_CO) y documentación.
 {pkgs, ...}: {
-  services.xserver.xkb = {
-    layout = "latam";
-    variant = "";
-  };
-
   i18n.defaultLocale = "es_CO.UTF-8";
 
   i18n.supportedLocales = [

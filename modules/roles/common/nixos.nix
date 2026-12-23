@@ -7,6 +7,7 @@
     ../../nixos/core/security-cis.nix
     ../../nixos/core/luks-tpm.nix
     ../../nixos/core/wifi.nix
+    ./keyboard.nix
   ];
 
   boot.loader.systemd-boot.configurationLimit = 10;

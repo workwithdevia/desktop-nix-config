@@ -2,7 +2,7 @@
 {hostMetadata, ...}: {
   services.displayManager.dux-greeter = {
     enable = true;
-    configHome = "/home/${builtins.head hostMetadata.users}";
+    configHome = "/home/${hostMetadata.primaryUser}";
   };
 
   # Ensure correct permissions for the private Dux Greeter cache.

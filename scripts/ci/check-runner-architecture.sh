@@ -7,13 +7,17 @@ if grep -RInE 'gitlab-runner-local|services\.gitlab-runner-local' modules --incl
   echo "ERROR: quedó wiring del Runner heredado." >&2
   fail=1
 fi
-runner="modules/nixos/services/gitlab-runner.nix"
-for required in 'authenticationTokenConfigFile' 'config.sops.placeholder' 'systemSecretsFile = ../../../hosts' 'sopsFile = systemSecretsFile' 'NoNewPrivileges = true' 'ProtectSystem = "strict"' 'DynamicUser = lib.mkForce false' 'User = cfg.user' 'nix.settings.allowed-users = lib.mkForce (' 'hostMetadata.users or []'; do
+runner="modules/features/gitlabRunner/nixos.nix"
+for required in 'authenticationTokenConfigFile' 'config.sops.placeholder' 'systemSecretsFile = ../../../hosts' 'sopsFile = systemSecretsFile' 'NoNewPrivileges = true' 'ProtectSystem = "strict"' 'DynamicUser = lib.mkForce false' 'User = cfg.user' 'nix.settings.allowed-users = lib.mkAfter'; do
   grep -Fq "$required" "$runner" || {
     echo "ERROR: falta $required" >&2
     fail=1
   }
 done
+grep -Fq 'hostMetadata.users or []' modules/nixos/core/nix-daemon-access.nix || {
+  echo "ERROR: el daemon de Nix no se limita a los usuarios del host" >&2
+  fail=1
+}
 if grep -nE 'User = "root"|Group = "root"|extraGroups = \[ *"(wheel|nix-users)"|NOPASSWD|nixos-rebuild|registration-token|trusted-users.*(gitlab-runner|cfg\.user)' "$runner"; then
   echo "ERROR: el módulo contiene privilegios heredados o registro imperativo." >&2
   fail=1

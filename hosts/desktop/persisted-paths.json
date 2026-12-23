@@ -1,0 +1,53 @@
+{
+  "/persist": {
+    "directories": [
+      "/etc/NetworkManager/system-connections",
+      "/home/workwithdevia/.cache/dms",
+      "/home/workwithdevia/.cache/gitstatus",
+      "/home/workwithdevia/.cache/p10k-workwithdevia",
+      "/home/workwithdevia/.cache/rclone-mega",
+      "/home/workwithdevia/.cache/zellij",
+      "/home/workwithdevia/.config/Bitwarden",
+      "/home/workwithdevia/.config/Bitwarden CLI",
+      "/home/workwithdevia/.config/chromium",
+      "/home/workwithdevia/.config/dconf",
+      "/home/workwithdevia/.config/dms",
+      "/home/workwithdevia/.config/glab-cli",
+      "/home/workwithdevia/.config/sops",
+      "/home/workwithdevia/.config/spotdl",
+      "/home/workwithdevia/.gnupg",
+      "/home/workwithdevia/.local/share/dankcal",
+      "/home/workwithdevia/.local/share/direnv",
+      "/home/workwithdevia/.local/share/goose",
+      "/home/workwithdevia/.local/share/keyrings",
+      "/home/workwithdevia/.local/share/mpd",
+      "/home/workwithdevia/.local/share/nix",
+      "/home/workwithdevia/.local/share/nvim",
+      "/home/workwithdevia/.local/share/qs-bitwarden-cli",
+      "/home/workwithdevia/.local/share/vlc",
+      "/home/workwithdevia/.local/share/wezterm",
+      "/home/workwithdevia/.local/share/zed",
+      "/home/workwithdevia/.local/share/zellij",
+      "/home/workwithdevia/.local/share/zoxide",
+      "/home/workwithdevia/.local/state/dms",
+      "/home/workwithdevia/.local/state/nvim",
+      "/home/workwithdevia/.local/state/qs-bitwarden-cli",
+      "/home/workwithdevia/.megaCmd",
+      "/home/workwithdevia/.npm",
+      "/home/workwithdevia/.spotdl",
+      "/home/workwithdevia/.ssh",
+      "/home/workwithdevia/Documents",
+      "/home/workwithdevia/Music",
+      "/home/workwithdevia/Pictures",
+      "/home/workwithdevia/Videos",
+      "/home/workwithdevia/desktop-nix-config",
+      "/home/workwithdevia/repos",
+      "/var/lib/bluetooth",
+      "/var/lib/nixos",
+      "/var/log"
+    ],
+    "files": [
+      "/home/workwithdevia/.zsh_history"
+    ]
+  }
+}

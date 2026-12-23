@@ -156,7 +156,7 @@
   # ============================================================
 
   systemd.tmpfiles.rules = let
-    owner = builtins.head hostMetadata.users;
+    owner = hostMetadata.primaryUser;
   in
     map (dir: "d ${dir} 0750 ${owner} users -") [
       "/agrolab"

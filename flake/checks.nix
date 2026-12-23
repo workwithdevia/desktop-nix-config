@@ -3,6 +3,8 @@
   lib,
   nixosConfigurations,
   hostMetadata,
+  mkHost,
+  discover,
   homeManager,
   sopsModule,
 }: let
@@ -45,7 +47,7 @@
     else host.config.specialisation.${role}.configuration;
 
   homeUser = host: role: let
-    users = (roleConfiguration host role).home-manager.users;
+    inherit ((roleConfiguration host role).home-manager) users;
   in
     users.${builtins.head (builtins.attrNames users)};
 
@@ -295,7 +297,7 @@
       secret = config.sops.secrets."users/${name}/password-hash";
     in
       secret.neededForUsers && user.hashedPasswordFile == secret.path;
-    principal = builtins.head hostMetadata.${hostName}.users;
+    principal = hostMetadata.${hostName}.primaryUser;
   in
     if failed != []
     then throw "${hostName}: ${lib.concatStringsSep "\n" failed}"
@@ -309,6 +311,29 @@
     pkgs.runCommand "user-accounts" {} ''
       touch "$out"
     '';
+
+  # Cada composición debe evaluar con cada rol que tenga algún host.
+  hostPerRole = lib.listToAttrs (map (hostName:
+      lib.nameValuePair hostMetadata.${hostName}.role hostName)
+    (lib.reverseList (builtins.attrNames hostMetadata)));
+
+  compositionCheck = desktop: let
+    toplevel = hostName:
+      builtins.unsafeDiscardStringContext
+      ((mkHost hostName (hostMetadata.${hostName} // {inherit desktop;})).extendModules {
+        # Los perfiles de trabajo ya los cubre role-boundaries.
+        modules = [{specialisation = lib.mkForce {};}];
+      }).config.system.build.toplevel.drvPath;
+  in
+    pkgs.runCommand "composition-${desktop}" {
+      evaluated = map toplevel (builtins.attrValues hostPerRole);
+    } ''
+      touch "$out"
+    '';
+
+  compositionChecks = lib.listToAttrs (map (name:
+      lib.nameValuePair "composition-${name}" (compositionCheck name))
+    discover.compositions);
 
   gpuRemoteReadonlyCheck =
     pkgs.runCommand "gpu-remote-readonly-tests" {
@@ -352,4 +377,5 @@ in
     gpu-remote-readonly = gpuRemoteReadonlyCheck;
     repository-quality = repositoryQualityCheck;
   }
+  // compositionChecks
   // hostToplevelChecks

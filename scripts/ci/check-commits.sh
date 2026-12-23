@@ -6,7 +6,8 @@ set -Eeuo pipefail
 
 log() { printf '%s\n' "$*"; }
 die() {
-  log "ERROR: $*" >&2; exit 1
+  log "ERROR: $*" >&2
+  exit 1
 }
 
 require_commit() {

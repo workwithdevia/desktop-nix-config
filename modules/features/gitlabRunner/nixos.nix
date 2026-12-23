@@ -2,6 +2,7 @@
   config,
   lib,
   hostname,
+  hostMetadata,
   ...
 }: let
   cfg = config.my.services.gitlabRunner;
@@ -38,6 +39,10 @@ in {
 
   config = lib.mkMerge [
     {
+      # Runner remains opt-in until this host's SOPS recipient and unique
+      # GitLab runner authentication token have been provisioned.
+      my.services.gitlabRunner.enable = hostMetadata.features.gitlabRunner;
+
       users.groups.${cfg.group} = {};
       users.users.${cfg.user} = {
         isSystemUser = true;

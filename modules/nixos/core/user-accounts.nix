@@ -31,7 +31,7 @@
     || user.hashedPassword != null
     || user.initialPassword != null
     || user.initialHashedPassword != null);
-  principal = builtins.head hostMetadata.users;
+  principal = hostMetadata.primaryUser;
 in {
   config = lib.mkMerge [
     {
