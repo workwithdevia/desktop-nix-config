@@ -6,7 +6,7 @@ inputs: let
     config.allowUnfree = true;
   };
 
-  inherit (import ./hosts.nix {inherit inputs;}) nixosConfigurations hostMetadata;
+  inherit (import ./hosts.nix {inherit inputs;}) nixosConfigurations hostMetadata mkHost discover;
 in {
   inherit nixosConfigurations;
 
@@ -17,7 +17,7 @@ in {
   };
 
   checks.${system} = import ./checks.nix {
-    inherit pkgs lib nixosConfigurations hostMetadata;
+    inherit pkgs lib nixosConfigurations hostMetadata mkHost discover;
     homeManager = inputs.home-manager;
     sopsModule = inputs.sops-nix.homeManagerModules.sops;
   };

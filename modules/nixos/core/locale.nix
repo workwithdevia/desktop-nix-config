@@ -1,8 +1,6 @@
 {
   time.timeZone = "America/Bogota";
 
-  console.keyMap = "es";
-
   services.keyd = {
     enable = true;
 

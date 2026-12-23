@@ -22,6 +22,18 @@
     '';
   };
 
+  new-host = pkgs.writeShellApplication {
+    name = "new-host";
+
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+      pkgs.gnused
+    ];
+
+    text = builtins.readFile ../scripts/new-host.sh;
+  };
+
   install = pkgs.writeShellApplication {
     name = "install";
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "Ejecuta dentro del repositorio." >&2; exit 1
+  echo "Ejecuta dentro del repositorio." >&2
+  exit 1
 }
 cd "$ROOT"
 for cmd in nix jq; do command -v "$cmd" >/dev/null || {
-  echo "Falta $cmd" >&2; exit 1
+  echo "Falta $cmd" >&2
+  exit 1
 }; done
 # shellcheck source=scripts/ci/flake-inventory.sh
 source "$ROOT/scripts/ci/flake-inventory.sh"
@@ -45,17 +47,20 @@ case "$MODE" in
     ;;
   check)
     [[ -f "$OUTPUT" ]] || {
-      echo "Falta $OUTPUT; ejecuta make host-inventory-update." >&2; exit 1
+      echo "Falta $OUTPUT; ejecuta make host-inventory-update." >&2
+      exit 1
     }
     tmp="$(mktemp)"
     trap 'rm -f "$tmp"' EXIT
     render >"$tmp"
     diff -u "$OUTPUT" "$tmp" || {
-      echo "Inventario desactualizado; ejecuta make host-inventory-update." >&2; exit 1
+      echo "Inventario desactualizado; ejecuta make host-inventory-update." >&2
+      exit 1
     }
     echo "Inventario sincronizado."
     ;;
   *)
-    echo "Uso: $0 {names|render|update|check}" >&2; exit 2
+    echo "Uso: $0 {names|render|update|check}" >&2
+    exit 2
     ;;
 esac

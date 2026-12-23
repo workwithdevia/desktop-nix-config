@@ -3,6 +3,8 @@
   lib,
   nixosConfigurations,
   hostMetadata,
+  mkHost,
+  discover,
   homeManager,
   sopsModule,
 }: let
@@ -45,7 +47,7 @@
     else host.config.specialisation.${role}.configuration;
 
   homeUser = host: role: let
-    users = (roleConfiguration host role).home-manager.users;
+    inherit ((roleConfiguration host role).home-manager) users;
   in
     users.${builtins.head (builtins.attrNames users)};
 
@@ -310,6 +312,29 @@
       touch "$out"
     '';
 
+  # Cada composición debe evaluar con cada rol que tenga algún host.
+  hostPerRole = lib.listToAttrs (map (hostName:
+      lib.nameValuePair hostMetadata.${hostName}.role hostName)
+    (lib.reverseList (builtins.attrNames hostMetadata)));
+
+  compositionCheck = desktop: let
+    toplevel = hostName:
+      builtins.unsafeDiscardStringContext
+      ((mkHost hostName (hostMetadata.${hostName} // {inherit desktop;})).extendModules {
+        # Los perfiles de trabajo ya los cubre role-boundaries.
+        modules = [{specialisation = lib.mkForce {};}];
+      }).config.system.build.toplevel.drvPath;
+  in
+    pkgs.runCommand "composition-${desktop}" {
+      evaluated = map toplevel (builtins.attrValues hostPerRole);
+    } ''
+      touch "$out"
+    '';
+
+  compositionChecks = lib.listToAttrs (map (name:
+      lib.nameValuePair "composition-${name}" (compositionCheck name))
+    discover.compositions);
+
   gpuRemoteReadonlyCheck =
     pkgs.runCommand "gpu-remote-readonly-tests" {
       nativeBuildInputs = [pkgs.python3];
@@ -352,4 +377,5 @@ in
     gpu-remote-readonly = gpuRemoteReadonlyCheck;
     repository-quality = repositoryQualityCheck;
   }
+  // compositionChecks
   // hostToplevelChecks

@@ -1,16 +1,26 @@
+# Traduce hosts/<host>/meta.nix (displays, keyboard) a Sway.
 {
+  config,
   hostMetadata,
-  isLaptop,
   lib,
   ...
 }: let
-  inherit (hostMetadata) displays;
-  mirror = displays.mirror or null;
+  inherit (hostMetadata) displays keyboard;
+  inherit (displays) mirror outputs;
+
+  commands =
+    map (o: "output ${o.name} pos ${toString o.x} ${toString o.y} res ${toString o.width}x${toString o.height}") outputs
+    ++ map (o: "focus ${o.name}") (builtins.filter (o: o.focus) outputs)
+    ++ lib.concatMap (o: map (w: "workspace ${toString w} output ${o.name}") o.workspaces) outputs;
+
+  xkbExtra =
+    lib.optionalString (keyboard.variant != "") "\n    xkb_variant ${keyboard.variant}"
+    + lib.optionalString (keyboard.options != "") "\n    xkb_options ${keyboard.options}";
 in {
   xdg.configFile = {
     "sway/config.d/host-displays".text = ''
       # ${displays.comment}
-      ${lib.concatStringsSep "\n" displays.commands}
+      ${lib.concatStringsSep "\n" commands}
     '';
 
     # Las composiciones añaden sus atajos con lib.mkAfter.
@@ -29,12 +39,23 @@ in {
       '')
     ];
 
-    sway = {
-      source = ./config;
-      recursive = true;
-    };
+    "sway/config".text =
+      builtins.replaceStrings
+      ["@XKB_LAYOUT@" "@XKB_EXTRA@" "@XKB_NUMLOCK@"]
+      [
+        keyboard.layout
+        xkbExtra
+        (
+          if keyboard.numlock
+          then "enabled"
+          else "disabled"
+        )
+      ]
+      (builtins.readFile ./config/config);
 
-    "sway/config.d/host-input" = lib.mkIf isLaptop {
+    "sway/config.d/theme".source = ./config/config.d/theme;
+
+    "sway/config.d/host-input" = lib.mkIf config.my.desktop.touchpad.enable {
       text = ''
         input type:touchpad {
           tap enabled

@@ -1,6 +1,5 @@
 {
   config,
-  isLaptop,
   lib,
   pkgs,
   ...
@@ -38,20 +37,6 @@
     (builtins.readDir cheatsheetDir);
 in {
   imports = [../common/ssh-agent.nix];
-
-  options.my.desktop.dux = {
-    theme = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Tema de Dux Shell; null conserva el de settings.json.";
-    };
-    lightMode = lib.mkEnableOption "el modo claro fijo en Dux Shell";
-    battery = lib.mkOption {
-      type = lib.types.bool;
-      default = isLaptop;
-      description = "Muestra el widget de batería.";
-    };
-  };
 
   config = {
     my.desktop.sshAgentSocket = "qs-bitwarden-cli/ssh-agent.sock";

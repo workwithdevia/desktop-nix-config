@@ -1,4 +1,6 @@
 {
+  my.persistence.directories = [".local/share/dankcal"];
+
   programs.dux-calendar = {
     enable = true;
 

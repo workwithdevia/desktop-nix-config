@@ -1,5 +1,10 @@
 # GNOME Keyring: almacén de secretos por defecto (libsecret) + Seahorse para administrarlo.
 {
+  my.persistence = {
+    directories = [".local/share/keyrings"];
+    requiredMounts = [".local/share/keyrings"];
+  };
+
   services.gnome.gnome-keyring.enable = true;
   programs.seahorse.enable = true;
 

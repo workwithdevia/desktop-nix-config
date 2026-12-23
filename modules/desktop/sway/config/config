@@ -3,8 +3,8 @@
 ############################
 
 input type:keyboard {
-    xkb_layout es
-    xkb_numlock disabled
+    xkb_layout @XKB_LAYOUT@@XKB_EXTRA@
+    xkb_numlock @XKB_NUMLOCK@
     #xkb_options "lv3:ralt_switch"
 }
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "Ejecuta dentro del repositorio." >&2; exit 1
+  echo "Ejecuta dentro del repositorio." >&2
+  exit 1
 }
 cd "$ROOT"
 fail=0
@@ -17,7 +18,7 @@ if grep -RInE '^Image=' modules/home --include='*.container' | grep -v '@sha256:
   echo "ERROR: Quadlet sin digest SHA-256." >&2
   fail=1
 fi
-if [[ -f modules/nixos/services/gitlab-runner.nix ]] && grep -q 'User = "root"' modules/nixos/services/gitlab-runner.nix; then
+if [[ -f modules/features/gitlabRunner/nixos.nix ]] && grep -q 'User = "root"' modules/features/gitlabRunner/nixos.nix; then
   echo "ADVERTENCIA: GitLab Runner todavía ejecuta el servicio como root; requiere una migración separada del modelo de deploy." >&2
 fi
 ((fail == 0)) || exit 1

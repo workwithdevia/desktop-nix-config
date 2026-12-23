@@ -69,7 +69,7 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 
 ### Home Manager
 
-`modules/home/` contains user configuration and packages. `roles/common/home.nix` imports the shared shell, terminal, editor, and packages. Chromium, VS Code, and Neovim are active on both hosts; Brave, Firefox, and Zed are retained as unimported modules. `modules/roles/<role>/home.nix` contains role settings and `users/<name>/home.nix` personal preferences. Sway displays are generated from `hostMetadata.displays` in `modules/desktop/sway/home.nix`. Dux Shell settings and cheatsheets are managed by Home Manager in `modules/desktop/dux/`: `config/settings.json` and `config/session.json` are installed at their XDG paths (`~/.config/dms` and `~/.local/state/dms`), along with the cheatsheets. Calendar UI configuration is in `modules/desktop/dux/dcal.nix`; its service remains in NixOS.
+`modules/home/` contains user configuration and packages. `roles/common/home.nix` imports the shared shell, terminal, editor, and packages. Chromium, VS Code, and Neovim are active on both hosts; Brave, Firefox, and Zed are retained as unimported modules. `modules/roles/<role>/home.nix` contains role settings and `users/<name>/home.nix` personal preferences. Each compositor component (`modules/desktop/{sway,niri}/home.nix`) translates `hostMetadata.displays` and `hostMetadata.keyboard`. Dux Shell settings and cheatsheets are managed by Home Manager in `modules/desktop/dux/`: `config/settings.json` and `config/session.json` are installed at their XDG paths (`~/.config/dms` and `~/.local/state/dms`), along with the cheatsheets. Calendar UI configuration is in `modules/desktop/dux/dcal.nix`; its service remains in NixOS.
 
 `modules/home/packages/default.nix` imports only common packages: CLI, common applications, Wayland utilities, and fonts. Mode packages are kept separate:
 
@@ -85,7 +85,7 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 - `flake/outputs.nix`: composes the flake outputs.
 - `flake/hosts.nix`: contains host metadata and `mkHost`; the host role derives `isLaptop`, home tmpfs size, and displays. Existing `specialArgs` names are retained, and `hostMetadata` is also passed.
 - `flake/checks.nix`: exports host builds and assertions for roles, labels, Home Manager, WinApps, and `podman-compose`.
-- `modules/nixos/core/persistence.nix`: defines the home tmpfs and `environment.persistence`; do not change its persistent paths without comparing before and after.
+- `modules/nixos/core/persistence.nix`: defines the home tmpfs and `environment.persistence`, and collects the `my.persistence` paths declared by components; do not change its persistent paths without comparing before and after.
 - `flake/formatter.nix`: defines the composed formatter, invoked by `nix fmt`.
 - `flake/packages.nix`: exports flake utilities, including `.#install`; its build runs ShellCheck through `writeShellApplication`.
 - `hosts/<host>/configuration.nix`: host imports, bootloader, hostname, and `stateVersion`.

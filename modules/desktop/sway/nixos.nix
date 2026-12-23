@@ -3,10 +3,10 @@
   pkgs,
   ...
 }: {
-  imports = [../common/ssh-agent.nix];
-
-  # Electron/Chromium nativos en Wayland en todos los hosts con Sway.
-  environment.sessionVariables.NIXOS_OZONE_WL = "1";
+  imports = [
+    ../common/ssh-agent.nix
+    ../common/wayland.nix
+  ];
 
   programs.sway = {
     enable = true;
@@ -21,9 +21,4 @@
       ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd SSH_AUTH_SOCK
     '';
   };
-
-  environment.pathsToLink = [
-    "/share/applications"
-    "/share/xdg-desktop-portal"
-  ];
 }

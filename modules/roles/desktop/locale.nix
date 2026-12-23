@@ -1,10 +1,5 @@
-# Desktop: teclado (es) e idioma (en_US).
+# Desktop: idioma (en_US).
 {
-  services.xserver.xkb = {
-    layout = "es";
-    variant = "";
-  };
-
   i18n.defaultLocale = "en_US.UTF-8";
 
   i18n.extraLocaleSettings = {
