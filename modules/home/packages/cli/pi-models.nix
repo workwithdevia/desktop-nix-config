@@ -1,11 +1,11 @@
-# Fuente única de modelos para Pi, LazyGit y pi-issue.
-# Los agentes usan el mismo alias lógico; LiteLLM rota los proveedores.
+# Single source of models for Pi, LazyGit and pi-issue.
+# Agents use the same logical alias; LiteLLM rotates the providers.
 {
   provider = "litellm";
   gateway = "http://127.0.0.1:4000";
   alias = "pi-free";
 
-  # Google Free tier: requiere aceptar sus condiciones de privacidad.
+  # Google Free tier: requires accepting its privacy terms.
   enableGeminiFreeTier = true;
 
   planner = "pi-free";

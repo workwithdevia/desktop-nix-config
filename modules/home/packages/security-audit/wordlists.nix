@@ -1,4 +1,4 @@
-# Wordlists fijadas por revisión, expuestas en ~/.local/share/wordlists.
+# Wordlists pinned by revision, exposed in ~/.local/share/wordlists.
 {
   config,
   pkgs,

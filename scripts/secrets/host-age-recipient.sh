@@ -2,19 +2,19 @@
 set -Eeuo pipefail
 key="${1:-/etc/ssh/ssh_host_ed25519_key.pub}"
 command -v ssh-to-age >/dev/null 2>&1 || {
-  echo "Falta ssh-to-age." >&2
+  echo "Missing ssh-to-age." >&2
   exit 1
 }
 [[ -r "$key" ]] || {
-  echo "No se puede leer la clave pública: $key" >&2
+  echo "Cannot read the public key: $key" >&2
   exit 1
 }
 recipient="$(ssh-to-age -i "$key")"
 [[ "$recipient" =~ ^age1[0-9a-z]+$ ]] || {
-  echo "Recipient age inválido." >&2
+  echo "Invalid age recipient." >&2
   exit 1
 }
-printf 'Host: %s\nRecipient age público: %s\n' "$(hostname)" "$recipient"
+printf 'Host: %s\nPublic age recipient: %s\n' "$(hostname)" "$recipient"
 if command -v wl-copy >/dev/null 2>&1; then
   uid="$(id -u)"
   runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$uid}"

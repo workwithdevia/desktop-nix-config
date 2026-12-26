@@ -5,6 +5,7 @@ Consult [ROADMAP.md](./ROADMAP.md) for candidate future work; roadmap entries ar
 
 ## Working rules
 
+- Everything in this repository is written in English: code, identifiers, comments, option descriptions, messages, script output, documentation, file names, CI and commit messages. Locale and keyboard settings are configuration and stay as they are.
 - Check `git status` before editing and preserve existing local changes.
 - Keep NixOS (system and services), Home Manager (user configuration and packages), host profiles, and work modes separate.
 - Do not activate inactive modules or move packages between Common, Development, Design, SecurityAudit, desktop, or laptop scopes without an explicit need.

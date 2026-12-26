@@ -1,7 +1,7 @@
 {...}: {
   imports = [../common-user/home.nix];
 
-  # Preferencias personales sobre la composición del host.
+  # Personal preferences on top of the host composition.
   my.desktop.dux = {
     theme = "pink";
     lightMode = true;

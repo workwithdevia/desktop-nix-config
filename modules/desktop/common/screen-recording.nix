@@ -1,6 +1,6 @@
 {
   programs.gpu-screen-recorder = {
     enable = true;
-    ui.enable = true; # Activa el menú flotante tipo ShadowPlay
+    ui.enable = true; # Enables the ShadowPlay-like floating menu
   };
 }

@@ -1,5 +1,5 @@
 # Pi Coding Agent + LiteLLM + GitLab MCP.
-# El token GitLab solo lo lee el wrapper del proceso MCP; Pi no lo recibe.
+# Only the MCP process wrapper reads the GitLab token; Pi does not receive it.
 {
   pkgs,
   config,
@@ -32,13 +32,13 @@
       TOKEN_FILE="${config.sops.secrets."gitlab/mcp_token".path}"
 
       if [[ ! -r "$TOKEN_FILE" ]]; then
-        echo "gitlab-mcp: no puedo leer el secreto $TOKEN_FILE" >&2
+        echo "gitlab-mcp: cannot read secret $TOKEN_FILE" >&2
         exit 1
       fi
 
       GITLAB_PERSONAL_ACCESS_TOKEN="$(< "$TOKEN_FILE")"
       if [[ -z "$GITLAB_PERSONAL_ACCESS_TOKEN" ]]; then
-        echo "gitlab-mcp: el token GitLab está vacío." >&2
+        echo "gitlab-mcp: the GitLab token is empty." >&2
         exit 1
       fi
 
@@ -75,8 +75,8 @@ in {
     models.providers.${models.provider} = {
       baseUrl = "${models.gateway}/v1";
       api = "openai-completions";
-      # Pi ejecuta el comando al solicitar la credencial; la clave no se
-      # escribe en models.json ni se exporta globalmente al entorno.
+      # Pi runs the command when it requests the credential; the key is not
+      # written to models.json or exported globally to the environment.
       apiKey = "!${pkgs.coreutils}/bin/cat ${litellmSecretPath}";
       models = [
         {

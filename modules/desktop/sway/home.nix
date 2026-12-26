@@ -1,4 +1,4 @@
-# Traduce hosts/<host>/meta.nix (displays, keyboard) a Sway.
+# Translates hosts/<host>/meta.nix (displays, keyboard) to Sway.
 {
   config,
   hostMetadata,
@@ -23,18 +23,18 @@ in {
       ${lib.concatStringsSep "\n" commands}
     '';
 
-    # Las composiciones añaden sus atajos con lib.mkAfter.
+    # Compositions add their shortcuts with lib.mkAfter.
     "sway/config.d/keymaps".text = lib.mkMerge [
       (builtins.readFile ./keymaps)
       (lib.mkIf (mirror != null) ''
 
-        # Modo espejo (meta.nix: displays.mirror)
+        # Mirror mode (meta.nix: displays.mirror)
         bindsym $mod+m exec \
             pkill wl-mirror; \
             sleep 0.2; \
             wl-present mirror ${mirror.source} --fullscreen-output ${mirror.target} --fullscreen
 
-        # Modo normal
+        # Normal mode
         bindsym $mod+e exec pkill wl-mirror;
       '')
     ];
@@ -70,7 +70,7 @@ in {
       '';
     };
 
-    # Arranca las entradas XDG autostart con la sesión de Sway.
+    # Starts the XDG autostart entries with the Sway session.
     "systemd/user/sway-session.target.d/50-xdg-autostart.conf".text = ''
       [Unit]
       Wants=xdg-desktop-autostart.target

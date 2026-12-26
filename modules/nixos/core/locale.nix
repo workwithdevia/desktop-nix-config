@@ -99,7 +99,7 @@
             leftmeta = "overload(meta, C-d)";
             rightmeta = "overload(meta, C-d)";
           };
-          # Capa meta (= Super): Windows + v -> AltGr + v
+          # Meta layer (= Super): Windows + v -> AltGr + v
           meta = {
             v = "G-v";
           };

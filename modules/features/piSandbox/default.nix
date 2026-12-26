@@ -1,3 +1,3 @@
 {
-  description = "Ejecución de Pi aislada con Bubblewrap.";
+  description = "Pi execution isolated with Bubblewrap.";
 }

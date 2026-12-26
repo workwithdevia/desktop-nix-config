@@ -1,4 +1,4 @@
-# GNOME Keyring: almacén de secretos por defecto (libsecret) + Seahorse para administrarlo.
+# GNOME Keyring: default secret store (libsecret) + Seahorse to manage it.
 {
   my.persistence = {
     directories = [".local/share/keyrings"];
@@ -8,7 +8,7 @@
   services.gnome.gnome-keyring.enable = true;
   programs.seahorse.enable = true;
 
-  # El keyring "login" se desbloquea con la contraseña de sesión vía PAM.
+  # The "login" keyring is unlocked with the session password via PAM.
   security.pam.services = {
     login.enableGnomeKeyring = true;
     greetd.enableGnomeKeyring = true;

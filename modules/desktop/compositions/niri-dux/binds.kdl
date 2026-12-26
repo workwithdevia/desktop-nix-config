@@ -1,4 +1,4 @@
-// Atajos de Dux Shell sobre niri
+// Dux Shell shortcuts on niri
 XF86AudioRaiseVolume { spawn "dms" "ipc" "call" "audio" "increment" "3"; }
 XF86AudioLowerVolume { spawn "dms" "ipc" "call" "audio" "decrement" "3"; }
 XF86AudioMute { spawn "dms" "ipc" "call" "audio" "mute"; }

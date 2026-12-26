@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Construir sistema (nom)",
+      "label": "Build system (nom)",
       "type": "shell",
       "command": "nom build .#nixosConfigurations.desktop.config.system.build.toplevel",
       "group": {
@@ -16,7 +16,7 @@
       }
     },
     {
-      "label": "Construir hosts y especializaciones (nom)",
+      "label": "Build hosts and specialisations (nom)",
       "type": "shell",
       "command": "nom build path:.#nixosConfigurations.desktop.config.system.build.toplevel path:.#nixosConfigurations.desktop.config.specialisation.Development.configuration.system.build.toplevel path:.#nixosConfigurations.desktop.config.specialisation.Design.configuration.system.build.toplevel path:.#nixosConfigurations.desktop.config.specialisation.SecurityAudit.configuration.system.build.toplevel path:.#nixosConfigurations.laptop.config.system.build.toplevel path:.#nixosConfigurations.laptop.config.specialisation.Development.configuration.system.build.toplevel path:.#nixosConfigurations.laptop.config.specialisation.Design.configuration.system.build.toplevel path:.#nixosConfigurations.laptop.config.specialisation.SecurityAudit.configuration.system.build.toplevel --no-link",
       "problemMatcher": [],
@@ -27,7 +27,7 @@
       }
     },
     {
-      "label": "Validar flake (nix)",
+      "label": "Validate flake (nix)",
       "type": "shell",
       "command": "nix flake check path:.",
       "problemMatcher": [],
@@ -38,7 +38,7 @@
       }
     },
     {
-      "label": "Formatear todo (alejandra)",
+      "label": "Format everything (alejandra)",
       "type": "shell",
       "command": "alejandra .",
       "problemMatcher": []

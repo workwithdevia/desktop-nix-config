@@ -1,5 +1,5 @@
 
-# Atajos de Dux Shell sobre Sway
+# Dux Shell shortcuts on Sway
 bindsym XF86AudioRaiseVolume exec dms ipc call audio increment 3
 bindsym XF86AudioLowerVolume exec dms ipc call audio decrement 3
 bindsym XF86AudioMute exec dms ipc call audio mute

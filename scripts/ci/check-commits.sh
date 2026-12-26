@@ -14,9 +14,9 @@ require_commit() {
   local name="$1"
   local sha="$2"
 
-  [[ -n "$sha" ]] || die "$name está vacío."
+  [[ -n "$sha" ]] || die "$name is empty."
   git cat-file -e "${sha}^{commit}" 2>/dev/null ||
-    die "$name no está disponible en el checkout: $sha. Revisa GIT_DEPTH y los refs descargados."
+    die "$name is not available in the checkout: $sha. Check GIT_DEPTH and the fetched refs."
 }
 
 resolve_parent() {
@@ -27,20 +27,20 @@ resolve_parent() {
 if [[ -z "${CI_MERGE_REQUEST_IID:-}" ]]; then
   log "Mode: Branch pipeline"
   log
-  log "✓ La validación de mensajes solo es obligatoria para Merge Requests."
-  log "✓ Se omite la validación de mensajes de commits."
+  log "✓ Message validation is only mandatory for Merge Requests."
+  log "✓ Skipping commit message validation."
   exit 0
 fi
 
-command -v git >/dev/null 2>&1 || die "git no está disponible en PATH."
+command -v git >/dev/null 2>&1 || die "git is not available in PATH."
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" ||
-  die "No se está ejecutando dentro de un checkout Git."
+  die "Not running inside a Git checkout."
 cd "$ROOT"
 
 VALIDATOR="$ROOT/scripts/validate-commit-msg"
 [[ -f "$VALIDATOR" && -r "$VALIDATOR" ]] ||
-  die "No existe o no se puede leer el validador: scripts/validate-commit-msg"
+  die "The validator is missing or unreadable: scripts/validate-commit-msg"
 
 EVENT_TYPE="${CI_MERGE_REQUEST_EVENT_TYPE:-detached}"
 PIPELINE_SHA="${CI_COMMIT_SHA:-}"
@@ -91,18 +91,18 @@ case "$EVENT_TYPE" in
       require_commit "target HEAD" "$TARGET_SHA"
 
       SHALLOW_REPOSITORY="$(git rev-parse --is-shallow-repository 2>/dev/null)" ||
-        die "No se pudo determinar si el checkout es shallow."
+        die "Could not determine whether the checkout is shallow."
       [[ "$SHALLOW_REPOSITORY" == "false" ]] ||
-        die "El checkout es shallow y no se puede calcular un merge-base fiable. Configura GIT_DEPTH: '0' en el job de CI."
+        die "The checkout is shallow and a reliable merge-base cannot be computed. Set GIT_DEPTH: '0' in the CI job."
 
       BASE_SHA="$(git merge-base "$TARGET_SHA" "$HEAD_SHA" 2>/dev/null)" ||
-        die "No se pudo calcular el merge-base entre el HEAD destino y el HEAD fuente."
+        die "Could not compute the merge-base between the target HEAD and the source HEAD."
       RANGE_SOURCE="merge-base(target HEAD, source HEAD)"
     fi
     ;;
 
   *)
-    die "Tipo de evento MR no reconocido: $EVENT_TYPE"
+    die "Unrecognized MR event type: $EVENT_TYPE"
     ;;
 esac
 
@@ -110,7 +110,7 @@ require_commit "BASE_SHA ($RANGE_SOURCE)" "$BASE_SHA"
 require_commit "HEAD_SHA" "$HEAD_SHA"
 
 git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA" 2>/dev/null ||
-  die "La base del MR no es ancestro del HEAD seleccionado. Revisa las variables SHA del pipeline."
+  die "The MR base is not an ancestor of the selected HEAD. Check the pipeline SHA variables."
 
 log "Mode: Merge Request ($EVENT_TYPE)"
 log "MR: !${CI_MERGE_REQUEST_IID}"
@@ -122,7 +122,7 @@ log
 # Capture the exit status explicitly; process substitution would hide a
 # failing git rev-list command from the main script.
 if ! COMMITS_OUTPUT="$(git rev-list --reverse --no-merges "$BASE_SHA..$HEAD_SHA")"; then
-  die "git rev-list no pudo obtener los commits del MR."
+  die "git rev-list could not get the MR commits."
 fi
 
 COMMITS=()
@@ -131,19 +131,19 @@ if [[ -n "$COMMITS_OUTPUT" ]]; then
 fi
 
 if ((${#COMMITS[@]} == 0)); then
-  log "✓ No hay commits no-merge que validar."
+  log "✓ There are no non-merge commits to validate."
   exit 0
 fi
 
-TMP_MESSAGE="$(mktemp)" || die "No se pudo crear el archivo temporal de mensaje."
+TMP_MESSAGE="$(mktemp)" || die "Could not create the temporary message file."
 trap 'rm -f -- "$TMP_MESSAGE"' EXIT
 
-log "Validando ${#COMMITS[@]} commit(s) (solo subject)..."
+log "Validating ${#COMMITS[@]} commit(s) (subject only)..."
 failures=0
 
 for commit in "${COMMITS[@]}"; do
   if ! subject="$(git show -s --format=%s "$commit")"; then
-    die "No se pudo leer el subject del commit $commit."
+    die "Could not read the subject of commit $commit."
   fi
 
   printf '%s\n' "$subject" >"$TMP_MESSAGE"
@@ -151,17 +151,17 @@ for commit in "${COMMITS[@]}"; do
   log
   log "Commit: ${commit:0:12} — $subject"
   if bash "$VALIDATOR" "$TMP_MESSAGE"; then
-    log "✓ Subject válido."
+    log "✓ Valid subject."
   else
-    log "✗ Commit inválido: $commit"
+    log "✗ Invalid commit: $commit"
     failures=$((failures + 1))
   fi
 done
 
 log
 if ((failures > 0)); then
-  log "ERROR: $failures de ${#COMMITS[@]} commit(s) incumplen el formato requerido."
+  log "ERROR: $failures of ${#COMMITS[@]} commit(s) do not follow the required format."
   exit 1
 fi
 
-log "✓ Todos los ${#COMMITS[@]} commit(s) del Merge Request son válidos."
+log "✓ All ${#COMMITS[@]} commit(s) in the Merge Request are valid."

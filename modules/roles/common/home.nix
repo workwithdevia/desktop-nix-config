@@ -1,4 +1,4 @@
-# Rol común — Home Manager shared across all hosts
+# Common role — Home Manager shared across all hosts
 {
   config,
   pkgs,
@@ -6,13 +6,13 @@
   inputs,
   ...
 }: let
-  agePluginSshagent = pkgs.callPackage ../../../pkgs/age-plugin-sshagent.nix {};
+  agePluginSshagent = pkgs.callPackage ../../secrets/age-plugin-sshagent.nix {};
 
   ageIdentityFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
 
   bitwardenSshSocket = "%t/${config.my.desktop.sshAgentSocket}";
 
-  sopsInstallSecrets = import ../../../pkgs/sops-install-secrets-patched.nix {
+  sopsInstallSecrets = import ../../secrets/sops-install-secrets-patched.nix {
     inherit inputs pkgs;
   };
 in {

@@ -17,7 +17,7 @@
   system.stateVersion = "26.11";
 
   # ============================================================
-  # CPU: límites de potencia Intel RAPL
+  # CPU: Intel RAPL power limits
   # ============================================================
 
   systemd.services.cpu-power-limit = {
@@ -66,7 +66,7 @@
   };
 
   # ============================================================
-  # Intel UHD 630: aceleración gráfica y decodificación de vídeo
+  # Intel UHD 630: graphics acceleration and video decoding
   # ============================================================
 
   hardware.graphics = {
@@ -130,7 +130,7 @@
   };
 
   # ============================================================
-  # CACHYOS KERNEL: perfil alternativo de rendimiento
+  # CACHYOS KERNEL: alternative performance profile
   # ============================================================
 
   nixpkgs.overlays = [
@@ -140,19 +140,19 @@
   boot.kernelPackages =
     pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto-x86_64-v3;
 
-  # Más tiempo para seleccionar el kernel en systemd-boot.
+  # More time to select the kernel in systemd-boot.
   boot.loader.timeout = 8;
 
-  # Distribución automática de interrupciones de hardware
+  # Automatic distribution of hardware interrupts
   services.irqbalance.enable = true;
 
-  # Gestión de memoria para escritorio con ZRAM + swap SSD
+  # Desktop memory management with ZRAM + SSD swap
   boot.kernel.sysctl = {
     "vm.swappiness" = 100;
   };
 
   # ============================================================
-  # AGROLAB: directorios de trabajo en el NVMe
+  # AGROLAB: working directories on the NVMe
   # ============================================================
 
   systemd.tmpfiles.rules = let

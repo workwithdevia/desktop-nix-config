@@ -45,24 +45,24 @@ BUILD := $(DEV) nix build --no-link -L
 TOPLEVEL = .\#nixosConfigurations.$(HOST).config.system.build.toplevel
 
 # ------------------------------------------------------------------------------
-# Ayuda
+# Help
 # ------------------------------------------------------------------------------
 
 help: ## Show this help
-	@echo "nix-config — objetivos disponibles:"
+	@echo "nix-config — available targets:"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "  HOST variable = $(HOST)  (change with: make build HOST=laptop)"
 
 # ------------------------------------------------------------------------------
-# Entorno de desarrollo
+# Development environment
 # ------------------------------------------------------------------------------
 
 develop: ## Enter the interactive development shell (nix develop)
 	$(NIX) develop
 
-shell: develop ## Alias de `develop`
+shell: develop ## Alias for `develop`
 
 # ------------------------------------------------------------------------------
 # Build

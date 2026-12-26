@@ -1,4 +1,4 @@
-# Pegamento Sway + Dux: lo único que conoce a ambos componentes.
+# Sway + Dux glue: the only place that knows both components.
 {lib, ...}: {
   xdg.configFile = {
     "sway/config.d/keymaps".text = lib.mkAfter (builtins.readFile ./keymaps);

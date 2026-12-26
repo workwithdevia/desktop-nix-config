@@ -1,5 +1,5 @@
-# Preferencias de Dux Shell. Se declaran en todos los hosts: si la composición
-# no usa Dux, se ignoran en lugar de romper la evaluación.
+# Dux Shell preferences. Declared on every host: if the composition
+# does not use Dux, they are ignored instead of breaking evaluation.
 {
   config,
   lib,
@@ -9,13 +9,13 @@
     theme = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "Tema de Dux Shell; null conserva el de settings.json.";
+      description = "Dux Shell theme; null keeps the one in settings.json.";
     };
-    lightMode = lib.mkEnableOption "el modo claro fijo en Dux Shell";
+    lightMode = lib.mkEnableOption "the fixed light mode in Dux Shell";
     battery = lib.mkOption {
       type = lib.types.bool;
       default = config.my.desktop.hasBattery;
-      description = "Muestra el widget de batería.";
+      description = "Shows the battery widget.";
     };
   };
 }

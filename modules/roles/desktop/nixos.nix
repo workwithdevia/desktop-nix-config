@@ -1,4 +1,4 @@
-# Rol desktop: solo lo propio de la forma física. El escritorio lo aporta la composición.
+# Desktop role: only what belongs to the form factor. The composition provides the desktop environment.
 {
   inputs,
   pkgs,

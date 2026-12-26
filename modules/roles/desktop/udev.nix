@@ -1,4 +1,4 @@
-# Desktop: reglas udev para hardware embebido (ESP32, Picoprobe, DirtyJTAG).
+# Desktop: udev rules for embedded hardware (ESP32, Picoprobe, DirtyJTAG).
 {
   services.udev = {
     enable = true;
