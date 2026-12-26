@@ -8,7 +8,7 @@
   homeManager,
   sopsModule,
 }: let
-  # Usuario ficticio para evaluar módulos de paquetes aislados.
+  # Fake user used to evaluate package modules in isolation.
   username = "check-user";
 
   workModes = [
@@ -288,7 +288,7 @@
       touch "$out"
     '';
 
-  # Toda cuenta normal recibe su hash por SOPS antes de crearse.
+  # Every normal account gets its hash from SOPS before it is created.
   checkUserAccounts = hostName: host: let
     inherit (host) config;
     failed = map (a: a.message) (builtins.filter (a: !a.assertion) config.assertions);
@@ -312,7 +312,7 @@
       touch "$out"
     '';
 
-  # Cada composición debe evaluar con cada rol que tenga algún host.
+  # Each composition must evaluate with every role that has a host.
   hostPerRole = lib.listToAttrs (map (hostName:
       lib.nameValuePair hostMetadata.${hostName}.role hostName)
     (lib.reverseList (builtins.attrNames hostMetadata)));
@@ -321,7 +321,7 @@
     toplevel = hostName:
       builtins.unsafeDiscardStringContext
       ((mkHost hostName (hostMetadata.${hostName} // {inherit desktop;})).extendModules {
-        # Los perfiles de trabajo ya los cubre role-boundaries.
+        # Work profiles are already covered by role-boundaries.
         modules = [{specialisation = lib.mkForce {};}];
       }).config.system.build.toplevel.drvPath;
   in

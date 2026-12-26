@@ -1,5 +1,5 @@
-# LazyGit + generador de commits con Pi y el gateway LiteLLM.
-# Pi se ejecuta sin herramientas, sin MCP, sin extensiones y sin sesión.
+# LazyGit + commit generator with Pi and the LiteLLM gateway.
+# Pi runs without tools, MCP, extensions or session.
 {
   pkgs,
   config,
@@ -357,8 +357,8 @@ in {
             context = "localBranches";
             description = "Push y crear MR hacia main";
 
-            # IMPORTANTE:
-            # Las opciones -o van antes del remoto y la rama.
+            # IMPORTANT:
+            # The -o options go before the remote and the branch.
             command = "git push -u -o merge_request.create -o merge_request.target=main origin {{.SelectedLocalBranch.Name | quote}}";
 
             output = "terminal";

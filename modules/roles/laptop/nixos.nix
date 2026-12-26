@@ -1,4 +1,4 @@
-# Rol laptop: energía, idioma y herramientas de red inalámbrica.
+# Laptop role: power, language and wireless networking tools.
 {pkgs, ...}: {
   imports = [
     ../common/nixos.nix

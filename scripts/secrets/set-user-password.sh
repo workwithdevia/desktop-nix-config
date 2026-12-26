@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Genera el hash de una contraseña y lo guarda cifrado con SOPS.
-# La contraseña se lee de la terminal: nunca va en argumentos, archivos ni logs.
+# Generates a password hash and stores it encrypted with SOPS.
+# The password is read from the terminal: never in arguments, files or logs.
 set +x
 set -Eeuo pipefail
 umask 077
@@ -10,7 +10,7 @@ die() {
   exit 1
 }
 usage() {
-  echo "Uso: $0 --host HOST --user USUARIO --host-pubkey ssh_host_ed25519_key.pub" >&2
+  echo "Usage: $0 --host HOST --user USER --host-pubkey ssh_host_ed25519_key.pub" >&2
   exit 2
 }
 
@@ -27,16 +27,16 @@ while (($#)); do
 done
 [[ -n "$host" && -n "$user" && -n "$pubkey" ]] || usage
 for cmd in sops ssh-to-age mkpasswd nix git; do
-  command -v "$cmd" >/dev/null || die "falta $cmd"
+  command -v "$cmd" >/dev/null || die "missing $cmd"
 done
 
 cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-[[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/meta.nix" ]] || die "host desconocido: $host"
-[[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "nombre de usuario inválido"
+[[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/meta.nix" ]] || die "unknown host: $host"
+[[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid user name"
 users="$(nix --extra-experimental-features nix-command eval --json --file "hosts/$host/meta.nix" users)"
-[[ "$users" == *"\"$user\""* ]] || die "$user no está en 'users' de hosts/$host/meta.nix"
+[[ "$users" == *"\"$user\""* ]] || die "$user is not in 'users' of hosts/$host/meta.nix"
 recipient="$(ssh-to-age -i "$pubkey")"
-[[ "$recipient" =~ ^age1[0-9a-z]+$ ]] || die "clave pública de host inválida"
+[[ "$recipient" =~ ^age1[0-9a-z]+$ ]] || die "invalid host public key"
 
 file="hosts/$host/system-secrets.yaml"
 identity="$HOME/.config/sops/age/nix.age-plugin-sshagent.identity"
@@ -44,19 +44,19 @@ if [[ -z "${SOPS_AGE_KEY_FILE:-}" && -r "$identity" ]]; then
   export SOPS_AGE_KEY_FILE="$identity"
 fi
 
-read -rsp "Contraseña nueva para $user@$host: " password </dev/tty
+read -rsp "New password for $user@$host: " password </dev/tty
 echo >&2
-read -rsp "Repítela: " confirm </dev/tty
+read -rsp "Repeat it: " confirm </dev/tty
 echo >&2
-[[ "$password" == "$confirm" ]] || die "no coinciden"
-((${#password} >= 8)) || die "usa al menos 8 caracteres"
-# printf es un builtin: la contraseña solo viaja por una tubería.
+[[ "$password" == "$confirm" ]] || die "passwords do not match"
+((${#password} >= 8)) || die "use at least 8 characters"
+# printf is a builtin: the password only travels through a pipe.
 hash="$(printf '%s\n' "$password" | mkpasswd --method=yescrypt --stdin)"
 unset password confirm
-# shellcheck disable=SC2016 # literal: prefijo de un hash yescrypt
-[[ "$hash" == '$y$'* ]] || die "mkpasswd no produjo un hash yescrypt"
+# shellcheck disable=SC2016 # literal: prefix of a yescrypt hash
+[[ "$hash" == '$y$'* ]] || die "mkpasswd did not produce a yescrypt hash"
 
-# 1. Regla en .sops.yaml: tu clave de edición + la del host.
+# 1. Rule in .sops.yaml: your editing key + the host key.
 rule="hosts/$host/system-secrets\\.yaml\$"
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
@@ -73,10 +73,10 @@ RULE="  - path_regex: $rule" RECIPIENT="$recipient" awk '
     print "          - " ENVIRON["RECIPIENT"]
   }
 ' .sops.yaml >"$tmp"
-grep -qF "$recipient" "$tmp" || die "no pude actualizar .sops.yaml"
+grep -qF "$recipient" "$tmp" || die "could not update .sops.yaml"
 cat "$tmp" >.sops.yaml
 
-# 2. Solo el hash, cifrado.
+# 2. Only the hash, encrypted.
 if [[ -f "$file" ]]; then
   sops updatekeys --yes "$file"
   printf '"%s"' "$hash" | sops set --value-stdin "$file" "[\"users\"][\"$user\"][\"password-hash\"]"
@@ -88,13 +88,13 @@ fi
 unset hash
 chmod 0644 "$file"
 
-# 3. Destinatario del host, para que Nix lo compruebe al evaluar.
+# 3. Host recipient, so Nix can check it during evaluation.
 if grep -q '^  hostAgeRecipient = ' "hosts/$host/meta.nix"; then
   sed -i "s|^  hostAgeRecipient = .*|  hostAgeRecipient = \"$recipient\";|" "hosts/$host/meta.nix"
 else
   sed -i "/^  stateVersion = /a\\  hostAgeRecipient = \"$recipient\";" "hosts/$host/meta.nix"
 fi
 
-# Los flakes solo ven archivos registrados en git (no hace commit).
+# Flakes only see files tracked by git (this does not commit).
 git add -- .sops.yaml "$file" "hosts/$host/meta.nix"
-echo "Listo: $file contiene el hash cifrado de $user. Revisa 'git diff --cached' y haz commit."
+echo "Done: $file contains the encrypted hash for $user. Review 'git diff --cached' and commit."

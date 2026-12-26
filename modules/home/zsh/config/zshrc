@@ -30,7 +30,7 @@ source ~/.zsh-plugins/zsh-system-clipboard/zsh-system-clipboard.zsh
 
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-# TUS ALIASES CUSTOM
+# YOUR CUSTOM ALIASES
 alias "catp=batcat --style=plain"
 alias ls='lsd'
 alias ll='lsd -l'
@@ -48,8 +48,8 @@ mkt() {
 }
 
 # Skip words with Ctrl + Arrow keys.
-bindkey '^[[1;5C' forward-word       # Ctrl + Flecha Derecha4
-bindkey '^[[1;5D' backward-word      # Ctrl + Flecha Izquierda
+bindkey '^[[1;5C' forward-word       # Ctrl + Right Arrow
+bindkey '^[[1;5D' backward-word      # Ctrl + Left Arrow
 
 if [[ -z "$ZELLIJ" && -z "$DIRENV_IN_ENVRC" ]]; then
   zellij

@@ -9,6 +9,6 @@ in
     patches =
       (old.patches or [])
       ++ [
-        ../patches/sops-nix/decrypt-file-once.patch
+        ./decrypt-file-once.patch
       ];
   })

@@ -66,7 +66,7 @@ if command -v wl-copy >/dev/null 2>&1; then
     [[ -d "$runtime_dir" ]] && export XDG_RUNTIME_DIR="$runtime_dir"
   fi
   if [[ -n "${WAYLAND_DISPLAY:-}" && -n "${XDG_RUNTIME_DIR:-}" ]]; then
-    wl-copy <"$report" 2>/dev/null && echo "\nReporte copiado al portapapeles." || true
+    wl-copy <"$report" 2>/dev/null && echo "\nReport copied to the clipboard." || true
   fi
 fi
 

@@ -1,4 +1,4 @@
-# Desktop: idioma (en_US).
+# Desktop: language (en_US).
 {
   i18n.defaultLocale = "en_US.UTF-8";
 

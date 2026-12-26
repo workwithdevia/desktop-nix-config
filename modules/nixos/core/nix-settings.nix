@@ -24,7 +24,7 @@
   programs.nix-ld.enable = true;
 
   systemd.services.nix-gc.postStart = ''
-    echo "Actualizando entradas del bootloader..."
+    echo "Updating bootloader entries..."
 
     /run/current-system/bin/switch-to-configuration boot
   '';

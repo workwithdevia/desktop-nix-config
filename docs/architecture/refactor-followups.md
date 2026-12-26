@@ -1,57 +1,57 @@
-# Refactorización: decisiones operativas pendientes
+# Refactor: pending operational decisions
 
-Este registro separa los cambios seguros y declarativos de las operaciones que
-requieren una decisión humana, credenciales, datos de hardware o una estrategia
-de despliegue. No representa autorización para ejecutarlas.
+This record separates safe, declarative changes from operations that
+require a human decision, credentials, hardware data or a deployment
+strategy. It does not authorize running them.
 
 ## P0 — GitLab Runner
 
-- El estado inspeccionado muestra el servicio y el registro ejecutándose como
-  `root`, executor `shell` y cuenta `gitlab-runner` con `wheel`/sudo.
-- El servicio consume un token de Home Manager bajo `/run/user/1000`.
-- No cambiar automáticamente el usuario del runner hasta diseñar el reemplazo
-  del mecanismo de despliegue privilegiado. Un runner no-root necesita un
-  contrato de build con `nix-users` y una interfaz de deploy restringida a
-  unidades/hosts concretos; no debe recibir sudo genérico ni `nixos-rebuild`.
-- Migrar el token a SOPS de NixOS requiere definir recipients age del host,
-  re-cifrar el secreto y acordar rotación del token de autenticación de GitLab.
+- The inspected state shows the service and registration running as
+  `root`, `shell` executor and a `gitlab-runner` account with `wheel`/sudo.
+- The service consumes a Home Manager token under `/run/user/1000`.
+- Do not change the runner user automatically until the replacement of the
+  privileged deployment mechanism is designed. A non-root runner needs a
+  build contract with `nix-users` and a deploy interface restricted to
+  specific units/hosts; it must not get generic sudo or `nixos-rebuild`.
+- Moving the token to NixOS SOPS requires defining host age recipients,
+  re-encrypting the secret and agreeing on a GitLab authentication token rotation.
 
-## P1 — Audio por hardware
+## P1 — Hardware audio
 
-- La migración separa PipeWire genérico del perfil Realtek ALC897.
-- Se conserva temporalmente `features.realtekALC897 = true` en ambos hosts para
-  no retirar silenciosamente configuraciones actuales. Verificar el codec real
-  de cada equipo y desactivar la característica donde no corresponda.
+- The migration separates generic PipeWire from the Realtek ALC897 profile.
+- `features.realtekALC897 = true` is temporarily kept on both hosts so current
+  configurations are not silently removed. Check the real codec of each
+  machine and disable the feature where it does not apply.
 
 ## P1 — Waydroid
 
-- `waydroid_script` se descarga desde la rama mutable del repositorio remoto.
-- Antes de fijarla, seleccionar y revisar un commit upstream; registrar revisión
-  inmutable y checksum verificable. No actualizar automáticamente el repositorio
-  durante el arranque del servicio.
-- Mantener la inicialización y las operaciones sobre Android como acciones
-  explícitas; no ejecutarlas durante `nixos-rebuild`.
+- `waydroid_script` is downloaded from the mutable branch of the remote repository.
+- Before pinning it, select and review an upstream commit; record an immutable
+  revision and a verifiable checksum. Do not update the repository automatically
+  when the service starts.
+- Keep initialization and Android operations as explicit actions; do not run
+  them during `nixos-rebuild`.
 
-## P1 — Persistencia
+## P1 — Persistence
 
-- Investigar el montaje DMS documentado en `ROADMAP.md`.
-- Comparar rutas existentes y enlaces simbólicos; respaldar datos antes de
-  migrar o eliminar cualquier ruta de `/persist`.
+- Investigate the DMS mount documented in `ROADMAP.md`.
+- Compare existing paths and symlinks; back up data before migrating or
+  removing any path in `/persist`.
 
-## P2 — Dependencias
+## P2 — Dependencies
 
-- Auditar inputs antiguos por consumidores reales antes de eliminarlos.
-- No actualizar `flake.lock` como parte de esta refactorización.
+- Audit old inputs for real consumers before removing them.
+- Do not update `flake.lock` as part of this refactor.
 
 ## P2 — DVWA
 
-- La imagen `vulnerables/web-dvwa` queda fijada por digest para reproducibilidad,
-  pero Docker Hub indica que fue publicada hace aproximadamente ocho años.
-- Evaluar por separado una migración al proyecto/mantenedor actual de DVWA;
-  requiere probar que conserva el flujo del laboratorio.
+- The `vulnerables/web-dvwa` image is pinned by digest for reproducibility,
+  but Docker Hub says it was published about eight years ago.
+- Evaluate a migration to the current DVWA project/maintainer separately;
+  it requires testing that the lab workflow is preserved.
 
-## Límites operativos
+## Operational limits
 
-- Nunca descifrar, imprimir ni versionar valores secretos.
-- No activar hosts, cambiar generaciones, ejecutar GC ni iniciar contenedores.
-- Mantener despliegues separados de los jobs de build y validación.
+- Never decrypt, print or version secret values.
+- Do not activate hosts, change generations, run GC or start containers.
+- Keep deployments separate from build and validation jobs.

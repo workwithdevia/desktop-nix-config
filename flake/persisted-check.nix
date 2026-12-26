@@ -4,7 +4,7 @@
   nixosConfigurations,
   persistedPaths,
 }: let
-  # Con /home en tmpfs, perder una ruta persistida significa perder datos.
+  # With /home on tmpfs, losing a persisted path means losing data.
   persistedPathsErrors = hostName: host: let
     snapshot = ../hosts + "/${hostName}/persisted-paths.json";
     flatten = paths:
@@ -17,10 +17,10 @@
       map (path: "${hostName}: ${title}: ${path}") paths;
   in
     if !(builtins.pathExists snapshot)
-    then ["${hostName}: falta hosts/${hostName}/persisted-paths.json"]
+    then ["${hostName}: missing hosts/${hostName}/persisted-paths.json"]
     else
-      report "DEJA DE PERSISTIRSE" (lib.subtractLists actual expected)
-      ++ report "sin registrar" (lib.subtractLists expected actual);
+      report "NO LONGER PERSISTED" (lib.subtractLists actual expected)
+      ++ report "not recorded" (lib.subtractLists expected actual);
 
   persistedPathsCheck = let
     errors = lib.concatLists (lib.mapAttrsToList persistedPathsErrors nixosConfigurations);
@@ -28,9 +28,9 @@
     if errors != []
     then
       throw ''
-        La persistencia cambió:
+        Persistence changed:
         ${lib.concatStringsSep "\n" errors}
-        Si es intencional: make persistence-update, revisa el diff y haz git add.
+        If intentional: make persistence-update, review the diff and git add.
       ''
     else
       pkgs.runCommand "persisted-paths" {} ''

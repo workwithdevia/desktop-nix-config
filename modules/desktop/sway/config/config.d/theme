@@ -116,7 +116,7 @@ default_dim_inactive 0.15
 ############################
 
 # Dux Shell / Waybar
-# recibe blur + sombra + esquinas.
+# gets blur + shadow + corners.
 
 layer_effects "waybar" {
     blur enable;
@@ -160,8 +160,8 @@ for_window [class=".*"] inhibit_idle fullscreen
 
 
 ############################
-# Aplicaciones especiales
+# Special applications
 ############################
 
-# btop flotante
+# Floating btop
 for_window [app_id="btop-float"] fullscreen enable

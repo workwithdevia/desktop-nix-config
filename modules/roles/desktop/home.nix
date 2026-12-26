@@ -1,7 +1,7 @@
 {hostname, ...}: {
   imports = [../common/home.nix];
 
-  # Secretos cifrados del equipo.
+  # Encrypted secrets of the machine.
   sops.defaultSopsFile = ../../../hosts/${hostname}/secrets.yaml;
   sops.secrets."openrouter-api-key" = {};
 }

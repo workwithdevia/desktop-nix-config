@@ -1,6 +1,6 @@
-# Ajustes NixOS comunes a cualquier compositor Wayland.
+# NixOS settings common to any Wayland compositor.
 {
-  # Electron/Chromium nativos en Wayland.
+  # Native Electron/Chromium on Wayland.
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
   environment.pathsToLink = [

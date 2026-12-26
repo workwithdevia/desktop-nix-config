@@ -1,7 +1,7 @@
-# Contrato entre escritorio y secretos: quien provea el agente SSH declara su socket.
+# Contract between desktop and secrets: the SSH agent provider declares its socket.
 {lib, ...}: {
   options.my.desktop.sshAgentSocket = lib.mkOption {
     type = lib.types.str;
-    description = "Socket del agente SSH, relativo a XDG_RUNTIME_DIR.";
+    description = "SSH agent socket, relative to XDG_RUNTIME_DIR.";
   };
 }

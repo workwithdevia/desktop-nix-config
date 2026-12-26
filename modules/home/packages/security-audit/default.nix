@@ -81,7 +81,7 @@
       cewl
       crunch
       hashcat
-      pocl # runtime OpenCL para que hashcat use la CPU si no hay GPU
+      pocl # OpenCL runtime so hashcat uses the CPU when there is no GPU
       hashid
       hydra
       john
@@ -186,8 +186,8 @@ in {
     # Wordlist path for ffuf, gobuster, etc.
     home.sessionVariables.SECLISTS = "${pkgs.seclists}/share/wordlists/seclists";
 
-    # pocl se instala en el perfil de usuario, no en /run/opengl-driver,
-    # así que el cargador ICD no lo encuentra sin esta variable.
+    # pocl is installed in the user profile, not in /run/opengl-driver,
+    # so the ICD loader does not find it without this variable.
     home.sessionVariables.OCL_ICD_VENDORS = "${pkgs.pocl}/etc/OpenCL/vendors/";
   };
 }

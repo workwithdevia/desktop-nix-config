@@ -53,7 +53,7 @@
     files = [".zsh_history"] ++ cfg.files;
   };
 
-  # Rutas que deben estar montadas antes de activar Home Manager.
+  # Paths that must be mounted before activating Home Manager.
   requiredMounts = [
     "Documents"
     "Music"
@@ -66,12 +66,12 @@
     ".local/share/mpd"
   ];
 in {
-  # Cada componente declara aquí lo suyo, relativo a $HOME.
+  # Each component declares its own here, relative to $HOME.
   options.my.persistence = lib.genAttrs ["directories" "files" "requiredMounts"] (name:
     lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "Persistencia de usuario (${name}) aportada por componentes.";
+      description = "User persistence (${name}) contributed by components.";
     });
 
   config = {

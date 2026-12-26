@@ -197,7 +197,7 @@ in {
             }
 
             # ==========================================================
-            # Estado
+            # Status
             # ==========================================================
 
             get_status() {
@@ -331,7 +331,7 @@ in {
             echo "==> Python:"
             "$PYTHON" --version
 
-            echo "==> Comprobando InquirerPy..."
+            echo "==> Checking InquirerPy..."
 
             "$PYTHON" -c \
               'from InquirerPy import inquirer; print("InquirerPy OK")'
@@ -408,7 +408,7 @@ in {
             # 10. Wait for Waydroid to reach RUNNING
             # ==========================================================
 
-            echo "==> Esperando Session + Container..."
+            echo "==> Waiting for Session + Container..."
 
             READY=0
 
@@ -462,10 +462,10 @@ in {
             fi
 
             # ==========================================================
-            # 11. Esperar Android shell
+            # 11. Wait for the Android shell
             # ==========================================================
 
-            echo "==> Esperando Android shell..."
+            echo "==> Waiting for Android shell..."
 
             SHELL_READY=0
 
@@ -500,7 +500,7 @@ in {
             # 12. PackageManager
             # ==========================================================
 
-            echo "==> Esperando PackageManager..."
+            echo "==> Waiting for PackageManager..."
 
             PM_READY=0
 
@@ -530,10 +530,10 @@ in {
             echo "==> PackageManager is available."
 
             # ==========================================================
-            # 13. Comprobar Xuper
+            # 13. Check Xuper
             # ==========================================================
 
-            echo "==> Comprobando $PACKAGE..."
+            echo "==> Checking $PACKAGE..."
 
             PACKAGE_PATH="$(
               waydroid_root \
@@ -565,7 +565,7 @@ in {
 
                 *)
 
-                  echo "ERROR: Ruta inesperada:"
+                  echo "ERROR: Unexpected path:"
                   echo "$PACKAGE_PATH"
 
                   exit 1
@@ -576,7 +576,7 @@ in {
             else
 
               # ========================================================
-              # 14. INSTALAR XUPER
+              # 14. INSTALL XUPER
               # ========================================================
 
               echo "==> Xuper is not installed."
@@ -617,7 +617,7 @@ in {
 
             if [ -z "$PACKAGE_PATH" ]; then
 
-              echo "ERROR: Android no registra:"
+              echo "ERROR: Android does not register:"
               echo "$PACKAGE"
 
               echo "==> Diagnostics:"
@@ -639,7 +639,7 @@ in {
               package:/data/*)
 
                 echo "=============================================="
-                echo " XUPER INSTALADA CORRECTAMENTE"
+                echo " XUPER INSTALLED SUCCESSFULLY"
                 echo "=============================================="
                 echo "Package : $PACKAGE"
                 echo "Path    : $PACKAGE_PATH"
@@ -657,7 +657,7 @@ in {
 
               *)
 
-                echo "ERROR: Ruta inesperada:"
+                echo "ERROR: Unexpected path:"
                 echo "$PACKAGE_PATH"
 
                 exit 1

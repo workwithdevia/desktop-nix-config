@@ -23,28 +23,28 @@
       die() { echo "pi-sandbox: $*" >&2; exit 2; }
       workdir="$(realpath -- "$PWD")"
       real_home="$(realpath -- "$HOME")"
-      [[ -d "$workdir" ]] || die "el directorio de trabajo no existe"
-      [[ "$workdir" != "$real_home" ]] || die "no ejecutes pi-sandbox desde HOME; usa el directorio del proyecto"
+      [[ -d "$workdir" ]] || die "the working directory does not exist"
+      [[ "$workdir" != "$real_home" ]] || die "do not run pi-sandbox from HOME; use the project directory"
       case "$workdir" in
         "$real_home"/.ssh|"$real_home"/.ssh/*|\
         "$real_home"/.gnupg|"$real_home"/.gnupg/*|\
         "$real_home"/.config/sops|"$real_home"/.config/sops/*|\
         "$real_home"/.config/age|"$real_home"/.config/age/*|\
         "$real_home"/.local/share/keyrings|"$real_home"/.local/share/keyrings/*)
-          die "ruta sensible rechazada: $workdir" ;;
+          die "sensitive path rejected: $workdir" ;;
       esac
 
       pi_command="$(command -v pi || true)"
-      [[ -n "$pi_command" ]] || die "no encuentro pi en PATH"
+      [[ -n "$pi_command" ]] || die "pi not found in PATH"
       pi_bin="$(readlink -f -- "$pi_command")"
-      [[ "$pi_bin" == /nix/store/* ]] || die "pi no resuelve a un ejecutable de /nix/store"
+      [[ "$pi_bin" == /nix/store/* ]] || die "pi does not resolve to an executable in /nix/store"
 
       config_dir="''${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
       seed="$(mktemp -d "''${TMPDIR:-/tmp}/pi-sandbox-seed.XXXXXX")"
       trap 'rm -rf -- "$seed"' EXIT
 
-      # Copiar solamente configuración no credencial. No copiar auth.json,
-      # models.json, mcp.json, archivos .env, llaves ni perfiles del usuario.
+      # Copy only non-credential configuration. Do not copy auth.json,
+      # models.json, mcp.json, .env files, keys or user profiles.
       for item in keybindings.json extensions skills themes agents prompts; do
         if [[ -e "$config_dir/$item" ]]; then
           cp -a -- "$config_dir/$item" "$seed/"
@@ -97,8 +97,8 @@
         --setenv PI_CODING_AGENT_DIR /tmp/pi-agent
       )
 
-      # Solo se transmiten estas variables si el operador las exportó de forma
-      # explícita. Nunca se hereda el entorno completo del host.
+      # These variables are only passed if the operator exported them
+      # explicitly. The full host environment is never inherited.
       for name in OPENAI_API_KEY OPENROUTER_API_KEY ANTHROPIC_API_KEY \\
         GEMINI_API_KEY GOOGLE_API_KEY DEEPSEEK_API_KEY GROQ_API_KEY \\
         LITELLM_MASTER_KEY; do

@@ -1,21 +1,21 @@
-# GitLab Runner — migración de seguridad
+# GitLab Runner — security migration
 
-El Runner nuevo es opt-in por host (`features.gitlabRunner = true`) y usa el módulo NixOS nativo con un runner authentication token `glrt-` entregado mediante SOPS de sistema. El usuario de ejecución no pertenece a `wheel`, no tiene reglas sudo ni es `trusted-users` de Nix. El daemon permite únicamente `root`, los usuarios declarados en el inventario del host y la cuenta del Runner; el socket usa el control de acceso del daemon, no un grupo `nix-users` supuesto.
+The new Runner is opt-in per host (`features.gitlabRunner = true`) and uses the native NixOS module with a `glrt-` runner authentication token delivered through system SOPS. The execution user does not belong to `wheel`, has no sudo rules and is not a Nix `trusted-users` member. The daemon only allows `root`, the users declared in the host inventory and the Runner account; the socket uses the daemon access control, not an assumed `nix-users` group.
 
-## Provisionamiento requerido por cada equipo
+## Provisioning required on each machine
 
-1. Ejecutar localmente `scripts/secrets/host-age-recipient.sh`. El recipient age es público; nunca copiar la clave privada del host.
-2. Añadir una regla SOPS separada para `hosts/<host>/system-secrets.yaml`, con el recipient del host y el recipient administrativo. No añadir el recipient del host al `hosts/<host>/secrets.yaml` de Home Manager.
-3. Crear `system-secrets.yaml` como archivo nuevo mediante `sops` y guardar ahí exclusivamente secretos de sistema, empezando por `gitlab/runner_token`. No re-cifrar ni reutilizar el archivo de Home Manager.
-4. Crear un token `glrt-` exclusivo para el runner del equipo y guardar `gitlab/runner_token` en el archivo nuevo con `sops`.
-5. Configurar el runner en GitLab como protegido, bloqueado al proyecto y con sus tags neutrales. Con authentication tokens, los tags se gestionan en GitLab; `tagList` local no registra tags.
-6. Habilitar `features.gitlabRunner = true` solo en equipos que deban ejecutar jobs confiables.
-7. Evaluar y construir la configuración antes de activarla.
+1. Run `scripts/secrets/host-age-recipient.sh` locally. The age recipient is public; never copy the host private key.
+2. Add a separate SOPS rule for `hosts/<host>/system-secrets.yaml`, with the host recipient and the administrative recipient. Do not add the host recipient to the Home Manager `hosts/<host>/secrets.yaml`.
+3. Create `system-secrets.yaml` as a new file with `sops` and store only system secrets there, starting with `gitlab/runner_token`. Do not re-encrypt or reuse the Home Manager file.
+4. Create a `glrt-` token exclusive to the machine runner and store `gitlab/runner_token` in the new file with `sops`.
+5. Configure the runner in GitLab as protected, locked to the project and with its neutral tags. With authentication tokens, tags are managed in GitLab; a local `tagList` does not register tags.
+6. Enable `features.gitlabRunner = true` only on machines that must run trusted jobs.
+7. Evaluate and build the configuration before activating it.
 
-Los deploy jobs CI permanecen bloqueados. No conceder `sudo nixos-rebuild` al usuario del Runner. El despliegue debe tener un mecanismo independiente y limitado.
+CI deploy jobs remain blocked. Do not grant `sudo nixos-rebuild` to the Runner user. Deployment needs an independent, limited mechanism.
 
-## Límites
+## Limits
 
-El executor `shell` ejecuta código directamente en el host bajo el usuario del Runner y ofrece aislamiento limitado. Usarlo exclusivamente para código confiable; para contribuciones no confiables, utilizar un runner aislado/efímero.
+The `shell` executor runs code directly on the host as the Runner user and offers limited isolation. Use it only for trusted code; for untrusted contributions, use an isolated/ephemeral runner.
 
-El acceso a `/run/secrets` y la plantilla se limita al usuario y grupo del servicio. Los archivos cifrados no se descifran durante la evaluación Nix.
+Access to `/run/secrets` and the template is limited to the service user and group. Encrypted files are not decrypted during Nix evaluation.

@@ -29,8 +29,8 @@
     };
 
   cheatsheetDir = ./config/cheatsheets;
-  # Cada <app>.json de config/cheatsheets se enlaza solo en ~/.config/dms/cheatsheets.
-  # El nombre del archivo debe coincidir con lo que imprime get_app.sh de Sway.
+  # Each <app>.json in config/cheatsheets is linked on its own into ~/.config/dms/cheatsheets.
+  # The file name must match what the Sway get_app.sh prints.
   cheatsheets =
     lib.filterAttrs
     (name: type: type == "regular" && lib.hasSuffix ".json" name)

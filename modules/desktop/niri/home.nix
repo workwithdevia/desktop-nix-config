@@ -1,4 +1,4 @@
-# Traduce hosts/<host>/meta.nix (displays, keyboard) a niri.
+# Translates hosts/<host>/meta.nix (displays, keyboard) to niri.
 {
   config,
   hostMetadata,
@@ -27,7 +27,7 @@
     '')
     o.workspaces;
 
-  # Los workspaces fijados a un monitor van por nombre; el resto, por índice.
+  # Workspaces pinned to a monitor go by name; the rest, by index.
   workspaceRef = n:
     if builtins.elem n workspaceNames
     then ''"${toString n}"''

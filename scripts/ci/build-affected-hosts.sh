@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "Ejecuta dentro del repositorio." >&2
+  echo "Run this inside the repository." >&2
   exit 1
 }
 cd "$ROOT"
 for cmd in git nix jq; do command -v "$cmd" >/dev/null || {
-  echo "Falta $cmd" >&2
+  echo "Missing $cmd" >&2
   exit 1
 }; done
 # shellcheck source=scripts/ci/flake-inventory.sh
@@ -15,7 +15,7 @@ ALL=0
 LIST_ONLY=0
 BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-}}"
 HEAD="${CI_COMMIT_SHA:-HEAD}"
-usage() { echo "Uso: $0 [--all] [--list-only] [--base REV --head REV]"; }
+usage() { echo "Usage: $0 [--all] [--list-only] [--base REV --head REV]"; }
 while (($#)); do
   case "$1" in
     --all) ALL=1 ;;
@@ -41,7 +41,7 @@ while (($#)); do
       exit 0
       ;;
     *)
-      echo "Opción desconocida: $1" >&2
+      echo "Unknown option: $1" >&2
       usage >&2
       exit 2
       ;;
@@ -57,13 +57,13 @@ if ((ALL)); then
   GLOBAL=1
 else
   if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 || ! git rev-parse --verify "${HEAD}^{commit}" >/dev/null 2>&1; then
-    echo "No existe un rango Git comparable; por seguridad se construirán todos los hosts."
+    echo "There is no comparable Git range; building all hosts to be safe."
     GLOBAL=1
   else
     mapfile -d '' -t FILES < <(git diff --name-only -z "$BASE" "$HEAD")
     for path in "${FILES[@]}"; do
       case "$path" in
-        flake.nix | flake.lock | flake/* | modules/* | pkgs/* | packages/* | patches/* | overlays/*)
+        flake.nix | flake.lock | flake/* | modules/* | packages/* | overlays/*)
           GLOBAL=1
           ;;
         hosts/*)
@@ -91,7 +91,7 @@ fi
 AFFECTED=()
 for host in "${HOSTS[@]}"; do [[ -n "${SELECTED[$host]:-}" ]] && AFFECTED+=("$host"); done
 if ((${#AFFECTED[@]} == 0)); then
-  echo "Sin cambios que requieran build de toplevel; los checks siguen ejecutándose."
+  echo "No changes require a toplevel build; checks still run."
   exit 0
 fi
 echo "Hosts afectados: ${AFFECTED[*]}"

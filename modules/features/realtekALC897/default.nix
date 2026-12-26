@@ -1,4 +1,4 @@
 {
-  description = "Surround 4.0 para el códec Realtek ALC897.";
+  description = "4.0 surround for the Realtek ALC897 codec.";
   nixos = [./nixos.nix];
 }

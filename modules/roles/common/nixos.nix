@@ -1,4 +1,4 @@
-# Rol común — NixOS shared across all hosts
+# Common role — NixOS shared across all hosts
 {isLaptop, ...}: {
   imports = [
     ../../nixos/core/nix-daemon-access.nix
@@ -43,18 +43,18 @@
   };
 
   programs.chromium = {
-    enable = true; # solo activa las policies; el navegador lo instala Home Manager
+    enable = true; # only enables the policies; Home Manager installs the browser
     extraOpts = {
-      BackgroundModeEnabled = false; # sin procesos residuales al cerrar la ventana
-      EnableMediaRouter = false; # sin escaneo constante de Chromecast/mDNS
+      BackgroundModeEnabled = false; # no leftover processes after closing the window
+      EnableMediaRouter = false; # no constant Chromecast/mDNS scanning
       MetricsReportingEnabled = false;
       PromotionalTabsEnabled = false;
       ShoppingListEnabled = false;
 
-      # Quitadas a propósito para priorizar velocidad:
-      # HighEfficiencyModeEnabled = true; # descarta pestañas inactivas, recargan al volver
-      # NetworkPredictionOptions = 2;     # apaga la precarga: navegación más lenta (pero más privada)
-      # BuiltInDnsClientEnabled = false;  # el cliente DNS interno es asíncrono; forzar el del sistema no acelera
+      # Removed on purpose to prioritize speed:
+      # HighEfficiencyModeEnabled = true; # discards inactive tabs, which reload when revisited
+      # NetworkPredictionOptions = 2;     # disables preloading: slower browsing (but more private)
+      # BuiltInDnsClientEnabled = false;  # the internal DNS client is async; forcing the system one does not speed up
     };
   };
 }

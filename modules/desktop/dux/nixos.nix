@@ -3,13 +3,13 @@
   inputs,
   ...
 }: let
-  bitwardenPlugin = pkgs.callPackage ../../../pkgs/bitwarden-dankbar {
+  bitwardenPlugin = pkgs.callPackage ./bitwarden-dankbar {
     bitwardenSrc = inputs.bitwarden-dankbar;
   };
 in {
   imports = [../common/ssh-agent.nix];
 
-  # El plugin de Bitwarden crea este socket al desbloquear la bóveda.
+  # The Bitwarden plugin creates this socket when the vault is unlocked.
   my.desktop.sshAgentSocket = "qs-bitwarden-cli/ssh-agent.sock";
 
   my.persistence = let
@@ -25,7 +25,7 @@ in {
     requiredMounts = state;
   };
 
-  # Lo usa la barra de captura de pantalla.
+  # Used by the screen capture toolbar.
   programs.gpu-screen-recorder.enable = true;
 
   programs.dux-shell = {
@@ -68,7 +68,7 @@ in {
   };
 
   # Runtime dependencies used by Bitwarden Dankbar. Rust and Cargo are build
-  # inputs of pkgs/bitwarden-dankbar and are not installed into the workstation.
+  # inputs of ./bitwarden-dankbar and are not installed into the workstation.
   environment.systemPackages = with pkgs; [
     bitwarden-cli
     jq

@@ -63,19 +63,19 @@
 
         echo
         echo "=========================================="
-        echo "Extensión: $label"
+        echo "Extension: $label"
         echo "ID: $id"
         echo "=========================================="
 
         if [[ ! "$id" =~ ^[a-p]{32}$ ]]; then
-          echo "ERROR: Identificador inválido."
+          echo "ERROR: Invalid identifier."
           return 0
         fi
 
         crx_file="$CRX_DIR/$id.crx"
         descriptor_file="$DESCRIPTOR_DIR/$id.json"
 
-        # Consultar Google.
+        # Query Google.
         if ! metadata="$(
           curl \
             --fail \
@@ -101,7 +101,7 @@
       try:
           root = ET.fromstring(sys.stdin.read())
       except ET.ParseError as exc:
-          raise SystemExit(f"XML inválido: {exc}")
+          raise SystemExit(f"Invalid XML: {exc}")
 
       apps = [
           e for e in root.iter()
@@ -110,14 +110,14 @@
       ]
 
       if not apps:
-          raise SystemExit("Google no devolvió la extensión")
+          raise SystemExit("Google did not return the extension")
 
       app = apps[0]
 
       if app.attrib.get("status") != "ok":
           raise SystemExit(
-              "Google respondió app status="
-              + app.attrib.get("status", "desconocido")
+              "Google answered app status="
+              + app.attrib.get("status", "unknown")
           )
 
       checks = [
@@ -126,7 +126,7 @@
       ]
 
       if not checks:
-          raise SystemExit("No se recibió updatecheck")
+          raise SystemExit("No updatecheck received")
 
       check = checks[0]
       status = check.attrib.get("status", "")
@@ -142,22 +142,22 @@
       codebase = check.attrib.get("codebase", "")
 
       if not version or not codebase:
-          raise SystemExit("Metadatos de descarga incompletos")
+          raise SystemExit("Incomplete download metadata")
 
       if not codebase.startswith("https://"):
-          raise SystemExit("URL HTTPS inválida")
+          raise SystemExit("Invalid HTTPS URL")
 
       print(f"ok\t{version}\t{codebase}")
           ' "$id"
         )"; then
-          echo "AVISO: No se pudo consultar $label."
-          echo "Se conserva la instalación anterior."
+          echo "NOTICE: Could not query $label."
+          echo "Keeping the previous installation."
           return 0
         fi
 
         IFS=$'\t' read -r status version codebase <<< "$metadata"
 
-        # Leer descriptor existente.
+        # Read the existing descriptor.
         if [[ -f "$descriptor_file" ]]; then
           current_version="$(
             python3 - "$descriptor_file" <<'PY'
@@ -175,7 +175,7 @@
           )"
         fi
 
-        # Validar CRX existente.
+        # Validate the existing CRX.
         if [[ -s "$crx_file" ]] &&
           python3 - "$crx_file" <<'PY'
       import sys
@@ -191,21 +191,21 @@
 
         if [[ "$status" == "noupdate" ]]; then
           if [[ "$valid_crx" -eq 1 && -f "$descriptor_file" ]]; then
-            echo "Sin cambios: $label ($current_version)"
+            echo "No changes: $label ($current_version)"
           else
-            echo "AVISO: No existe una descarga local válida."
+            echo "NOTICE: There is no valid local download."
           fi
 
           return 0
         fi
 
-        echo "Versión disponible: $version"
+        echo "Available version: $version"
 
         if [[ "$current_version" == "$version" &&
               "$valid_crx" -eq 1 ]]; then
-          echo "Sin cambios: $label ($version)"
+          echo "No changes: $label ($version)"
         else
-          echo "Descargando $label..."
+          echo "Downloading $label..."
 
           tmp_crx="$(mktemp "$CRX_DIR/$id.XXXXXX")"
 
@@ -222,7 +222,7 @@
               --output "$tmp_crx"; then
 
             rm -f "$tmp_crx"
-            echo "AVISO: Falló la descarga de $label."
+            echo "NOTICE: Failed to download $label."
             return 0
           fi
 
@@ -231,11 +231,11 @@
 
       with open(sys.argv[1], "rb") as f:
           if f.read(4) != b"Cr24":
-              raise SystemExit("CRX inválido")
+              raise SystemExit("Invalid CRX")
       PY
           then
             rm -f "$tmp_crx"
-            echo "AVISO: CRX inválido para $label."
+            echo "NOTICE: Invalid CRX for $label."
             return 0
           fi
 
@@ -243,7 +243,7 @@
           mv -f "$tmp_crx" "$crx_file"
         fi
 
-        # Crear descriptor CRX.
+        # Create the CRX descriptor.
         tmp_descriptor="$(
           mktemp "$DESCRIPTOR_DIR/$id.XXXXXX"
         )"
@@ -272,19 +272,19 @@
         chmod 0644 "$tmp_descriptor"
         mv -f "$tmp_descriptor" "$descriptor_file"
 
-        echo "Preparada: $label ($version)"
+        echo "Prepared: $label ($version)"
       }
 
-      # Sincronizar las extensiones descargadas localmente.
+      # Synchronize the locally downloaded extensions.
       ${lib.concatMapStringsSep "\n" (
           extension: "sync_extension ${lib.escapeShellArg extension.id} ${lib.escapeShellArg extension.label}"
         )
         extensions}
 
-      # Delegar Bitwarden al actualizador nativo de Chromium.
+      # Delegate Bitwarden to the native Chromium updater.
       echo
       echo "=========================================="
-      echo "Configurando Bitwarden"
+      echo "Configuring Bitwarden"
       echo "=========================================="
 
       tmp_descriptor="$(
@@ -314,12 +314,12 @@
         "$tmp_descriptor" \
         "$DESCRIPTOR_DIR/${bitwardenId}.json"
 
-      echo "Bitwarden configurado mediante external_update_url."
-      echo "Chromium administrará su instalación y actualización."
+      echo "Bitwarden configured through external_update_url."
+      echo "Chromium will manage its installation and updates."
 
       echo
       echo "=========================================="
-      echo "Sincronización terminada."
+      echo "Synchronization finished."
       echo "=========================================="
     '';
   };
@@ -346,16 +346,16 @@ in {
     ];
   };
 
-  # Sincronización durante la activación de Home Manager.
+  # Synchronization during Home Manager activation.
   home.activation.syncChromiumExtensions = lib.hm.dag.entryAfter ["writeBoundary"] ''
     if ! ${syncChromiumExtensions}/bin/sync-chromium-extensions; then
-      echo "WARNING: Falló la sincronización de Chromium."
-      echo "Home Manager continuará con la activación."
+      echo "WARNING: Chromium synchronization failed."
+      echo "Home Manager will continue with the activation."
     fi
   '';
 
   systemd.user.services.chromium-extension-sync = {
-    Unit.Description = "Sincronizar extensiones de Ungoogled Chromium";
+    Unit.Description = "Synchronize Ungoogled Chromium extensions";
 
     Service = {
       Type = "oneshot";
@@ -364,7 +364,7 @@ in {
   };
 
   systemd.user.timers.chromium-extension-sync = {
-    Unit.Description = "Comprobación diaria de extensiones Chromium";
+    Unit.Description = "Daily check of Chromium extensions";
 
     Timer = {
       OnCalendar = "daily";

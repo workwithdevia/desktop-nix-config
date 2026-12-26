@@ -30,19 +30,19 @@ keybinds clear-defaults=true {
         bind "Alt 0" { ToggleFloatingPanes; }                         // Cmd O
         bind "Alt e" { CloseFocus; SwitchToMode "Normal"; }            // Cmd E
 
-        // Navegación de paneles con Alt + h, j, k, l (En lugar de flechas)
+        // Pane navigation with Alt + h, j, k, l (instead of arrows)
         bind "Alt h" { MoveFocusOrTab "Left"; }
         bind "Alt l" { MoveFocusOrTab "Right"; }
         bind "Alt k" { MoveFocus "Up"; }
         bind "Alt j" { MoveFocus "Down"; }
 
-        // Mover paneles con Super Shift + h, j, k, l
+        // Move panes with Super Shift + h, j, k, l
         bind "Super Shift h" { MovePane "Left"; }
         bind "Super Shift l" { MovePane "Right"; }
         bind "Super Shift k" { MovePane "Up"; }
         bind "Super Shift j" { MovePane "Down"; }
 
-        // Redimensionar con Ctrl Alt + h, j, k, l
+        // Resize with Ctrl Alt + h, j, k, l
         bind "Ctrl Alt h" { Resize "Left"; }
         bind "Ctrl Alt l" { Resize "Right"; }
         bind "Ctrl Alt k" { Resize "Up"; }
@@ -155,8 +155,8 @@ default_mode "normal"
 // Options:
 //   - true (default)
 //   - false
-// La selección con el mouse la hace Ghostty (ver mouse_bindings en Ghostty configuration).
-// Se deja en true solo para que la rueda haga scroll en Zellij.
+// Ghostty handles mouse selection (see mouse_bindings in the Ghostty configuration).
+// Left as true only so the wheel scrolls in Zellij.
 mouse_mode true
 
 // Configure the scroll back buffer size

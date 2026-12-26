@@ -1,19 +1,19 @@
-# Laptop: energía, térmica, disco y Bluetooth.
+# Laptop: power, thermals, disk and Bluetooth.
 {pkgs, ...}: {
-  # Reducir espera de systemd-boot.
+  # Reduce the systemd-boot wait.
   boot.loader.timeout = 3;
 
-  # SSD Ext4: evitar escrituras de atime.
+  # SSD Ext4: avoid atime writes.
   fileSystems."/".options = ["noatime"];
 
-  # Gestion termica preventiva para Intel.
+  # Preventive thermal management for Intel.
   services.thermald.enable = true;
   services.power-profiles-daemon.enable = true;
   services.upower.enable = true;
 
   # Intel HWP Dynamic Boost.
-  # Mejora temporalmente la respuesta de tareas que
-  # vuelven a ejecutarse despues de esperar operaciones de E/S.
+  # Temporarily improves the response of tasks that
+  # run again after waiting for I/O operations.
   systemd.services.intel-hwp-dynamic-boost = {
     description = "Intel HWP Dynamic Boost";
 
@@ -32,7 +32,7 @@
         NODE="/sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost"
 
         if [ ! -w "$NODE" ]; then
-          echo "HWP Dynamic Boost no es escribible."
+          echo "HWP Dynamic Boost is not writable."
           exit 1
         fi
 
@@ -41,11 +41,11 @@
         VALUE="$(${pkgs.coreutils}/bin/cat "$NODE")"
 
         if [ "$VALUE" != "1" ]; then
-          echo "No se pudo activar HWP Dynamic Boost."
+          echo "Could not enable HWP Dynamic Boost."
           exit 1
         fi
 
-        echo "Intel HWP Dynamic Boost activado: $VALUE"
+        echo "Intel HWP Dynamic Boost enabled: $VALUE"
       '';
     };
   };
