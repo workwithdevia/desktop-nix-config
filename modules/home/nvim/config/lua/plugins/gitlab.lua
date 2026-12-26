@@ -13,7 +13,7 @@ return {
     { "<leader>mM", function() require("gitlab").merge() end, desc = "MR: fusionar" },
   },
   config = function()
-    -- Reutiliza el token de glab; no queda guardado en el repo
+    -- Reuses the glab token; it is not stored in the repo
     if not vim.env.GITLAB_TOKEN then
       vim.env.GITLAB_TOKEN = vim.trim(vim.fn.system({ "glab", "config", "get", "token", "--host", "gitlab.com" }))
     end

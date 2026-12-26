@@ -6,7 +6,7 @@
   programs.zed-editor = {
     enable = true;
 
-    # Mantener settings.json completamente declarativo.
+    # Keep settings.json fully declarative.
     mutableUserSettings = false;
 
     extensions = [
@@ -16,7 +16,7 @@
       "make"
     ];
 
-    # Binarios disponibles para Zed y sus servidores LSP.
+    # Binaries available to Zed and its LSP servers.
     extraPackages = with pkgs; [
       nixd
       alejandra

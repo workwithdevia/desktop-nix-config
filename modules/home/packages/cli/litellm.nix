@@ -1,13 +1,13 @@
-# Gateway local LiteLLM para Pi Coding Agent.
+# Local LiteLLM gateway for Pi Coding Agent.
 #
-# Failover gratuito, conservando el orden original:
+# Free failover, keeping the original order:
 # 1. GroqCloud
 # 2. Cloudflare Workers AI
 # 3. Google Gemini API (opt-in)
 # 4. OpenRouter Free Models Router
 #
-# Todos los modelos se publican bajo el alias lógico definido en pi-models.nix.
-# Las credenciales proceden de SOPS y solo se exportan al proceso LiteLLM.
+# All models are published under the logical alias defined in pi-models.nix.
+# Credentials come from SOPS and are only exported to the LiteLLM process.
 {
   config,
   lib,
@@ -192,7 +192,7 @@
       ${envName}="$(< "$SECRET_PATH")"
       export ${envName}
       if [[ -z "''${${envName}:-}" ]]; then
-        echo "LiteLLM: el secreto ${secretName} está vacío." >&2
+        echo "LiteLLM: secret ${secretName} is empty." >&2
         exit 1
       fi
     '';
@@ -204,7 +204,7 @@
 
       ${exportSecret enableLiteLLM "litellm-master-key" "LITELLM_MASTER_KEY"}
       if [[ ! "$LITELLM_MASTER_KEY" =~ ^sk-.{32,}$ ]]; then
-        echo "LiteLLM: master key inválida." >&2
+        echo "LiteLLM: invalid master key." >&2
         exit 1
       fi
 

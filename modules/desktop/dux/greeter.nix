@@ -1,4 +1,4 @@
-# El compositor del greeter lo fija cada composición.
+# Each composition sets the greeter compositor.
 {hostMetadata, ...}: {
   services.displayManager.dux-greeter = {
     enable = true;

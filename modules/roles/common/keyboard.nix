@@ -1,4 +1,4 @@
-# Distribución definida en hosts/<host>/meta.nix (keyboard).
+# Layout defined in hosts/<host>/meta.nix (keyboard).
 {
   hostMetadata,
   lib,

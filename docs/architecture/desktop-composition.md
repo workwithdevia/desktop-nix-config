@@ -1,41 +1,43 @@
-# Composición de escritorios
+# Desktop composition
 
-`hosts/<host>/meta.nix` se valida con `flake/meta-schema.nix`.
+`hosts/<host>/meta.nix` is validated by `flake/meta-schema.nix`.
 
-| Campo                | Elige                     | Vive en                         |
-| -------------------- | ------------------------- | ------------------------------- |
-| `role`               | Forma física              | `modules/roles/<role>/`         |
-| `desktop`            | Composición de escritorio | `modules/desktop/compositions/` |
-| `users`              | Cuentas y preferencias    | `users/<usuario>/`              |
-| `features`           | Capacidades opcionales    | `modules/features/<nombre>/`    |
-| `defaultWorkProfile` | Modo de trabajo           | `modules/roles/common/`         |
+| Field                | Chooses                  | Lives in                        |
+| -------------------- | ------------------------ | ------------------------------- |
+| `role`               | Form factor              | `modules/roles/<role>/`         |
+| `desktop`            | Desktop composition      | `modules/desktop/compositions/` |
+| `users`              | Accounts and preferences | `users/<user>/`                 |
+| `features`           | Optional capabilities    | `modules/features/<name>/`      |
+| `defaultWorkProfile` | Work mode                | `modules/roles/common/`         |
 
-`primaryUser` (uno de `users`) es la cuenta del greeter y de AgroLab.
+`primaryUser` (one of `users`) is the greeter and AgroLab account.
 
-`nix flake check` compara las rutas persistidas de cada host con
-`hosts/<host>/persisted-paths.json`. Tras un cambio intencional:
+`nix flake check` compares the persisted paths of each host with
+`hosts/<host>/persisted-paths.json`. After an intentional change:
 `make persistence-update`.
 
-`displays` y `keyboard` se escriben una vez; cada compositor los traduce.
+`displays` and `keyboard` are written once; each compositor translates them.
 
-- Roles y composiciones comparten contrato: `default.nix` con `{ nixos; home; }`.
-- El rol fija hechos neutros (`my.desktop.hasBattery`, `my.desktop.touchpad`).
-- `modules/desktop/{sway,niri,dux,common}`: componentes. No se importan entre sí,
-  salvo contratos de `common`.
-- `modules/desktop/<componente>/options.nix`: preferencias declaradas en todos los
-  hosts, para que un usuario las fije aunque el host use otro escritorio.
-- Cada componente declara su persistencia en `my.persistence`.
+- Roles and compositions share a contract: `default.nix` with `{ nixos; home; }`.
+- The role sets neutral facts (`my.desktop.hasBattery`, `my.desktop.touchpad`).
+- `modules/desktop/{sway,niri,dux,common}`: components. They do not import each
+  other, except for `common` contracts.
+- `modules/desktop/<component>/options.nix`: preferences declared on every host,
+  so a user can set them even if the host uses another desktop.
+- Each component declares its persistence in `my.persistence`.
+- A package used by a single component lives next to it
+  (`modules/desktop/dux/bitwarden-dankbar/`).
 
-## Añadir piezas
+## Adding pieces
 
-- Escritorio: crea la composición y declara `my.desktop.sshAgentSocket` en NixOS
-  y Home Manager. `nix flake check` genera `composition-<nombre>`.
-- Feature: `modules/features/<nombre>/default.nix` con
-  `{ description; nixos ? []; home ? []; }`. Sus módulos se importan en todos los
-  hosts y deben activarse solo con `hostMetadata.features.<nombre>`.
-- Host: `nix run .#new-host -- <nombre> --role <rol> --desktop <comp> --user <u>`.
+- Desktop: create the composition and declare `my.desktop.sshAgentSocket` in NixOS
+  and Home Manager. `nix flake check` generates `composition-<name>`.
+- Feature: `modules/features/<name>/default.nix` with
+  `{ description; nixos ? []; home ? []; }`. Its modules are imported on every
+  host and must be enabled only through `hostMetadata.features.<name>`.
+- Host: `nix run .#new-host -- <name> --role <role> --desktop <comp> --user <u>`.
 
-## Diferencias de `niri-dux` frente a `sway-dux`
+## How `niri-dux` differs from `sway-dux`
 
-No replica el modo resize, `focus parent`, el cambio de layout ni el atajo de
-cheatsheets (`Ctrl+G`, depende de `swaymsg`).
+It does not replicate resize mode, `focus parent`, layout switching or the
+cheatsheets shortcut (`Ctrl+G`, which depends on `swaymsg`).

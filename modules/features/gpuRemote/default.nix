@@ -1,3 +1,3 @@
 {
-  description = "Consultas de GPU remota en el perfil SecurityAudit.";
+  description = "Remote GPU queries in the SecurityAudit profile.";
 }

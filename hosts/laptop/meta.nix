@@ -14,7 +14,7 @@
   homeTmpfsSize = "4G";
   defaultWorkProfile = "SecurityAudit";
   keyboard = {
-    layout = "es"; # compositor y consola
+    layout = "es"; # compositor and console
     systemLayout = "latam"; # X11/XWayland (services.xserver.xkb)
   };
   displays = {

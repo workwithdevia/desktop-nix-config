@@ -1,4 +1,4 @@
-# Composición de escritorio: solo ensambla componentes.
+# Desktop composition: only assembles components.
 {
   nixos = [
     ../../sway/nixos.nix

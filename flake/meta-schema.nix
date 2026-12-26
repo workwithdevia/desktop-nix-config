@@ -1,4 +1,4 @@
-# Esquema de hosts/<host>/meta.nix. Devuelve los metadatos validados y completos.
+# Schema of hosts/<host>/meta.nix. Returns the validated, complete metadata.
 {
   lib,
   discover,
@@ -49,12 +49,12 @@
 
   output = types.submodule {
     options = {
-      name = str "Nombre del conector (p. ej. eDP-1).";
+      name = str "Connector name (e.g. eDP-1).";
       width = mkOption {type = types.ints.positive;};
       height = mkOption {type = types.ints.positive;};
       x = int0;
       y = int0;
-      focus = bool "Monitor enfocado al iniciar la sesión.";
+      focus = bool "Monitor focused when the session starts.";
       workspaces = mkOption {
         type = types.listOf types.ints.positive;
         default = [];
@@ -64,24 +64,24 @@
 
   schema.options = {
     system = mkOption {type = types.enum ["x86_64-linux" "aarch64-linux"];};
-    stateVersion = str "Versión de estado de NixOS y Home Manager.";
+    stateVersion = str "NixOS and Home Manager state version.";
     hostAgeRecipient = nullable types.str;
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
     primaryUser = str "Cuenta principal: greeter, AgroLab y checks.";
     role = mkOption {type = types.enum discover.roles;};
     desktop = mkOption {type = types.enum discover.compositions;};
-    homeTmpfsSize = str "Tamaño del tmpfs de cada /home.";
+    homeTmpfsSize = str "Size of the tmpfs for each /home.";
     defaultWorkProfile = mkOption {type = types.enum discover.workProfiles;};
     features =
       lib.mapAttrs (_: feature: bool feature.description) discover.features;
     keyboard = {
-      layout = str "Distribución XKB del compositor.";
+      layout = str "XKB layout of the compositor.";
       variant = strOr "";
       options = strOr "";
-      numlock = bool "Activa NumLock al iniciar.";
-      # null: X11/XWayland usa la misma distribución que el compositor.
+      numlock = bool "Enables NumLock at startup.";
+      # null: X11/XWayland uses the same layout as the compositor.
       systemLayout = nullable types.nonEmptyStr;
-      # null: la consola usa la misma distribución que el compositor.
+      # null: the console uses the same layout as the compositor.
       consoleKeyMap = nullable types.nonEmptyStr;
     };
     displays = {
@@ -92,8 +92,8 @@
       };
       mirror = nullable (types.submodule {
         options = {
-          source = str "Monitor de origen.";
-          target = str "Monitor que muestra la copia.";
+          source = str "Source monitor.";
+          target = str "Monitor that shows the copy.";
         };
       });
     };
@@ -122,13 +122,13 @@
     meta.users;
 in
   if missing != []
-  then fail "faltan los campos obligatorios: ${lib.concatStringsSep ", " missing}"
+  then fail "missing required fields: ${lib.concatStringsSep ", " missing}"
   else if unknownUsers != []
-  then fail "usuarios sin users/<nombre>/{account,home}.nix: ${lib.concatStringsSep ", " unknownUsers}"
+  then fail "users without users/<name>/{account,home}.nix: ${lib.concatStringsSep ", " unknownUsers}"
   else if !(builtins.elem meta.primaryUser meta.users)
-  then fail "primaryUser (${meta.primaryUser}) debe estar en users"
+  then fail "primaryUser (${meta.primaryUser}) must be listed in users"
   else if !(lib.allUnique outputNames && lib.allUnique workspaces)
-  then fail "displays.outputs repite nombres o workspaces"
+  then fail "displays.outputs has duplicate names or workspaces"
   else if mirror != null && !(builtins.elem mirror.source outputNames && builtins.elem mirror.target outputNames)
-  then fail "displays.mirror debe referirse a monitores de displays.outputs"
+  then fail "displays.mirror must refer to monitors in displays.outputs"
   else builtins.deepSeq meta meta

@@ -1,4 +1,4 @@
-# Descubre los equipos: cada carpeta de hosts/ con su meta.nix es un host.
+# Discovers machines: each hosts/ folder with its meta.nix is a host.
 {inputs}: let
   inherit (inputs.nixpkgs) lib;
 
@@ -13,7 +13,7 @@
     lib.concatMap (feature: feature.${class}) (builtins.attrValues discover.features);
 
   mkHost = hostname: metadata: let
-    # Rol y composición comparten contrato: { nixos = [...]; home = [...]; }.
+    # Role and composition share a contract: { nixos = [...]; home = [...]; }.
     role = import (../modules/roles + "/${metadata.role}");
     desktop = import (../modules/desktop/compositions + "/${metadata.desktop}");
 

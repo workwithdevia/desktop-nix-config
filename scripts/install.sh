@@ -14,7 +14,7 @@ set -euo pipefail
 # 1. Configure variables
 REPO_URL="https://github.com/workwithdevia/desktop-nix-config"
 REPO_BRANCH="${REPO_BRANCH:-main}"
-# Fuera de /mnt: disko monta los discos nuevos encima de /mnt.
+# Outside /mnt: disko mounts the new disks on top of /mnt.
 TARGET_DIR="$(mktemp -d)/nix-config"
 NIX_FLAGS=(--extra-experimental-features "nix-command flakes")
 host_key=""
@@ -96,7 +96,7 @@ if [[ ! -d "$TARGET_DIR/hosts/$selected_host/disko" ]]; then
   exit 1
 fi
 
-# Antes de borrar discos: el host debe poder descifrar las contraseñas.
+# Before wiping disks: the host must be able to decrypt the passwords.
 nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
   bash "$TARGET_DIR/scripts/secrets/verify-user-password.sh" "$selected_host" "$host_key"
 
@@ -104,7 +104,7 @@ nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
 echo "--- Starting disko partitioning for [$selected_host] ---"
 nix "${NIX_FLAGS[@]}" run github:nix-community/disko -- --mode disko --flake "$TARGET_DIR#$selected_host"
 
-# La clave debe existir antes de la primera activación (neededForUsers).
+# The key must exist before the first activation (neededForUsers).
 install -d -m 0755 /mnt/etc/ssh
 install -m 0600 "$host_key" /mnt/etc/ssh/ssh_host_ed25519_key
 install -m 0644 "$host_key.pub" /mnt/etc/ssh/ssh_host_ed25519_key.pub
@@ -113,7 +113,7 @@ install -m 0644 "$host_key.pub" /mnt/etc/ssh/ssh_host_ed25519_key.pub
 echo "--- Installing NixOS for [$selected_host] ---"
 nixos-install --no-root-passwd --flake "$TARGET_DIR#$selected_host"
 
-# nixos-install no falla si la activación falla: se comprueba aquí.
+# nixos-install does not fail when activation fails: it is checked here.
 users="$(nix "${NIX_FLAGS[@]}" eval --raw --file "$TARGET_DIR/hosts/$selected_host/meta.nix" users \
   --apply 'builtins.concatStringsSep " "')"
 for user in $users; do

@@ -1,4 +1,4 @@
-# Laptop: idioma (es_CO) y documentación.
+# Laptop: language (es_CO) and documentation.
 {pkgs, ...}: {
   i18n.defaultLocale = "es_CO.UTF-8";
 

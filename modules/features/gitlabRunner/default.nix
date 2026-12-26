@@ -1,4 +1,4 @@
 {
-  description = "GitLab Runner sin privilegios.";
+  description = "Unprivileged GitLab Runner.";
   nixos = [./nixos.nix];
 }

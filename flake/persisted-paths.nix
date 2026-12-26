@@ -1,4 +1,4 @@
-# Rutas persistidas de un host (sistema y usuarios), ordenadas por raíz.
+# Persisted paths of a host (system and users), sorted by root.
 {lib}: config: let
   sorted = lib.sort builtins.lessThan;
 in

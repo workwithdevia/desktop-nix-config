@@ -1,9 +1,9 @@
-# Contraseñas declarativas de las cuentas de cada host.
+# Declarative passwords for the accounts of each host.
 #
-# El hash vive en hosts/<host>/system-secrets.yaml (SOPS), bajo
-# users/<usuario>/password-hash, cifrado para tu clave de edición y para la
-# clave SSH del host. sops-nix lo descifra (neededForUsers) antes de que
-# NixOS cree las cuentas.
+# The hash lives in hosts/<host>/system-secrets.yaml (SOPS), under
+# users/<user>/password-hash, encrypted for your editing key and for the
+# host SSH key. sops-nix decrypts it (neededForUsers) before NixOS
+# creates the accounts.
 {
   config,
   lib,
@@ -24,7 +24,7 @@
   names = predicate: lib.concatStringsSep ", " (builtins.attrNames (lib.filterAttrs predicate normalUsers));
 
   withoutPassword = names (_: user: user.hashedPasswordFile == null);
-  # Estas opciones tienen prioridad distinta o dejan la contraseña en el store.
+  # These options have a different priority or leave the password in the store.
   otherSources = names (_: user:
     user.password
     != null
@@ -35,25 +35,25 @@
 in {
   config = lib.mkMerge [
     {
-      # La contraseña declarada se aplica en cada activación, no solo al crear.
+      # The declared password is applied on every activation, not only on creation.
       users.mutableUsers = false;
 
       assertions = [
         {
           assertion = provisioned;
-          message = "Faltan las contraseñas de '${hostname}'. Ejecuta: scripts/secrets/set-user-password.sh --host ${hostname} --user ${principal} --host-pubkey <ssh_host_ed25519_key.pub> (y haz 'git add' de los archivos).";
+          message = "Passwords are missing for '${hostname}'. Run: scripts/secrets/set-user-password.sh --host ${hostname} --user ${principal} --host-pubkey <ssh_host_ed25519_key.pub> (and 'git add' the files).";
         }
         {
           assertion = withoutPassword == "";
-          message = "Cuentas normales sin hashedPasswordFile: ${withoutPassword}. Añádelas a 'users' en hosts/${hostname}/meta.nix.";
+          message = "Normal accounts without hashedPasswordFile: ${withoutPassword}. Add them to 'users' in hosts/${hostname}/meta.nix.";
         }
         {
           assertion = otherSources == "";
-          message = "Usa solo hashedPasswordFile (SOPS) en: ${otherSources}.";
+          message = "Use only hashedPasswordFile (SOPS) in: ${otherSources}.";
         }
         {
           assertion = builtins.elem "wheel" config.users.users.${principal}.extraGroups;
-          message = "El usuario principal '${principal}' debe pertenecer a wheel: root está bloqueado.";
+          message = "Primary user '${principal}' must belong to wheel: root is locked.";
         }
       ];
     }

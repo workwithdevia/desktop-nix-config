@@ -2,7 +2,7 @@
   fonts.fontconfig = {
     enable = true;
 
-    # Fallback para los iconos Nerd Font utilizados por DankMaterialShell
+    # Fallback for the Nerd Font icons used by DankMaterialShell
     configFile."99-google-sans-flex-nerd-fallback.conf" = {
       target = "99-google-sans-flex-nerd-fallback.conf";
 

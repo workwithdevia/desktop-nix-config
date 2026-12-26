@@ -5,34 +5,34 @@
   ...
 }: let
   # ============================================================
-  # PARAMETROS GENERALES
+  # GENERAL PARAMETERS
   # ============================================================
-  # Limitador LADSPA (swh-plugins) con ganancia de entrada.
+  # LADSPA limiter (swh-plugins) with input gain.
   enableLimiter = true;
   limiterPlugin = "${pkgs.ladspaPlugins}/lib/ladspa/fast_lookahead_limiter_1913.so";
 
-  # Techo del limitador en dBFS.
+  # Limiter ceiling in dBFS.
   limitDb = -1.0;
 
-  # Modo que se aplica automaticamente al iniciar sesion:
+  # Mode applied automatically at login:
   # "music" | "cine" | "usb-jack"
   defaultMode = "music";
 
   # ============================================================
-  # PERFILES DE SURROUND (4.0: FL FR RL RR)
+  # SURROUND PROFILES (4.0: FL FR RL RR)
   #
-  #   RL = retardo( filtros( rearSame*L + rearOpp*R ) )
-  #   RR = retardo( filtros( rearSame*R + rearOpp*L ) )
+  #   RL = delay( filters( rearSame*L + rearOpp*R ) )
+  #   RR = delay( filters( rearSame*R + rearOpp*L ) )
   #
-  # makeupDb : ganancia general (bajar si suena aplastado)
-  # rearDb   : ganancia extra solo para los traseros
-  # bassCutHz: corta graves que los parlantes de 3 W no reproducen
+  # makeupDb : overall gain (lower it if it sounds squashed)
+  # rearDb   : extra gain for the rear speakers only
+  # bassCutHz: cuts bass that the 3 W speakers cannot reproduce
   # ============================================================
 
   profiles = {
     music = {
       nodeName = "realtek_surround_music";
-      description = "Surround Musica 4.0";
+      description = "Surround Music 4.0";
       priority = 1200;
 
       makeupDb = 9.0;
@@ -54,7 +54,7 @@
 
     cine = {
       nodeName = "realtek_surround_cine";
-      description = "Surround Cine 4.0";
+      description = "Surround Movie 4.0";
       priority = 1100;
 
       makeupDb = 10.0;
@@ -65,7 +65,7 @@
       trebleHz = 8000.0;
       trebleDb = 1.0;
 
-      # Refuerza las voces (centro fantasma).
+      # Reinforces voices (phantom center).
       dialogGain = 0.6;
 
       rearSame = 1.00;
@@ -77,8 +77,8 @@
   };
 
   # ============================================================
-  # GENERADOR DE FILTER-CHAIN
-  # Entrada estereo -> DSP -> sink fisico realtek_surround_40.
+  # FILTER-CHAIN GENERATOR
+  # Stereo input -> DSP -> physical sink realtek_surround_40.
   # ============================================================
 
   mkSurround = p: let
@@ -126,7 +126,7 @@
       })
       (builtins.length names - 1);
 
-    # Etapa de salida estereo (limitador con ganancia).
+    # Stereo output stage (limiter with gain).
     stage = name: gainDb:
       if enableLimiter
       then {
@@ -227,7 +227,7 @@
       ]
       ++ dialogNodes
       ++ [
-        # Frontales: corte de subgraves + brillo.
+        # Front: sub-bass cut + brightness.
         (bq "fHpL" "bq_highpass" {
           "Freq" = p.bassCutHz;
           "Q" = 0.707;
@@ -247,11 +247,11 @@
           "Gain" = p.trebleDb;
         })
 
-        # Matriz trasera.
+        # Rear matrix.
         (mix "mixRL" p.rearSame p.rearOpp)
         (mix "mixRR" p.rearSame p.rearOpp)
 
-        # Trasero izquierdo.
+        # Rear left.
         (bq "rHpL" "bq_highpass" {
           "Freq" = p.rearHpHz;
           "Q" = 0.707;
@@ -270,7 +270,7 @@
         })
         (delay "rDelL" p.rearDelayS)
 
-        # Trasero derecho (all-pass distintos para decorrelar).
+        # Rear right (different all-pass filters to decorrelate).
         (bq "rHpR" "bq_highpass" {
           "Freq" = p.rearHpHz;
           "Q" = 0.707;
@@ -365,11 +365,11 @@
 
       "playback.props" = {
         "node.name" = "effect_output.${p.nodeName}";
-        "node.description" = "${p.description} (salida)";
+        "node.description" = "${p.description} (output)";
         "node.passive" = true;
         "node.autoconnect" = true;
         "target.object" = "realtek_surround_40";
-        # No restaurar un volumen viejo en la salida del DSP.
+        # Do not restore an old volume on the DSP output.
         "state.restore-props" = false;
         "audio.channels" = 4;
         "audio.position" = ["FL" "FR" "RL" "RR"];
@@ -379,8 +379,8 @@
   };
 
   # ============================================================
-  # ALC897: modo inicial = USB + JACK frontal
-  # Corre ANTES de que pipewire-pulse abra el PCM de 4 canales.
+  # ALC897: initial mode = USB + front JACK
+  # Runs BEFORE pipewire-pulse opens the 4-channel PCM.
   # ============================================================
 
   realtekMixerSetup = pkgs.writeShellScript "realtek-alc897-setup" ''
@@ -399,7 +399,7 @@
   '';
 
   # ============================================================
-  # Selector de perfiles:
+  # Profile selector:
   #   realtek-audio-mode usb-jack|music|cine  (surround = music)
   # ============================================================
 
@@ -413,7 +413,7 @@
     GREP="${pkgs.gnugrep}/bin/grep"
 
     if [ "$#" -ne 1 ]; then
-      echo "Uso: realtek-audio-mode usb-jack|music|cine"
+      echo "Usage: realtek-audio-mode usb-jack|music|cine"
       exit 2
     fi
 
@@ -432,7 +432,7 @@
         "$SLEEP" 1
       done
 
-      echo "ERROR: No se encontro el sink $wanted" >&2
+      echo "ERROR: Sink $wanted not found" >&2
       "$PACTL" list short sinks >&2
       return 1
     }
@@ -444,7 +444,7 @@
       "$AMIXER" -c PCH sset 'Front' 87 unmute
       "$AMIXER" -c PCH sset 'Surround' 87 unmute
 
-      # El sink fisico tambien debe estar al 100%.
+      # The physical sink must also be at 100%.
       wait_for_sink realtek_surround_40
       "$PACTL" set-sink-mute realtek_surround_40 0
       "$PACTL" set-sink-volume realtek_surround_40 100%
@@ -462,7 +462,7 @@
     case "$1" in
 
       usb-jack)
-        echo "Activando USB + JACK frontal..."
+        echo "Enabling USB + front JACK..."
 
         "$AMIXER" -c PCH sset 'Headphone' 87 unmute
         "$AMIXER" -c PCH sset 'Front' 0 mute
@@ -476,24 +476,24 @@
         ;;
 
       music | surround)
-        echo "Activando Surround 4.0 (musica)..."
+        echo "Enabling Surround 4.0 (music)..."
         activate_surround ${profiles.music.nodeName}
         ;;
 
       cine)
-        echo "Activando Surround 4.0 (cine)..."
+        echo "Enabling Surround 4.0 (cine)..."
         activate_surround ${profiles.cine.nodeName}
         ;;
 
       *)
-        echo "Modo desconocido: $1"
-        echo "Opciones: usb-jack | music | cine"
+        echo "Unknown mode: $1"
+        echo "Options: usb-jack | music | cine"
         exit 2
         ;;
     esac
 
     echo
-    echo "========== MODO ACTIVADO =========="
+    echo "========== MODE ENABLED =========="
     "$PACTL" info | "$GREP" 'Default Sink:'
     "$AMIXER" -c PCH sget 'Headphone'
     "$AMIXER" -c PCH sget 'Front'
@@ -566,7 +566,7 @@ in
           ];
         };
 
-        # 2. SURROUND VIRTUAL 4.0: MUSICA Y CINE
+        # 2. VIRTUAL SURROUND 4.0: MUSIC AND MOVIES
         "30-realtek-surround-filter-chains" = {
           "context.modules" = [
             (mkSurround profiles.music)
@@ -575,7 +575,7 @@ in
         };
       };
 
-      # 3. SINK ALSA FISICO REALTEK (unico que abre el PCM de 4 canales)
+      # 3. PHYSICAL REALTEK ALSA SINK (the only one that opens the 4-channel PCM)
       extraConfig.pipewire-pulse."20-realtek-hardware" = {
         "pulse.cmd" = [
           {
@@ -594,12 +594,12 @@ in
         ];
       };
 
-      # 4. WIREPLUMBER: sacar la tarjeta Realtek de su gestion.
-      #    El PCM lo abre module-alsa-sink y el mezclador lo manejas tu con
-      #    amixer; si WirePlumber (ACP) tambien la gestiona, restaura rutas /
-      #    volumenes guardados y pisa tus valores despues de que arranca.
-      #    OJO: esto tambien quita el microfono / line-in de esa tarjeta.
-      #    Verifica el nombre con:  pactl list cards short
+      # 4. WIREPLUMBER: stop it from managing the Realtek card.
+      #    module-alsa-sink opens the PCM and you control the mixer with
+      #    amixer; if WirePlumber (ACP) also manages it, it restores saved routes /
+      #    volumes and overwrites your values after it starts.
+      #    NOTE: this also removes the microphone / line-in of that card.
+      #    Check the name with:  pactl list cards short
       wireplumber.extraConfig."10-disable-realtek-card" = {
         "monitor.alsa.rules" = [
           {
@@ -620,10 +620,10 @@ in
     };
 
     # ============================================================
-    # SERVICIOS DE USUARIO
+    # USER SERVICES
     # ============================================================
     systemd.user.services = {
-      # 1) Prepara el mezclador ALSA (Channel Mode 4ch, volumenes).
+      # 1) Prepares the ALSA mixer (Channel Mode 4ch, volumes).
       realtek-alc897-mixer = {
         description = "Configure Realtek ALC897 output routing";
 
@@ -636,16 +636,16 @@ in
         };
       };
 
-      # 2) pipewire-pulse (quien abre hw:PCH,0 a 4 canales) espera al
-      #    mezclador, sin importar quien lo arranque ni cuando.
+      # 2) pipewire-pulse (which opens hw:PCH,0 with 4 channels) waits for the
+      #    mixer, no matter who starts it or when.
       pipewire-pulse = {
         wants = ["realtek-alc897-mixer.service"];
         after = ["realtek-alc897-mixer.service"];
       };
 
-      # 3) Aplica el modo elegido cuando el stack de audio ya esta arriba.
+      # 3) Applies the chosen mode once the audio stack is up.
       realtek-audio-mode-login = {
-        description = "Aplicar modo de audio Realtek al iniciar sesion";
+        description = "Apply Realtek audio mode at login";
 
         wantedBy = ["default.target"];
 
@@ -665,7 +665,7 @@ in
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
-          # Margen para que WirePlumber termine de enlazar nodos.
+          # Margin for WirePlumber to finish linking nodes.
           ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
           ExecStart = "${realtekAudioMode}/bin/realtek-audio-mode ${defaultMode}";
         };

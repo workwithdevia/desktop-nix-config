@@ -25,7 +25,7 @@
     RM=${pkgs.coreutils}/bin/rm
     SLEEP=${pkgs.coreutils}/bin/sleep
 
-    echo "Restaurando $IFACE a managed..."
+    echo "Restoring $IFACE to managed..."
 
     if [ ! -e "/sys/class/net/$IFACE" ]; then
       "$RM" -f "$STATE"
@@ -52,7 +52,7 @@
     fi
 
     "$RM" -f "$STATE"
-    echo "Restauracion finalizada."
+    echo "Restore finished."
   '';
 
   enableMonitor = pkgs.writeShellScript "rtl8723de-enable-monitor" ''
@@ -71,28 +71,28 @@
     GREP=${pkgs.gnugrep}/bin/grep
     RESTORE=${restoreManaged}
 
-    echo "Comprobando interfaz..."
+    echo "Checking interface..."
 
     if [ ! -e "/sys/class/net/$IFACE" ]; then
-      echo "ERROR: Interfaz $IFACE inexistente."
+      echo "ERROR: Interface $IFACE does not exist."
       exit 1
     fi
 
     DRIVER="$("$READLINK" -f "/sys/class/net/$IFACE/device/driver" || true)"
     case "$DRIVER" in
       */rtw88_8723de)
-        echo "RTL8723DE detectada."
+        echo "RTL8723DE detected."
         ;;
       *)
-        echo "ERROR: Controlador inesperado: $DRIVER"
+        echo "ERROR: Unexpected driver: $DRIVER"
         exit 1
         ;;
     esac
 
     CURRENT="$("$IW" dev "$IFACE" info | "$AWK" '$1 == "type" {print $2; exit}')"
     if [ "$CURRENT" = "monitor" ]; then
-      echo "ERROR: $IFACE ya esta en monitor fuera del servicio."
-      echo "Restaura primero el modo managed y vuelve a ejecutar wifi-monitor start."
+      echo "ERROR: $IFACE is already in monitor mode outside the service."
+      echo "Restore managed mode first, then run wifi-monitor start again."
       exit 1
     fi
 
@@ -101,8 +101,8 @@
     AP_FREQUENCY="$(printf '%s\n' "$LINK_INFO" | "$AWK" '$1 == "freq:" {print $2; exit}')"
 
     if [ -z "$FIXED_CHANNEL" ] && [ -z "$AP_FREQUENCY" ]; then
-      echo "ERROR: No hay una conexion Wi-Fi activa para detectar el canal."
-      echo "Conectate primero a tu AP o configura my.wifiMonitor.channel."
+      echo "ERROR: There is no active Wi-Fi connection to detect the channel."
+      echo "Connect to your AP first or configure my.wifiMonitor.channel."
       exit 1
     fi
 
@@ -110,7 +110,7 @@
     PROFILE="''${PROFILE:---}"
 
     if [ -e "$STATE" ]; then
-      echo "ERROR: Existe estado previo en $STATE. Ejecuta wifi-monitor stop o revisa el estado del servicio."
+      echo "ERROR: Previous state exists in $STATE. Run wifi-monitor stop or check the service status."
       exit 1
     fi
 
@@ -121,28 +121,28 @@
       STATUS=$?
       trap - EXIT
       if [ "$STATUS" -ne 0 ]; then
-        echo "Fallo detectado. Restaurando Wi-Fi..."
+        echo "Failure detected. Restoring Wi-Fi..."
         "$RESTORE" || true
       fi
       exit "$STATUS"
     }
     trap restore_on_failure EXIT
 
-    echo "Desconectando NetworkManager..."
+    echo "Disconnecting NetworkManager..."
     "$NMCLI" device disconnect "$IFACE" || true
     "$NMCLI" device set "$IFACE" managed no
     "$IP" link set "$IFACE" down
 
-    echo "Activando modo monitor..."
+    echo "Enabling monitor mode..."
     "$IW" dev "$IFACE" set type monitor
     "$IP" link set "$IFACE" up
 
     if [ -n "$FIXED_CHANNEL" ]; then
-      echo "Fijando canal configurado: $FIXED_CHANNEL"
+      echo "Setting configured channel: $FIXED_CHANNEL"
       "$IW" dev "$IFACE" set channel "$FIXED_CHANNEL"
       EXPECTED_CHANNEL="$FIXED_CHANNEL"
     else
-      echo "Siguiendo la frecuencia del AP asociado: $AP_FREQUENCY MHz"
+      echo "Following the frequency of the associated AP: $AP_FREQUENCY MHz"
       "$IW" dev "$IFACE" set freq "$AP_FREQUENCY"
       EXPECTED_CHANNEL=""
     fi
@@ -152,16 +152,16 @@
 
     if [ -n "$EXPECTED_CHANNEL" ]; then
       if ! printf '%s\n' "$INFO" | "$GREP" -Eq "channel $EXPECTED_CHANNEL \("; then
-        echo "ERROR: La interfaz no quedo en el canal $EXPECTED_CHANNEL."
+        echo "ERROR: The interface did not end up on channel $EXPECTED_CHANNEL."
         exit 1
       fi
     elif ! printf '%s\n' "$INFO" | "$GREP" -Fq "($AP_FREQUENCY MHz)"; then
-      echo "ERROR: La interfaz no quedo en la frecuencia $AP_FREQUENCY MHz."
+      echo "ERROR: The interface did not end up on frequency $AP_FREQUENCY MHz."
       exit 1
     fi
 
     trap - EXIT
-    echo "MONITOR ACTIVADO. Canal/frecuencia verificados."
+    echo "MONITOR ENABLED. Channel/frequency verified."
   '';
 
   monitorCli = pkgs.writeShellApplication {

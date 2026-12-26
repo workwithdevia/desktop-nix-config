@@ -3,8 +3,8 @@
 # Make sure user PATH is loaded if dms/jq are in ~/.nix-profile/bin or ~/.local/bin
 export PATH="$HOME/.nix-profile/bin:$HOME/.local/bin:$PATH"
 
-# Imprime el nombre de la cheatsheet (config/cheatsheets/<nombre>.json) que
-# corresponde a la ventana enfocada. Si algún programa no sale, mira su id con:
+# Prints the name of the cheatsheet (config/cheatsheets/<name>.json) that
+# matches the focused window. If a program does not show up, find its id with:
 #   swaymsg -t get_tree | jq '..|select(.focused?==true)|{app_id,class:.window_properties.class,name}'
 APP=$(swaymsg -t get_tree | jq -r '
   {

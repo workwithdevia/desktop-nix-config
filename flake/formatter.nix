@@ -17,7 +17,7 @@ pkgs.writeShellApplication {
     fi
 
     if (($# > 0)); then
-      printf 'Argumento no reconocido: %s\n' "$1" >&2
+      printf 'Unrecognized argument: %s\n' "$1" >&2
       exit 2
     fi
 

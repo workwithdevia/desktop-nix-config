@@ -9,7 +9,7 @@
   homeTmpfsSize = "4G";
   defaultWorkProfile = "Development";
   keyboard.layout = "es";
-  # Ejemplo de monitor:
+  # Monitor example:
   # { name = "eDP-1"; width = 1920; height = 1080; workspaces = [1]; }
   displays.outputs = [];
 }

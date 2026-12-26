@@ -30,7 +30,7 @@ in {
 
   config = lib.mkIf cfg.enable {
     # ============================================================
-    # KERNEL MODULE & PACKAGES (Nativo de NixOS)
+    # KERNEL MODULE & PACKAGES (native to NixOS)
     # ============================================================
 
     # Install the 'droidcam' package and load 'v4l2loopback' automatically.
