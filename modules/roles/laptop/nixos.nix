@@ -4,6 +4,7 @@
     ../common/nixos.nix
     ../common/work-modes.nix
     ./power.nix
+    ./luks-tpm.nix
     ./locale.nix
   ];
 

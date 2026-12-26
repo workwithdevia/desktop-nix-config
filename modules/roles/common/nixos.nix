@@ -1,11 +1,10 @@
 # Common role — NixOS shared across all hosts
-{isLaptop, ...}: {
+{
   imports = [
     ../../nixos/core/nix-daemon-access.nix
     ../../nixos
     ../../nixos/virtualisation/podman.nix
     ../../nixos/core/security-cis.nix
-    ../../nixos/core/luks-tpm.nix
     ../../nixos/core/wifi.nix
     ./keyboard.nix
   ];
@@ -18,8 +17,6 @@
     enableAppArmor = true;
     enableKernelHardening = true;
     enableFirewallStrict = true;
-    # Enable auditd only on desktops (lower battery overhead on the laptop).
-    enableAuditd = !isLaptop;
     enableOpenSSH = true;
     enableFail2ban = true;
   };

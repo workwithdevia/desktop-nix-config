@@ -1,5 +1,5 @@
 {...}: {
-  imports = [../common-user/home.nix];
+  imports = [../../modules/users/admin-home.nix];
 
   programs.git.settings.user = {
     name = "Jorge Devia";

@@ -19,6 +19,7 @@ in {
   imports = [
     ../../home
     ../../home/packages
+    ./sops-identity.nix
     ../../desktop/common/ssh-agent.nix
   ];
 
@@ -35,7 +36,7 @@ in {
   # Public age-plugin-sshagent descriptor (fingerprint + salt).
   # Safe to version: no private key material is stored here.
   home.file.".config/sops/age/nix.age-plugin-sshagent.identity".source =
-    ./age/nix.age-plugin-sshagent.identity;
+    config.my.sopsIdentity.descriptor;
 
   # SOPS / age configuration.
   sops.age = {
@@ -87,7 +88,7 @@ in {
         identity_file="${ageIdentityFile}"
         ready_marker="$XDG_RUNTIME_DIR/sops-nix-user-secrets.ready"
         rm -f "$ready_marker"
-        expected_fingerprint="SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
+        expected_fingerprint="${config.my.sopsIdentity.fingerprint}"
 
         echo "Waiting for Bitwarden SSH agent and identity desktop nix..."
 

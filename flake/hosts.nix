@@ -21,7 +21,6 @@
 
     specialArgs = {
       inherit inputs system hostname;
-      isLaptop = metadata.role == "laptop";
       hostMetadata = metadata;
     };
   in
@@ -38,7 +37,7 @@
           inputs.sops-nix.nixosModules.sops
           inputs.home-manager.nixosModules.home-manager
 
-          ({pkgs, ...}: {
+          {
             networking.hostName = hostname;
             sops = {
               # Encrypted host file; only ciphertext enters the Nix store.
@@ -48,33 +47,12 @@
             };
 
             nixpkgs.config.allowUnfree = true;
-
-            users.users =
-              lib.genAttrs metadata.users (name:
-                import (../users + "/${name}/account.nix") {inherit pkgs;});
-
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              backupFileExtension = "backup";
-              extraSpecialArgs = specialArgs;
-              sharedModules = [inputs.sops-nix.homeManagerModules.sops];
-
-              users = lib.genAttrs metadata.users (name: {
-                imports =
-                  role.home
-                  ++ [(../users + "/${name}/home.nix")]
-                  ++ discover.desktopOptions
-                  ++ featureModules "home"
-                  ++ desktop.home;
-
-                home = {
-                  username = name;
-                  homeDirectory = "/home/${name}";
-                  inherit (metadata) stateVersion;
-                };
-              });
-            };
+          }
+          (import ./users.nix {
+            inherit lib inputs discover hostname metadata specialArgs;
+            roleModules = role.home;
+            desktopModules = desktop.home;
+            featureModules = featureModules "home";
           })
         ];
     };
