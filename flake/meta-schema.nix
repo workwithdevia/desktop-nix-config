@@ -74,6 +74,14 @@
     defaultWorkProfile = mkOption {type = types.enum discover.workProfiles;};
     features =
       lib.mapAttrs (_: feature: bool feature.description) discover.features;
+    network = {
+      trustedSubnets = mkOption {
+        type = types.listOf types.nonEmptyStr;
+        default = [];
+        description = "Subnets fail2ban never bans.";
+      };
+      droidcamAddress = nullable types.nonEmptyStr;
+    };
     keyboard = {
       layout = str "XKB layout of the compositor.";
       variant = strOr "";
@@ -129,6 +137,8 @@ in
   then fail "primaryUser (${meta.primaryUser}) must be listed in users"
   else if !(lib.allUnique outputNames && lib.allUnique workspaces)
   then fail "displays.outputs has duplicate names or workspaces"
+  else if meta.features.droidcam && meta.network.droidcamAddress == null
+  then fail "features.droidcam needs network.droidcamAddress"
   else if mirror != null && !(builtins.elem mirror.source outputNames && builtins.elem mirror.target outputNames)
   then fail "displays.mirror must refer to monitors in displays.outputs"
   else builtins.deepSeq meta meta

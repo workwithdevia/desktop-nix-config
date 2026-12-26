@@ -15,7 +15,7 @@
       tqdm
     ]);
 
-  xuperApk = ./apks/Xuper.Hydra4KHDRMachoMiller.apk;
+  xuperApk = "/var/lib/waydroid-apks/xuper.apk";
   xuperPackage = "com.xuper.netxxus";
 
   installMarker = "/var/lib/waydroid/.xuper-installed";
@@ -128,7 +128,7 @@ in
       # ----------------------------------------------------------
 
       unitConfig = {
-        ConditionPathExists = "!${installMarker}";
+        ConditionPathExists = ["!${installMarker}" xuperApk];
       };
 
       path = with pkgs; [

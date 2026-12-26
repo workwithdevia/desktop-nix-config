@@ -13,5 +13,18 @@
 A user needs `account.nix` and `home.nix`, and must set `my.sopsIdentity`
 (importing `modules/users/admin-home.nix` does it for the current admins).
 
-Known limit: `hosts/<host>/secrets.yaml` is encrypted for one editing key.
-A second person with their own key needs their own secrets file.
+## Secrets per user
+
+`hosts/<host>/secrets.yaml` is shared. A user with their own editing key uses
+`hosts/<host>/users/<user>.secrets.yaml` instead: add a matching rule to
+`.sops.yaml`, create the file with `sops` and `git add` it. It replaces the
+shared file, so it must hold every secret that user declares.
+
+## Network
+
+`network.trustedSubnets` and `network.droidcamAddress` live in each `meta.nix`.
+
+## Waydroid
+
+The APK is not versioned. Copy it to `/var/lib/waydroid-apks/xuper.apk`;
+without it, the initialization service is skipped.

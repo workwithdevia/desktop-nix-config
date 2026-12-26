@@ -9,6 +9,7 @@
     gitlabRunner = false;
     realtekALC897 = true;
   };
+  network.trustedSubnets = ["192.168.40.0/24"];
   role = "laptop";
   desktop = "sway-dux";
   homeTmpfsSize = "4G";

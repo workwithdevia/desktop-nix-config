@@ -30,6 +30,7 @@ in {
 
     users = forEachUser (name: let
       hostOverride = hostDir + "/users/${name}.nix";
+      ownSecrets = hostDir + "/users/${name}.secrets.yaml";
     in {
       imports =
         roleModules
@@ -39,8 +40,11 @@ in {
         ++ desktopModules
         ++ lib.optional (builtins.pathExists hostOverride) hostOverride;
 
-      # Encrypted Home Manager secrets of this machine.
-      sops.defaultSopsFile = hostDir + "/secrets.yaml";
+      # Encrypted Home Manager secrets: the user's own file, else the host's.
+      sops.defaultSopsFile =
+        if builtins.pathExists ownSecrets
+        then ownSecrets
+        else hostDir + "/secrets.yaml";
 
       home = {
         username = name;
