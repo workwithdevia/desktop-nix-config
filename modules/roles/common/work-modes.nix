@@ -1,26 +1,20 @@
+# Base system = profiles.default; the other built profiles are specialisations.
 {
   config,
   lib,
-  hostMetadata ? {},
+  hostMetadata,
   ...
 }: let
   packageModules = import ./work-profile-packages.nix;
 
-  defaultProfile = hostMetadata.defaultWorkProfile or "Development";
+  inherit (hostMetadata.profiles) build default;
 
   specialisations =
-    builtins.removeAttrs packageModules [defaultProfile];
+    lib.filterAttrs (name: _: name != default && builtins.elem name build) packageModules;
 in {
-  assertions = [
-    {
-      assertion = builtins.hasAttr defaultProfile packageModules;
-      message = "Invalid defaultWorkProfile: ${defaultProfile}";
-    }
-  ];
+  system.nixos.label = "NixOS-${config.system.nixos.version}-${default}";
 
-  system.nixos.label = "NixOS-${config.system.nixos.version}-${defaultProfile}";
-
-  home-manager.extraSpecialArgs.workProfile = defaultProfile;
+  home-manager.extraSpecialArgs.workProfile = default;
 
   specialisation =
     lib.mapAttrs (name: _: {

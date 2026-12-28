@@ -1,5 +1,6 @@
-# Desktop role: physical form factor. The composition provides the desktop environment.
 {
+  kind = "formFactor";
+  description = "Stationary workstation.";
+  features = ["auditd" "winapps"];
   nixos = [./nixos.nix];
-  home = [./home.nix];
 }

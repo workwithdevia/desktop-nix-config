@@ -61,7 +61,7 @@ The system uses NixOS specialisations to offer the modes in the boot menu. Older
 
 `modules/nixos/` contains system modules for security, audio, networking, secrets, virtualisation, and services. Modules in `modules/desktop/` use the official nixpkgs integrations for Dux Calendar, Dux Search, Dux Files, and Dux Shell, including the services and desktop integrations supported by NixOS. Dux Shell comes from nixpkgs; the flake has no DMS inputs. The module and its service are configured in `dux-shell.nix`; user settings remain in Home Manager, and the Docker Manager plugin has its own hash-pinned source.
 
-Roles are in `modules/roles/` (`common`, `desktop`, `laptop`). Desktop components and compositions are in `modules/desktop/`; each host selects one with `desktop` in `meta.nix`. See `docs/architecture/desktop-composition.md`.
+Roles are in `modules/roles/` (`common`, `desktop`, `laptop`). Desktop components and compositions are in `modules/desktop/`; each host selects one with `desktop` in `host.toml`. See `docs/architecture/desktop-composition.md`.
 
 `modules/nixos/core/security-cis.nix` defines the typed `my.security.*` options for AppArmor, auditd, fail2ban, kernel hardening, and the firewall; `enableOpenSSH` also uses the project namespace. `roles/common/nixos.nix` preserves the current values: auditd is enabled on `desktop` and disabled on the laptop.
 
@@ -69,7 +69,7 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 
 ### Home Manager
 
-`modules/home/` contains user configuration and packages. `roles/common/home.nix` imports the shared shell, terminal, editor, and packages. Chromium, VS Code, and Neovim are active on both hosts; Brave, Firefox, and Zed are retained as unimported modules. `modules/roles/<role>/home.nix` contains role settings and `users/<name>/home.nix` personal preferences. Each compositor component (`modules/desktop/{sway,niri}/home.nix`) translates `hostMetadata.displays` and `hostMetadata.keyboard`. Dux Shell settings and cheatsheets are managed by Home Manager in `modules/desktop/dux/`: `config/settings.json` and `config/session.json` are installed at their XDG paths (`~/.config/dms` and `~/.local/state/dms`), along with the cheatsheets. Calendar UI configuration is in `modules/desktop/dux/dcal.nix`; its service remains in NixOS.
+`modules/home/` contains user configuration and packages. `roles/common/home.nix` imports the shared shell, terminal, editor, and packages. Chromium, VS Code, and Neovim are active on both hosts; Brave, Firefox, and Zed are retained as unimported modules. `modules/roles/<role>/` contains role settings and `users/<name>/user.toml` personal data. Each compositor component (`modules/desktop/{sway,niri}/home.nix`) translates `hostMetadata.displays` and `hostMetadata.keyboard`. Dux Shell settings and cheatsheets are managed by Home Manager in `modules/desktop/dux/`: `config/settings.json` and `config/session.json` are installed at their XDG paths (`~/.config/dms` and `~/.local/state/dms`), along with the cheatsheets. Calendar UI configuration is in `modules/desktop/dux/dcal.nix`; its service remains in NixOS.
 
 `modules/home/packages/default.nix` imports only common packages: CLI, common applications, Wayland utilities, and fonts. Mode packages are kept separate:
 
@@ -88,8 +88,8 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 - `modules/nixos/core/persistence.nix`: defines the home tmpfs and `environment.persistence`, and collects the `my.persistence` paths declared by components; do not change its persistent paths without comparing before and after.
 - `flake/formatter.nix`: defines the composed formatter, invoked by `nix fmt`.
 - `flake/packages.nix`: exports flake utilities, including `.#install`; its build runs ShellCheck through `writeShellApplication`.
-- `hosts/<host>/configuration.nix`: host imports, bootloader, hostname, and `stateVersion`.
-- `hosts/<host>/home.nix`: shared and host-specific Home Manager imports.
+- `hosts/<host>/host.toml`: host declaration; `hardware-configuration.nix` and `disko/` are imported automatically.
+- `users/<name>/user.toml`: account and personal data; `home.nix` there is optional.
 - `flake.lock`: pins input revisions; do not update it unless the task requests dependency updates.
 - `hosts/<host>/secrets.yaml`: encrypted secrets managed by sops-nix. There is no top-level `secrets/` directory. Never print, decrypt, or add secrets to the repository.
 

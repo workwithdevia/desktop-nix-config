@@ -1,25 +1,36 @@
 # Accounts and Home Manager profiles of one host.
 #
 # Home Manager layers, from general to specific:
-#   role -> users/<user> -> components and features -> composition
-#   -> hosts/<host>/users/<user>.nix (optional)
+#   roles -> user.toml -> users/<user>/home.nix (optional) -> components,
+#   features and composition -> hosts/<host>/users/<user>.nix (optional)
 {
   lib,
   inputs,
   discover,
-  hostname,
   metadata,
   specialArgs,
+  hostDir,
+  usersRoot,
+  userData,
   roleModules,
   desktopModules,
   featureModules,
 }: {pkgs, ...}: let
-  hostDir = ../hosts + "/${hostname}";
   forEachUser = lib.genAttrs metadata.users;
+  shells = {
+    inherit (pkgs) zsh;
+    bash = pkgs.bashInteractive;
+  };
 in {
-  users.users =
-    forEachUser (name:
-      import (../users + "/${name}/account.nix") {inherit pkgs;});
+  users.users = forEachUser (name: let
+    user = userData.${name};
+  in {
+    isNormalUser = true;
+    extraGroups = user.groups;
+    shell = shells.${user.shell};
+    openssh.authorizedKeys.keys = user.authorizedKeys;
+    inherit (user) uid description;
+  });
 
   home-manager = {
     useGlobalPkgs = true;
@@ -29,12 +40,19 @@ in {
     sharedModules = [inputs.sops-nix.homeManagerModules.sops];
 
     users = forEachUser (name: let
+      userHome = usersRoot + "/${name}/home.nix";
       hostOverride = hostDir + "/users/${name}.nix";
       ownSecrets = hostDir + "/users/${name}.secrets.yaml";
     in {
       imports =
         roleModules
-        ++ [(../users + "/${name}/home.nix")]
+        ++ [
+          (import ../modules/users/from-data.nix {
+            inherit usersRoot;
+            user = userData.${name};
+          })
+        ]
+        ++ lib.optional (builtins.pathExists userHome) userHome
         ++ discover.desktopOptions
         ++ featureModules
         ++ desktopModules

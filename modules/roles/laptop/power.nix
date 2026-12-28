@@ -1,7 +1,11 @@
 # Laptop: power, thermals, disk and Bluetooth.
-{pkgs, ...}: {
+{
+  pkgs,
+  lib,
+  ...
+}: {
   # Reduce the systemd-boot wait.
-  boot.loader.timeout = 3;
+  boot.loader.timeout = lib.mkDefault 3;
 
   # SSD Ext4: avoid atime writes.
   fileSystems."/".options = ["noatime"];

@@ -1,4 +1,4 @@
-# Translates hosts/<host>/meta.nix (displays, keyboard) to Sway.
+# Translates hosts/<host>/host.toml (displays, keyboard) to Sway.
 {
   config,
   hostMetadata,
@@ -28,7 +28,7 @@ in {
       (builtins.readFile ./keymaps)
       (lib.mkIf (mirror != null) ''
 
-        # Mirror mode (meta.nix: displays.mirror)
+        # Mirror mode (host.toml: displays.mirror)
         bindsym $mod+m exec \
             pkill wl-mirror; \
             sleep 0.2; \

@@ -1,6 +1,7 @@
 {
   imports = [
-    ./locale.nix
+    ./keyd.nix
+    ./host-settings.nix
     ./user.nix
     ./user-accounts.nix
     ./audio.nix

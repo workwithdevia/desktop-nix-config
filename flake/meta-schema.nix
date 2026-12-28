@@ -1,10 +1,11 @@
-# Schema of hosts/<host>/meta.nix. Returns the validated, complete metadata.
+# Schema of hosts/<host>/host.toml. Returns the validated, complete metadata.
 {
   lib,
   discover,
+  usersRoot,
 }: hostname: raw: let
   inherit (lib) mkOption types;
-  file = "hosts/${hostname}/meta.nix";
+  file = "hosts/${hostname}/host.toml";
   fail = message: throw "${file}: ${message}";
 
   required = [
@@ -12,12 +13,12 @@
     "stateVersion"
     "users"
     "primaryUser"
-    "role"
+    "roles"
     "desktop"
     "homeTmpfsSize"
-    "defaultWorkProfile"
-    "displays"
+    "profiles"
     "keyboard"
+    "displays"
   ];
   missing = builtins.filter (field: !(raw ? ${field})) required;
 
@@ -40,12 +41,12 @@
     type = types.int;
     default = 0;
   };
-  bool = description:
+  flag = default: description:
     mkOption {
       type = types.bool;
-      default = false;
-      inherit description;
+      inherit default description;
     };
+  bool = flag false;
 
   output = types.submodule {
     options = {
@@ -67,13 +68,28 @@
     stateVersion = str "NixOS and Home Manager state version.";
     hostAgeRecipient = nullable types.str;
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
-    primaryUser = str "Cuenta principal: greeter, AgroLab y checks.";
-    role = mkOption {type = types.enum discover.roles;};
+    primaryUser = str "Main account: greeter, AgroLab and checks.";
+    roles = mkOption {type = types.listOf (types.enum (builtins.attrNames discover.roles));};
     desktop = mkOption {type = types.enum discover.compositions;};
     homeTmpfsSize = str "Size of the tmpfs for each /home.";
-    defaultWorkProfile = mkOption {type = types.enum discover.workProfiles;};
+    timeZone = mkOption {
+      type = types.nonEmptyStr;
+      default = "America/Bogota";
+    };
+    profiles = {
+      build = mkOption {type = types.nonEmptyListOf (types.enum discover.workProfiles);};
+      default = mkOption {type = types.enum discover.workProfiles;};
+    };
+    boot = {
+      systemdBoot = flag true "Use systemd-boot with EFI variables.";
+      timeout = nullable types.ints.unsigned;
+    };
+    tuning.swappiness = nullable (types.ints.between 0 200);
     features =
       lib.mapAttrs (_: feature: bool feature.description) discover.features;
+    settings =
+      lib.mapAttrs (_: feature: feature.options)
+      (lib.filterAttrs (_: feature: feature.options != {}) discover.features);
     network = {
       trustedSubnets = mkOption {
         type = types.listOf types.nonEmptyStr;
@@ -87,13 +103,13 @@
       variant = strOr "";
       options = strOr "";
       numlock = bool "Enables NumLock at startup.";
-      # null: X11/XWayland uses the same layout as the compositor.
+      # Unset: X11/XWayland uses the same layout as the compositor.
       systemLayout = nullable types.nonEmptyStr;
-      # null: the console uses the same layout as the compositor.
+      # Unset: the console uses the same layout as the compositor.
       consoleKeyMap = nullable types.nonEmptyStr;
     };
     displays = {
-      comment = strOr "Monitores";
+      comment = strOr "Monitors";
       outputs = mkOption {
         type = types.listOf output;
         default = [];
@@ -107,10 +123,22 @@
     };
   };
 
+  # Features contributed by the declared roles; host.toml may override them.
+  declared = raw.roles or [];
+  knownRoles =
+    builtins.filter (role: builtins.isString role && discover.roles ? ${role})
+    (
+      if builtins.isList declared
+      then declared
+      else []
+    );
+  roleFeatures = lib.unique (lib.concatMap (role: discover.roles.${role}.features) knownRoles);
+
   meta =
     (lib.evalModules {
       modules = [
         schema
+        {config.features = lib.genAttrs roleFeatures (_: lib.mkDefault true);}
         {
           _file = file;
           config = raw;
@@ -118,27 +146,34 @@
       ];
     }).config;
 
+  formFactors = builtins.filter (role: discover.roles.${role}.kind == "formFactor") meta.roles;
   outputNames = map (o: o.name) meta.displays.outputs;
   workspaces = lib.concatMap (o: o.workspaces) meta.displays.outputs;
   inherit (meta.displays) mirror;
   unknownUsers =
-    builtins.filter (
-      user:
-        !(builtins.pathExists (../users + "/${user}/account.nix")
-          && builtins.pathExists (../users + "/${user}/home.nix"))
-    )
+    builtins.filter (user: !(builtins.pathExists (usersRoot + "/${user}/user.toml")))
     meta.users;
 in
   if missing != []
   then fail "missing required fields: ${lib.concatStringsSep ", " missing}"
   else if unknownUsers != []
-  then fail "users without users/<name>/{account,home}.nix: ${lib.concatStringsSep ", " unknownUsers}"
+  then fail "users without users/<name>/user.toml: ${lib.concatStringsSep ", " unknownUsers}"
+  else if !(lib.allUnique meta.users)
+  then fail "users has duplicates"
   else if !(builtins.elem meta.primaryUser meta.users)
   then fail "primaryUser (${meta.primaryUser}) must be listed in users"
+  else if !(lib.allUnique meta.roles)
+  then fail "roles has duplicates"
+  else if builtins.length formFactors > 1
+  then fail "only one form-factor role is allowed, got: ${lib.concatStringsSep ", " formFactors}"
+  else if !(lib.allUnique meta.profiles.build)
+  then fail "profiles.build has duplicates"
+  else if !(builtins.elem meta.profiles.default meta.profiles.build)
+  then fail "profiles.default (${meta.profiles.default}) must be listed in profiles.build"
   else if !(lib.allUnique outputNames && lib.allUnique workspaces)
   then fail "displays.outputs has duplicate names or workspaces"
   else if meta.features.droidcam && meta.network.droidcamAddress == null
   then fail "features.droidcam needs network.droidcamAddress"
   else if mirror != null && !(builtins.elem mirror.source outputNames && builtins.elem mirror.target outputNames)
   then fail "displays.mirror must refer to monitors in displays.outputs"
-  else builtins.deepSeq meta meta
+  else builtins.deepSeq meta (meta // {isLaptop = builtins.elem "laptop" meta.roles;})

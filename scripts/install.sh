@@ -86,7 +86,7 @@ fi
 echo "--- Cloning configuration repository ---"
 git clone --branch "$REPO_BRANCH" "$REPO_URL" "$TARGET_DIR"
 
-if [[ ! -f "$TARGET_DIR/hosts/$selected_host/meta.nix" ]]; then
+if [[ ! -f "$TARGET_DIR/hosts/$selected_host/host.toml" ]]; then
   echo "❌ Error: host '$selected_host' does not exist in the repository." >&2
   exit 1
 fi
@@ -114,8 +114,7 @@ echo "--- Installing NixOS for [$selected_host] ---"
 nixos-install --no-root-passwd --flake "$TARGET_DIR#$selected_host"
 
 # nixos-install does not fail when activation fails: it is checked here.
-users="$(nix "${NIX_FLAGS[@]}" eval --raw --file "$TARGET_DIR/hosts/$selected_host/meta.nix" users \
-  --apply 'builtins.concatStringsSep " "')"
+users="$(TOML_FILE="$TARGET_DIR/hosts/$selected_host/host.toml" nix "${NIX_FLAGS[@]}" eval --impure --raw --expr 'builtins.concatStringsSep " " (builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
 for user in $users; do
   if ! grep -qE "^$user:\\\$" /mnt/etc/shadow; then
     echo "❌ Error: '$user' has no password in /mnt/etc/shadow. Do not reboot." >&2

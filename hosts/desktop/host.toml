@@ -1,0 +1,71 @@
+# Declaration of the desktop workstation. Validated by flake/meta-schema.nix.
+system = "x86_64-linux"
+stateVersion = "26.11"
+# Public age recipient of this machine's SSH host key.
+hostAgeRecipient = "age1v3ryu5e0ylwu9qz05s0qwa49u55m7pv4xlmmtgjn092wf782vd7qkt6ynh"
+users = ["workwithdevia"]
+primaryUser = "workwithdevia" # greeter, AgroLab, per-user sudo rules
+# At most one form factor (desktop, laptop) plus any functional roles.
+roles = ["desktop", "embedded"]
+desktop = "sway-dux"
+homeTmpfsSize = "8G"
+timeZone = "America/Bogota"
+
+[profiles]
+build = ["Development", "Design", "SecurityAudit"] # work profiles to build
+default = "Development" # base system; the others become specialisations
+
+[boot]
+timeout = 8 # seconds in systemd-boot
+
+[tuning]
+swappiness = 100 # ZRAM plus SSD swap
+
+# Roles enable features too (desktop: auditd, winapps); set false to opt out.
+[features]
+gpuRemote = true
+gitlabRunner = true
+realtekALC897 = true
+droidcam = true
+irqbalance = true
+intelGraphics = true
+intelPowerLimits = true
+cachyosKernel = true
+agrolab = true
+
+[settings.intelPowerLimits]
+longTermWatts = 55
+shortTermWatts = 70
+energyPreference = "balance_performance"
+
+[settings.agrolab]
+root = "/agrolab"
+directories = ["workspaces", "cache", "tmp", "datasets", "experiments", "assets"]
+
+[network]
+trustedSubnets = ["192.168.40.0/24"] # never banned by fail2ban
+droidcamAddress = "192.168.40.4"
+
+[keyboard]
+layout = "es"
+
+[displays]
+comment = "Display settings for multi-monitor desktop"
+
+[displays.mirror]
+source = "DP-2"
+target = "HDMI-A-2"
+
+[[displays.outputs]]
+name = "HDMI-A-2"
+width = 1920
+height = 1080
+focus = true
+workspaces = [1]
+
+[[displays.outputs]]
+name = "DP-2"
+width = 1920
+height = 1080
+x = 1920
+workspaces = [2]

@@ -1,0 +1,11 @@
+# Copy to users/<name>/user.toml and edit. users/<name>/home.nix is optional.
+description = "Full name"
+uid = 1000
+shell = "zsh"
+groups = ["networkmanager", "wheel", "audio", "video"]
+authorizedKeys = []
+secrets = []
+
+[sops]
+identity = "<name>/age.identity" # public age-plugin-sshagent descriptor
+fingerprint = "SHA256:replace-me"

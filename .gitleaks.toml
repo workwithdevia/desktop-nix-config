@@ -10,7 +10,7 @@ condition = "AND"
 targetRules = ["generic-api-key"]
 regexTarget = "line"
 paths = [
-  '''^modules/users/age/nix\.age-plugin-sshagent\.identity$''',
+  '''^users/_shared/nix\.age-plugin-sshagent\.identity$''',
 ]
 regexes = [
   '''^\s*#\s*public key:\s*age1[0-9a-z]+(\s.*)?$''',

@@ -106,5 +106,8 @@
   };
 
   outputs = inputs:
-    import ./flake/outputs.nix inputs;
+    import ./flake/outputs.nix {
+      inherit inputs;
+      declarations = ./.;
+    };
 }

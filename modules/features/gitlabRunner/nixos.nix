@@ -1,13 +1,13 @@
 {
   config,
   lib,
-  hostname,
+  hostDir,
   hostMetadata,
   ...
 }: let
   cfg = config.my.services.gitlabRunner;
   authFile = "/run/secrets-rendered/gitlab-runner-auth.env";
-  systemSecretsFile = ../../../hosts + "/${hostname}/system-secrets.yaml";
+  systemSecretsFile = hostDir + "/system-secrets.yaml";
 in {
   options.my.services.gitlabRunner = {
     enable = lib.mkEnableOption "unprivileged GitLab Runner for trusted builds";

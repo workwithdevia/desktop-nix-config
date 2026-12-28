@@ -71,6 +71,7 @@ else
           host="${host%%/*}"
           if jq -e --arg h "$host" 'index($h)!=null' <<<"$HOSTS_JSON" >/dev/null; then SELECTED["$host"]=1; else GLOBAL=1; fi
           ;;
+        users/_*) GLOBAL=1 ;;
         users/*)
           user="${path#users/}"
           user="${user%%/*}"

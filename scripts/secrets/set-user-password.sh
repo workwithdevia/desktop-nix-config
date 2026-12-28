@@ -31,10 +31,10 @@ for cmd in sops ssh-to-age mkpasswd nix git; do
 done
 
 cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-[[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/meta.nix" ]] || die "unknown host: $host"
+[[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/host.toml" ]] || die "unknown host: $host"
 [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid user name"
-users="$(nix --extra-experimental-features nix-command eval --json --file "hosts/$host/meta.nix" users)"
-[[ "$users" == *"\"$user\""* ]] || die "$user is not in 'users' of hosts/$host/meta.nix"
+users="$(TOML_FILE="$PWD/hosts/$host/host.toml" nix --extra-experimental-features nix-command eval --impure --json --expr '(builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
+[[ "$users" == *"\"$user\""* ]] || die "$user is not in 'users' of hosts/$host/host.toml"
 recipient="$(ssh-to-age -i "$pubkey")"
 [[ "$recipient" =~ ^age1[0-9a-z]+$ ]] || die "invalid host public key"
 
@@ -89,12 +89,12 @@ unset hash
 chmod 0644 "$file"
 
 # 3. Host recipient, so Nix can check it during evaluation.
-if grep -q '^  hostAgeRecipient = ' "hosts/$host/meta.nix"; then
-  sed -i "s|^  hostAgeRecipient = .*|  hostAgeRecipient = \"$recipient\";|" "hosts/$host/meta.nix"
+if grep -q '^hostAgeRecipient = ' "hosts/$host/host.toml"; then
+  sed -i "s|^hostAgeRecipient = .*|hostAgeRecipient = \"$recipient\"|" "hosts/$host/host.toml"
 else
-  sed -i "/^  stateVersion = /a\\  hostAgeRecipient = \"$recipient\";" "hosts/$host/meta.nix"
+  sed -i "/^stateVersion = /a hostAgeRecipient = \"$recipient\"" "hosts/$host/host.toml"
 fi
 
 # Flakes only see files tracked by git (this does not commit).
-git add -- .sops.yaml "$file" "hosts/$host/meta.nix"
+git add -- .sops.yaml "$file" "hosts/$host/host.toml"
 echo "Done: $file contains the encrypted hash for $user. Review 'git diff --cached' and commit."

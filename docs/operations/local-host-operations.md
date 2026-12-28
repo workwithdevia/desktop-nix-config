@@ -1,6 +1,6 @@
 # Local multi-host operations
 
-This repository manages physical NixOS computers. It does not manage cloud resources, virtualization hosts or external on-premise infrastructure. The declarative source is the flake, and its hosts are generated from `hosts/<host>/meta.nix`.
+This repository manages physical NixOS computers. It does not manage cloud resources, virtualization hosts or external on-premise infrastructure. The declarative source is the flake, and its hosts are generated from `hosts/<host>/host.toml`.
 
 ## Quick validation
 
@@ -24,7 +24,7 @@ Or run `scripts/validate-local-hosts.sh --build`.
 
 ## Adding a computer
 
-1. Create `hosts/<name>/meta.nix` with `system`, `role`, `users`, AGE recipient and `features`.
+1. Create `hosts/<name>/host.toml` with `system`, `roles`, `users`, AGE recipient and `features`.
 2. Reuse `modules/roles/`, a composition from `modules/desktop/` and the users.
 3. Declare new options with `mkEnableOption`, without enabling optional capabilities on existing hosts.
 4. Run `nix flake show`, `nix flake check --no-build` and `nix flake check --max-jobs 1 --cores 2`.

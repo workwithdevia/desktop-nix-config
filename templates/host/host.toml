@@ -1,0 +1,30 @@
+# New host. Validated by flake/meta-schema.nix.
+system = "x86_64-linux"
+stateVersion = "@stateVersion@"
+users = ["@user@"]
+primaryUser = "@user@"
+roles = [@roles@]
+desktop = "@desktop@"
+homeTmpfsSize = "4G"
+timeZone = "America/Bogota"
+
+[profiles]
+build = ["Development"]
+default = "Development"
+
+[features]
+
+[network]
+trustedSubnets = []
+
+[keyboard]
+layout = "es"
+
+[displays]
+outputs = []
+# Or one table per monitor (then delete the line above):
+# [[displays.outputs]]
+# name = "eDP-1"
+# width = 1920
+# height = 1080
+# workspaces = [1]
