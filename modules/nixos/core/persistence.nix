@@ -76,26 +76,26 @@ in {
 
   config = {
     fileSystems = lib.listToAttrs (map (name:
-        lib.nameValuePair "/home/${name}" {
-          device = "tmpfs";
-          fsType = "tmpfs";
-          neededForBoot = true;
-          options = [
-            "defaults"
-            "size=${hostMetadata.homeTmpfsSize}"
-            "mode=700"
-            "uid=${toString config.users.users.${name}.uid}"
-            "gid=100"
-          ];
-        })
-      users);
+      lib.nameValuePair "/home/${name}" {
+        device = "tmpfs";
+        fsType = "tmpfs";
+        neededForBoot = true;
+        options = [
+          "defaults"
+          "size=${hostMetadata.homeTmpfsSize}"
+          "mode=700"
+          "uid=${toString config.users.users.${name}.uid}"
+          "gid=100"
+        ];
+      })
+    users);
 
     systemd.services = lib.listToAttrs (map (name:
-        lib.nameValuePair "home-manager-${name}" {
-          unitConfig.RequiresMountsFor =
-            map (path: "/home/${name}/${path}") (requiredMounts ++ cfg.requiredMounts);
-        })
-      users);
+      lib.nameValuePair "home-manager-${name}" {
+        unitConfig.RequiresMountsFor =
+          map (path: "/home/${name}/${path}") (requiredMounts ++ cfg.requiredMounts);
+      })
+    users);
 
     environment.persistence."/persist" = {
       hideMounts = true;

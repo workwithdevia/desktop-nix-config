@@ -314,8 +314,8 @@
 
   # Each composition must evaluate with every role that has a host.
   hostPerRole = lib.listToAttrs (map (hostName:
-      lib.nameValuePair hostMetadata.${hostName}.role hostName)
-    (lib.reverseList (builtins.attrNames hostMetadata)));
+    lib.nameValuePair hostMetadata.${hostName}.role hostName)
+  (lib.reverseList (builtins.attrNames hostMetadata)));
 
   compositionCheck = desktop: let
     toplevel = hostName:
@@ -332,8 +332,8 @@
     '';
 
   compositionChecks = lib.listToAttrs (map (name:
-      lib.nameValuePair "composition-${name}" (compositionCheck name))
-    discover.compositions);
+    lib.nameValuePair "composition-${name}" (compositionCheck name))
+  discover.compositions);
 
   gpuRemoteReadonlyCheck =
     pkgs.runCommand "gpu-remote-readonly-tests" {
