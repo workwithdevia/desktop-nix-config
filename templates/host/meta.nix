@@ -4,6 +4,7 @@
   users = ["@user@"];
   primaryUser = "@user@";
   features = {};
+  network.trustedSubnets = [];
   role = "@role@";
   desktop = "@desktop@";
   homeTmpfsSize = "4G";

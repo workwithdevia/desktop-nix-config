@@ -1,5 +1,5 @@
 {pkgs, ...}: let
-  common = import ../common-user/account.nix {inherit pkgs;};
+  common = import ../../modules/users/admin-account.nix {inherit pkgs;};
 in
   common
   // {

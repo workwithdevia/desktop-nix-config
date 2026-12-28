@@ -10,8 +10,8 @@ The host inventory is generated from `hosts/<host>/meta.nix`: [host inventory](d
 
 | Host      | Type                    | NixOS profile                     | Home Manager profile             | `specialArgs`      |
 | --------- | ----------------------- | --------------------------------- | -------------------------------- | ------------------ |
-| `desktop` | Desktop (multi-monitor) | `roles/desktop` + `desktop.nixos` | `roles/desktop` + `desktop.home` | `isLaptop = false` |
-| `laptop`  | Laptop                  | `roles/laptop` + `desktop.nixos`  | `roles/laptop` + `desktop.home`  | `isLaptop = true`  |
+| `desktop` | Desktop (multi-monitor) | `roles/desktop` + `desktop.nixos` | `roles/desktop` + `desktop.home` | `role = "desktop"` |
+| `laptop`  | Laptop                  | `roles/laptop` + `desktop.nixos`  | `roles/laptop` + `desktop.home`  | `role = "laptop"`  |
 
 ## 📁 Structure
 
@@ -57,11 +57,10 @@ nix-config/
 │   ├── features/                       # Auto-discovered optional features
 │   ├── nixos/                          # NixOS modules (system-level)
 │   │   ├── default.nix
-│   │   ├── core/                       #   Locale, user, audio, Nix settings, security, Wi-Fi, LUKS/TPM
+│   │   ├── core/                       #   Locale, user, audio, Nix settings, security, Wi-Fi,
 │   │   │   ├── default.nix
 │   │   │   ├── locale.nix
 │   │   │   ├── audio.nix               #     PipeWire + WirePlumber
-│   │   │   ├── luks-tpm.nix            #     LUKS + TPM2 auto-unlock (laptops)
 │   │   │   ├── nix-settings.nix
 │   │   │   ├── persistence.nix         #     Home tmpfs and persistent paths
 │   │   │   ├── security-cis.nix        #     Hardening CIS Benchmark (5 flags)
@@ -70,12 +69,7 @@ nix-config/
 │   │   │   └── wifi.nix
 │   │   ├── secrets/                    #   sops-nix (AGE encryption)
 │   │   ├── services/                   #   gitlab-runner
-│   │   └── virtualisation/             #   Podman active; other runtimes reserved/inactive
-│   │       ├── android.nix             #   Inactive
-│   │       ├── docker.nix              #   Inactive
-│   │       ├── libvirt.nix             #   Inactive
-│   │       ├── podman.nix              #   Active in Common
-│   │       └── waydroid/               #   Inactive
+│   │   └── virtualisation/             #   Podman (Common)
 │   └── home/                           # Home Manager modules (user-level)
 │       ├── default.nix
 │       ├── work-profile.nix            #   Select packages from workProfile
@@ -107,6 +101,10 @@ nix-config/
 
 ## 🏗️ Architecture
 
+### Hosts and users
+
+See [hosts and users](docs/architecture/hosts-and-users.md). Docker, libvirt, Android and Waydroid are opt-in host features.
+
 ### Roles and desktop compositions
 
 `flake/hosts.nix` combines, for each host, `modules/roles/<role>/`, the composition named by `desktop` in `meta.nix`, and the users listed there. See [desktop composition](docs/architecture/desktop-composition.md).
@@ -115,7 +113,7 @@ WinApps and its launcher are installed as NixOS packages only on `desktop`, from
 
 Calendar, Search, and Files use the NixOS modules provided by nixpkgs in `modules/desktop/dux/`; their services and desktop integration remain at the system layer. Calendar preferences are declared per user in Home Manager. Packages specific to Development, Design, and SecurityAudit are added only in their specialisations.
 
-The Brave, Firefox, Zed, Docker, Android, libvirt, Waydroid, and Niri modules are retained as inactive code and are not imported by the current profiles. They are not activated implicitly when applications or specialisations are added; activating any of them must be a separate decision for a host or mode.
+The Brave, Firefox, Zed, and Niri modules are retained as inactive code and are not imported by the current profiles. They are not activated implicitly when applications or specialisations are added; activating any of them must be a separate decision for a host or mode.
 
 The three boot modes are Development (the base and default), Design, and SecurityAudit; no separate Common entry is generated. All three share the base configuration and packages, while each mode selects only its own packages. SecurityAudit includes AFL++ for local fuzzing and static analysis of Kubernetes manifests (kube-linter and kube-score). Use these tools only on your own code and environments or on explicitly authorised targets. No phishing, wireless-cracking, active-exploitation, remote-scanning, or C2 tools were added. Design includes Draw.io for process-flow and P&ID diagrams. FreeCAD provides BIM/Arch tools for conceptual spatial layouts; it is not a substitute for process-engineering software. Older generations may remain in the boot menu until explicitly garbage-collected.
 
@@ -146,7 +144,7 @@ Each `hosts/<host>/meta.nix` is validated by `flake/meta-schema.nix`; missing, u
 
 | Host metadata           | Effect                                                                             |
 | ----------------------- | ---------------------------------------------------------------------------------- |
-| `role`                  | Imports `modules/roles/<role>/` and derives `isLaptop`                             |
+| `role`                  | Imports `modules/roles/<role>/`                                                    |
 | `desktop`               | Imports `modules/desktop/compositions/<name>/`                                     |
 | `features.<name>`       | Turns on `modules/features/<name>/`                                                |
 | `displays` / `keyboard` | Translated into the configuration of the selected compositor (and console and XKB) |
@@ -304,7 +302,7 @@ The audit inspects the home tmpfs and several common root paths. Uncovered files
 
 | Category                  | Technology                                                    |
 | ------------------------- | ------------------------------------------------------------- |
-| **OS**                    | NixOS (unstable)                                              |
+| **OS**                    | NixOS (26.11)                                                 |
 | **Configuration manager** | Home Manager                                                  |
 | **Compositor**            | Sway (Wayland) + Dux Shell (+ Niri, inactive)                 |
 | **Shell**                 | Zsh + Powerlevel10k + plugins                                 |

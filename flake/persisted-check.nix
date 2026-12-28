@@ -9,8 +9,8 @@
     snapshot = ../hosts + "/${hostName}/persisted-paths.json";
     flatten = paths:
       lib.concatLists (lib.mapAttrsToList (root: kinds:
-          lib.concatLists (lib.mapAttrsToList (kind: map (path: "${root} ${kind} ${path}")) kinds))
-        paths);
+        lib.concatLists (lib.mapAttrsToList (kind: map (path: "${root} ${kind} ${path}")) kinds))
+      paths);
     expected = flatten (lib.importJSON snapshot);
     actual = flatten (persistedPaths host.config);
     report = title: paths:

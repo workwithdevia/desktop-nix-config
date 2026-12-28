@@ -1,8 +1,8 @@
 # Profile: luks-tpm — Disk encryption with TPM2 auto-unlock (laptops)
-# Enabled only when isLaptop = true.
+# Imported by the laptop role only.
 _: {
   /*
-    boot.initrd.systemd = lib.mkIf isLaptop {
+    boot.initrd.systemd = {
     enable = true;
     emergencyAccess = true;
   };

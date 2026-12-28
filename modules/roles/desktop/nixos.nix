@@ -8,12 +8,12 @@
   imports = [
     ../common/nixos.nix
     ../common/work-modes.nix
-    ../../nixos/services/droidcam.nix
     ./udev.nix
     ./locale.nix
   ];
 
-  services.droidcam-client.enable = true;
+  # auditd stays off on battery-powered roles.
+  my.security.enableAuditd = true;
 
   security.rtkit.enable = true;
 

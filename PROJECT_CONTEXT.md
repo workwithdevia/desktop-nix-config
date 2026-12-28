@@ -83,7 +83,7 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 
 - `flake.nix`: declares inputs and delegates `outputs` to `flake/outputs.nix`.
 - `flake/outputs.nix`: composes the flake outputs.
-- `flake/hosts.nix`: contains host metadata and `mkHost`; the host role derives `isLaptop`, home tmpfs size, and displays. Existing `specialArgs` names are retained, and `hostMetadata` is also passed.
+- `flake/hosts.nix`: contains host metadata and `mkHost`; `flake/users.nix` wires accounts and Home Manager. Existing `specialArgs` names are retained, and `hostMetadata` is also passed.
 - `flake/checks.nix`: exports host builds and assertions for roles, labels, Home Manager, WinApps, and `podman-compose`.
 - `modules/nixos/core/persistence.nix`: defines the home tmpfs and `environment.persistence`, and collects the `my.persistence` paths declared by components; do not change its persistent paths without comparing before and after.
 - `flake/formatter.nix`: defines the composed formatter, invoked by `nix fmt`.

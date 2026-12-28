@@ -8,6 +8,11 @@
     gpuRemote = true;
     gitlabRunner = true;
     realtekALC897 = true;
+    droidcam = true;
+  };
+  network = {
+    trustedSubnets = ["192.168.40.0/24"];
+    droidcamAddress = "192.168.40.4";
   };
   role = "desktop";
   desktop = "sway-dux";

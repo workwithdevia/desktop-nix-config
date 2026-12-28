@@ -6,9 +6,7 @@
     # NIXPKGS
     # ==========================================================
 
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nix-ld = {
       url = "github:Mic92/nix-ld";
@@ -20,8 +18,8 @@
     # ==========================================================
 
     home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # ==========================================================
