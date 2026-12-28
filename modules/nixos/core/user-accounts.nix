@@ -8,10 +8,11 @@
   config,
   lib,
   hostname,
+  hostDir,
   hostMetadata,
   ...
 }: let
-  secretsFile = ../../../hosts + "/${hostname}/system-secrets.yaml";
+  secretsFile = hostDir + "/system-secrets.yaml";
   recipient = hostMetadata.hostAgeRecipient or null;
   provisioned =
     recipient
@@ -45,7 +46,7 @@ in {
         }
         {
           assertion = withoutPassword == "";
-          message = "Normal accounts without hashedPasswordFile: ${withoutPassword}. Add them to 'users' in hosts/${hostname}/meta.nix.";
+          message = "Normal accounts without hashedPasswordFile: ${withoutPassword}. Add them to 'users' in hosts/${hostname}/host.toml.";
         }
         {
           assertion = otherSources == "";

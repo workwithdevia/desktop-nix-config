@@ -1,4 +1,4 @@
-# Translates hosts/<host>/meta.nix (displays, keyboard) to niri.
+# Translates hosts/<host>/host.toml (displays, keyboard) to niri.
 {
   config,
   hostMetadata,

@@ -1,62 +1,94 @@
-# Discovers machines: each hosts/ folder with its meta.nix is a host.
-{inputs}: let
+# Discovers machines: each <declarations>/hosts/<name>/host.toml is a host.
+{
+  inputs,
+  declarations,
+}: let
   inherit (inputs.nixpkgs) lib;
 
+  hostsRoot = declarations + "/hosts";
+  usersRoot = declarations + "/users";
+
   discover = import ./discover.nix {inherit lib;};
-  validate = import ./meta-schema.nix {inherit lib discover;};
+  validate = import ./meta-schema.nix {inherit lib discover usersRoot;};
+  validateUser = import ./user-schema.nix {inherit lib;};
+
+  readToml = path: builtins.fromTOML (builtins.readFile path);
 
   hostMetadata =
-    lib.genAttrs (discover.dirs ../hosts)
-    (name: validate name (import (../hosts + "/${name}/meta.nix")));
+    lib.genAttrs (discover.dirs hostsRoot)
+    (name: validate name (readToml (hostsRoot + "/${name}/host.toml")));
 
   featureModules = class:
     lib.concatMap (feature: feature.${class}) (builtins.attrValues discover.features);
 
   mkHost = hostname: metadata: let
-    # Role and composition share a contract: { nixos = [...]; home = [...]; }.
-    role = import (../modules/roles + "/${metadata.role}");
+    hostDir = hostsRoot + "/${hostname}";
+
+    common = import ../modules/roles/common;
+    roles = map (name: discover.roles.${name}) metadata.roles;
+    roleModules = class: lib.unique (common.${class} ++ lib.concatMap (role: role.${class}) roles);
     desktop = import (../modules/desktop/compositions + "/${metadata.desktop}");
+
+    diskoDir = hostDir + "/disko";
+    diskoModules = lib.optionals (builtins.pathExists diskoDir) (
+      [inputs.disko.nixosModules.disko]
+      ++ map (file: diskoDir + "/${file}")
+      (builtins.filter (lib.hasSuffix ".nix") (builtins.attrNames (builtins.readDir diskoDir)))
+    );
+
+    # Machine facts that have to stay Nix; configuration.nix is an escape hatch.
+    localModules = builtins.filter builtins.pathExists [
+      (hostDir + "/hardware-configuration.nix")
+      (hostDir + "/configuration.nix")
+    ];
+
+    userData =
+      lib.genAttrs metadata.users
+      (name: validateUser name (readToml (usersRoot + "/${name}/user.toml")));
+    uids = map (user: user.uid) (builtins.attrValues userData);
 
     inherit (metadata) system;
 
     specialArgs = {
-      inherit inputs system hostname;
+      inherit inputs system hostname hostDir;
       hostMetadata = metadata;
     };
   in
-    lib.nixosSystem {
-      inherit system specialArgs;
+    assert lib.allUnique uids || throw "hosts/${hostname}/host.toml: two users share a uid";
+      lib.nixosSystem {
+        inherit system specialArgs;
 
-      modules =
-        desktop.nixos
-        ++ role.nixos
-        ++ featureModules "nixos"
-        ++ [
-          (../hosts + "/${hostname}/configuration.nix")
-          inputs.impermanence.nixosModules.impermanence
-          inputs.sops-nix.nixosModules.sops
-          inputs.home-manager.nixosModules.home-manager
+        modules =
+          desktop.nixos
+          ++ roleModules "nixos"
+          ++ featureModules "nixos"
+          ++ localModules
+          ++ diskoModules
+          ++ [
+            inputs.impermanence.nixosModules.impermanence
+            inputs.sops-nix.nixosModules.sops
+            inputs.home-manager.nixosModules.home-manager
 
-          {
-            networking.hostName = hostname;
-            sops = {
-              # Encrypted host file; only ciphertext enters the Nix store.
-              defaultSopsFile = ../hosts + "/${hostname}/system-secrets.yaml";
-              # NixOS decrypts with this machine's persistent SSH host identity.
-              age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
-            };
+            {
+              networking.hostName = hostname;
+              sops = {
+                # Encrypted host file; only ciphertext enters the Nix store.
+                defaultSopsFile = hostDir + "/system-secrets.yaml";
+                # NixOS decrypts with this machine's persistent SSH host identity.
+                age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+              };
 
-            nixpkgs.config.allowUnfree = true;
-          }
-          (import ./users.nix {
-            inherit lib inputs discover hostname metadata specialArgs;
-            roleModules = role.home;
-            desktopModules = desktop.home;
-            featureModules = featureModules "home";
-          })
-        ];
-    };
+              nixpkgs.config.allowUnfree = true;
+            }
+            (import ./users.nix {
+              inherit lib inputs discover metadata specialArgs hostDir usersRoot userData;
+              roleModules = roleModules "home";
+              desktopModules = desktop.home;
+              featureModules = featureModules "home";
+            })
+          ];
+      };
 in {
-  inherit hostMetadata mkHost discover;
+  inherit hostMetadata mkHost discover validate;
   nixosConfigurations = lib.mapAttrs mkHost hostMetadata;
 }

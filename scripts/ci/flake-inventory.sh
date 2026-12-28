@@ -12,24 +12,7 @@ flake_host_names_json() {
   printf '%s\n' "$result"
 }
 
+# Validated metadata, including features contributed by roles.
 flake_host_metadata_json() {
-  local names="${1:-$(flake_host_names_json)}" host metadata
-  local -a entries=()
-  while IFS= read -r host; do
-    [[ -f "hosts/$host/meta.nix" ]] || {
-      echo "Missing hosts/$host/meta.nix for host $host." >&2
-      return 1
-    }
-    metadata="$(nix eval --json --file "hosts/$host/meta.nix")"
-    jq -e 'type == "object" and has("role") and has("system") and has("users") and (.users|type=="array")' <<<"$metadata" >/dev/null || {
-      echo "Invalid metadata in hosts/$host/meta.nix." >&2
-      return 1
-    }
-    entries+=("$(jq -cn --arg h "$host" --argjson m "$metadata" '{($h):$m}')")
-  done < <(jq -r '.[]' <<<"$names")
-  ((${#entries[@]} > 0)) || {
-    echo "Empty inventory." >&2
-    return 1
-  }
-  printf '%s\n' "${entries[@]}" | jq -s 'add'
+  nix eval --json --no-write-lock-file .#lib.inventory
 }

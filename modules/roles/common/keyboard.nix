@@ -1,4 +1,4 @@
-# Layout defined in hosts/<host>/meta.nix (keyboard).
+# Layout defined in hosts/<host>/host.toml (keyboard).
 {
   hostMetadata,
   lib,

@@ -18,9 +18,9 @@ done
 cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
 nixcmd=(nix --extra-experimental-features nix-command)
-recipient="$("${nixcmd[@]}" eval --raw --file "hosts/$host/meta.nix" hostAgeRecipient)"
-users="$("${nixcmd[@]}" eval --raw --file "hosts/$host/meta.nix" users \
-  --apply 'builtins.concatStringsSep " "')"
+export TOML_FILE="$PWD/hosts/$host/host.toml"
+recipient="$("${nixcmd[@]}" eval --impure --raw --expr '(builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).hostAgeRecipient')"
+users="$("${nixcmd[@]}" eval --impure --raw --expr 'builtins.concatStringsSep " " (builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
 
 empty="$(mktemp -d)"
 trap 'rm -rf "$empty"' EXIT

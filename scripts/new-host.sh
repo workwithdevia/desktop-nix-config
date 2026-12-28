@@ -8,12 +8,13 @@ die() {
 }
 usage() {
   cat <<'USAGE'
-Usage: new-host NAME --role ROLE --desktop COMPOSITION --user USER
+Usage: new-host NAME --role ROLE [--role ROLE]... --desktop COMPOSITION --user USER
               [--hardware hardware-configuration.nix] [--state-version 26.11]
 USAGE
 }
 
-name="" role="" desktop="" user="" hardware="" state_version="26.11"
+name="" desktop="" user="" hardware="" state_version="26.11"
+roles=()
 while (($#)); do
   case "$1" in
     -h | --help)
@@ -23,7 +24,7 @@ while (($#)); do
     --role | --desktop | --user | --hardware | --state-version)
       (($# >= 2)) || die "missing value for $1"
       case "$1" in
-        --role) role="$2" ;;
+        --role) roles+=("$2") ;;
         --desktop) desktop="$2" ;;
         --user) user="$2" ;;
         --hardware) hardware="$(realpath -- "$2")" ;;
@@ -39,7 +40,7 @@ while (($#)); do
       ;;
   esac
 done
-[[ -n "$name" && -n "$role" && -n "$desktop" && -n "$user" ]] || {
+[[ -n "$name" && ${#roles[@]} -gt 0 && -n "$desktop" && -n "$user" ]] || {
   usage >&2
   exit 2
 }
@@ -48,17 +49,27 @@ root="$(git rev-parse --show-toplevel)" || die "run this inside the repository"
 cd "$root"
 [[ "$name" =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || die "invalid host name: $name"
 [[ ! -e "hosts/$name" ]] || die "hosts/$name already exists"
-[[ "$role" != common && "$role" =~ ^[a-z0-9-]+$ && -f "modules/roles/$role/default.nix" ]] || die "unknown role: $role"
+
+form_factors=0
+list=""
+for role in "${roles[@]}"; do
+  file="modules/roles/$role/default.nix"
+  [[ "$role" != common && "$role" =~ ^[a-z0-9-]+$ && -f "$file" ]] || die "unknown role: $role"
+  if [[ "$(<"$file")" == *'kind = "formFactor"'* ]]; then
+    form_factors=$((form_factors + 1))
+  fi
+  list+="${list:+, }\"$role\""
+done
+((form_factors <= 1)) || die "only one form-factor role is allowed"
+
 [[ "$desktop" =~ ^[a-z0-9-]+$ && -f "modules/desktop/compositions/$desktop/default.nix" ]] || die "unknown composition: $desktop"
-[[ "$user" =~ ^[a-z_][a-z0-9_-]*$ && -f "users/$user/account.nix" ]] || die "unknown user: $user"
+[[ "$user" =~ ^[a-z_][a-z0-9_-]*$ && -f "users/$user/user.toml" ]] || die "unknown user: $user"
 [[ "$state_version" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || die "invalid state-version"
 [[ -z "$hardware" || -r "$hardware" ]] || die "cannot read $hardware"
 
 mkdir "hosts/$name"
-for file in meta.nix configuration.nix; do
-  sed -e "s/@role@/$role/g" -e "s/@desktop@/$desktop/g" -e "s/@user@/$user/g" \
-    -e "s/@stateVersion@/$state_version/g" "templates/host/$file" >"hosts/$name/$file"
-done
+sed -e "s/@roles@/$list/g" -e "s/@desktop@/$desktop/g" -e "s/@user@/$user/g" \
+  -e "s/@stateVersion@/$state_version/g" templates/host/host.toml >"hosts/$name/host.toml"
 if [[ -n "$hardware" ]]; then
   cp -- "$hardware" "hosts/$name/hardware-configuration.nix"
 else
@@ -68,8 +79,8 @@ fi
 cat <<NEXT
 Created hosts/$name. The flake does not see it until you 'git add' it.
 Before adding it:
-  1. Hardware and disks: / and /persist (with neededForBoot); disko is optional.
-  2. Monitors and keyboard in hosts/$name/meta.nix.
+  1. Hardware and disks: / and /persist (with neededForBoot); disko/ is optional.
+  2. Monitors, keyboard, profiles and features in hosts/$name/host.toml.
   3. Create hosts/$name/secrets.yaml with sops (add its rule in .sops.yaml).
   4. git add hosts/$name
   5. scripts/secrets/set-user-password.sh --host $name --user $user --host-pubkey <key.pub>

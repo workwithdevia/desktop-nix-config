@@ -8,7 +8,7 @@ if grep -RInE 'gitlab-runner-local|services\.gitlab-runner-local' modules --incl
   fail=1
 fi
 runner="modules/features/gitlabRunner/nixos.nix"
-for required in 'authenticationTokenConfigFile' 'config.sops.placeholder' 'systemSecretsFile = ../../../hosts' 'sopsFile = systemSecretsFile' 'NoNewPrivileges = true' 'ProtectSystem = "strict"' 'DynamicUser = lib.mkForce false' 'User = cfg.user' 'nix.settings.allowed-users = lib.mkAfter'; do
+for required in 'authenticationTokenConfigFile' 'config.sops.placeholder' 'systemSecretsFile = hostDir' 'sopsFile = systemSecretsFile' 'NoNewPrivileges = true' 'ProtectSystem = "strict"' 'DynamicUser = lib.mkForce false' 'User = cfg.user' 'nix.settings.allowed-users = lib.mkAfter'; do
   grep -Fq "$required" "$runner" || {
     echo "ERROR: missing $required" >&2
     fail=1

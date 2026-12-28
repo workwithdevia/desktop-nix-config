@@ -1,0 +1,37 @@
+# Declaration of the laptop. Validated by flake/meta-schema.nix.
+system = "x86_64-linux"
+stateVersion = "26.11"
+hostAgeRecipient = "age174st4jv6hxnf8690pzwpsza0w49ccwl8zap0kg7nxddmsqsl23kseqr4nx"
+users = ["operator"]
+primaryUser = "operator"
+roles = ["laptop"] # for example ["laptop", "security"]
+desktop = "sway-dux"
+homeTmpfsSize = "4G"
+timeZone = "America/Bogota"
+
+[profiles]
+build = ["Development", "Design", "SecurityAudit"]
+default = "SecurityAudit"
+
+[features]
+realtekALC897 = true
+rtl8723deMonitor = true
+
+[settings.rtl8723deMonitor]
+interface = "wlp2s0"
+
+[network]
+trustedSubnets = ["192.168.40.0/24"]
+
+[keyboard]
+layout = "es" # compositor and console
+systemLayout = "latam" # X11/XWayland (services.xserver.xkb)
+
+[displays]
+comment = "Display settings for laptop"
+
+[[displays.outputs]]
+name = "eDP-1"
+width = 1920
+height = 1080
+workspaces = [1]

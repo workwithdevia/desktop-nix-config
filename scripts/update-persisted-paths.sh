@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 tmp="$(mktemp)"
 trap 'rm -f -- "$tmp"' EXIT
 
-for meta in hosts/*/meta.nix; do
+for meta in hosts/*/host.toml; do
   host="$(basename "$(dirname "$meta")")"
   # Hosts that were not 'git add'ed do not exist for the flake.
   git ls-files --error-unmatch "$meta" >/dev/null 2>&1 || continue
