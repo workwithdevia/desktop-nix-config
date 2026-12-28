@@ -302,7 +302,7 @@ The audit inspects the home tmpfs and several common root paths. Uncovered files
 
 | Category                  | Technology                                                    |
 | ------------------------- | ------------------------------------------------------------- |
-| **OS**                    | NixOS (unstable)                                              |
+| **OS**                    | NixOS (26.11)                                                 |
 | **Configuration manager** | Home Manager                                                  |
 | **Compositor**            | Sway (Wayland) + Dux Shell (+ Niri, inactive)                 |
 | **Shell**                 | Zsh + Powerlevel10k + plugins                                 |

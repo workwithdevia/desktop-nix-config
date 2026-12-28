@@ -37,7 +37,6 @@
       katana
       rustscan
       subfinder
-      theharvester
       whatweb
     ];
 
@@ -72,9 +71,7 @@
       evil-winrm
       python3Packages.impacket
       kerbrute
-      netexec
       responder
-      smbmap
     ];
 
     passwords = [
