@@ -160,8 +160,8 @@
         XDG_CONFIG_HOME="$pi_home/config" \
         XDG_DATA_HOME="$pi_home/data" \
         XDG_CACHE_HOME="$pi_home/cache" \
+        PI_CODING_AGENT_DIR="$pi_home/agent" \
         "${pkgs.pi-coding-agent}/bin/pi" \
-          --agent-dir "$pi_home/agent" \
           --no-session \
           --no-extensions \
           --no-mcp \

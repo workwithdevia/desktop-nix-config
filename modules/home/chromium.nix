@@ -4,7 +4,9 @@
   pkgs,
   ...
 }: let
-  chromium = pkgs.ungoogled-chromium;
+  chromium = pkgs.ungoogled-chromium.override {
+    enableWideVine = true;
+  };
 
   extensions = [
     {
@@ -337,7 +339,7 @@ in {
       "--ignore-gpu-blocklist"
       "--enable-gpu-rasterization"
       "--enable-zero-copy"
-
+      "--enable-widevine"
       "--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL"
 
       "--disable-component-update"
