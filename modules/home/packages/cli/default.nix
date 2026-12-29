@@ -2,7 +2,7 @@
   imports = [
     ./core.nix
     ./network.nix
-    ./lazygit.nix
+    ./lazygit
     ./agent.nix
     ./pi-sandbox.nix
     ./litellm.nix

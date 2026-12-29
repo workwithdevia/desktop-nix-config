@@ -3,14 +3,14 @@ system = "x86_64-linux"
 stateVersion = "@stateVersion@"
 users = ["@user@"]
 primaryUser = "@user@"
-roles = [@roles@]
+roles = [@roles@] # at most one form factor (desktop, laptop)
 desktop = "@desktop@"
 homeTmpfsSize = "4G"
 timeZone = "America/Bogota"
 
 [profiles]
-build = ["Development"]
-default = "Development"
+build = [@profiles@]
+default = "@default@"
 
 [features]
 
@@ -19,6 +19,10 @@ trustedSubnets = []
 
 [keyboard]
 layout = "es"
+
+[keyboard.remap]
+navigationKeyboards = []
+superShortcutKeyboards = []
 
 [displays]
 outputs = []

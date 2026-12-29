@@ -29,7 +29,11 @@
       pkgs.coreutils
       pkgs.git
       pkgs.gnused
+      pkgs.jq
+      pkgs.nix
     ];
+
+    runtimeEnv.NEW_HOST_TEMPLATE = "${../templates/host/host.toml}";
 
     text = builtins.readFile ../scripts/new-host.sh;
   };
@@ -43,6 +47,8 @@
       pkgs.nix
       pkgs.nixos-install
     ];
+
+    runtimeEnv.VERIFY_PASSWORD_SCRIPT = "${../scripts/secrets/verify-user-password.sh}";
 
     text = builtins.readFile ../scripts/install.sh;
   };

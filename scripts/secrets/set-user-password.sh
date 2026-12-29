@@ -30,7 +30,7 @@ for cmd in sops ssh-to-age mkpasswd nix git; do
   command -v "$cmd" >/dev/null || die "missing $cmd"
 done
 
-cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+cd "${DECLARATION_ROOT:-$(dirname -- "${BASH_SOURCE[0]}")/../..}"
 [[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/host.toml" ]] || die "unknown host: $host"
 [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid user name"
 users="$(TOML_FILE="$PWD/hosts/$host/host.toml" nix --extra-experimental-features nix-command eval --impure --json --expr '(builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"

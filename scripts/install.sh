@@ -12,7 +12,7 @@
 set -euo pipefail
 
 # 1. Configure variables
-REPO_URL="https://github.com/workwithdevia/desktop-nix-config"
+REPO_URL="${REPO_URL:-https://github.com/workwithdevia/desktop-nix-config}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
 # Outside /mnt: disko mounts the new disks on top of /mnt.
 TARGET_DIR="$(mktemp -d)/nix-config"
@@ -97,8 +97,11 @@ if [[ ! -d "$TARGET_DIR/hosts/$selected_host/disko" ]]; then
 fi
 
 # Before wiping disks: the host must be able to decrypt the passwords.
-nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
-  bash "$TARGET_DIR/scripts/secrets/verify-user-password.sh" "$selected_host" "$host_key"
+verify="$TARGET_DIR/scripts/secrets/verify-user-password.sh"
+# A declarations-only repository has no scripts: use the packaged copy.
+[[ -f "$verify" ]] || verify="${VERIFY_PASSWORD_SCRIPT:?verification script not found}"
+DECLARATION_ROOT="$TARGET_DIR" nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
+  bash "$verify" "$selected_host" "$host_key"
 
 # 4. Partition with disko
 echo "--- Starting disko partitioning for [$selected_host] ---"

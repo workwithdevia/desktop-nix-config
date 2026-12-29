@@ -1,52 +1,10 @@
-# LazyGit + commit generator with Pi and the LiteLLM gateway.
-# Pi runs without tools, MCP, extensions or session.
+# Commit-message generator used by lazygit.
 {
   pkgs,
-  config,
-  lib,
-  ...
+  models,
+  litellmKeyPath,
+  piModelsConfig,
 }: let
-  models = import ./pi-models.nix;
-  hasSecret = name: builtins.hasAttr name config.sops.secrets;
-
-  litellmKeyPath =
-    lib.attrByPath
-    ["sops" "secrets" "litellm-master-key" "path"]
-    "/run/litellm/not-configured"
-    config;
-
-  hasUpstream =
-    hasSecret "groq-api-key"
-    || (hasSecret "cloudflare-api-key" && hasSecret "cloudflare-account-id")
-    || (models.enableGeminiFreeTier && hasSecret "gemini-api-key")
-    || hasSecret "openrouter-api-key";
-
-  hasLiteLLMProvider =
-    hasUpstream
-    && litellmKeyPath != "/run/litellm/not-configured";
-
-  piModelsConfig = pkgs.writeText "pi-lazygit-models.json" (
-    builtins.toJSON {
-      "$schema" = "https://pi.dev/schemas/models.schema.json";
-
-      providers.${models.provider} = {
-        baseUrl = "${models.gateway}/v1";
-        api = "openai-completions";
-        apiKey = "$LITELLM_API_KEY";
-
-        models = [
-          {
-            id = models.commit;
-            name = "LiteLLM failover (${models.alias})";
-            contextWindow = 128000;
-            maxTokens = 8192;
-            input = ["text"];
-          }
-        ];
-      };
-    }
-  );
-
   commitPromptFile = pkgs.writeText "lazygit-pi-commit-system.md" ''
     You are an expert at writing Git commit messages.
     Analyze ONLY the staged changes included in the user prompt (a list of
@@ -283,109 +241,5 @@
       printf '%s\n' "$message"
     '';
   };
-
-  piIssue = pkgs.writeShellApplication {
-    name = "pi-issue";
-
-    runtimeInputs = with pkgs; [
-      bubblewrap
-      coreutils
-      curl
-      gawk
-      git
-      glab
-      gnugrep
-      gnused
-      jq
-      nix
-      python3
-      pi-coding-agent
-      ripgrep
-      statix
-      wl-clipboard
-    ];
-
-    text = ''
-      set -euo pipefail
-
-      LITELLM_KEY_FILE="${litellmKeyPath}"
-
-      if [[ ! -r "$LITELLM_KEY_FILE" ]]; then
-        echo "pi-issue: cannot read LiteLLM key." >&2
-        exit 1
-      fi
-
-      LITELLM_API_KEY="$(< "$LITELLM_KEY_FILE")"
-
-      if [[ -z "$LITELLM_API_KEY" ]]; then
-        echo "pi-issue: LiteLLM key is empty." >&2
-        exit 1
-      fi
-
-      export LITELLM_API_KEY
-      export LITELLM_HOST="''${LITELLM_HOST:-${models.gateway}}"
-      export PI_BIN="${pkgs.pi-coding-agent}/bin/pi"
-
-      PI_MODELS_FILE="$(mktemp)"
-      chmod 600 "$PI_MODELS_FILE"
-
-      jq --arg base "''${LITELLM_HOST%/}/v1" \
-        '.providers.litellm.baseUrl = $base' \
-        "${piModelsConfig}" > "$PI_MODELS_FILE"
-
-      export PI_MODELS_FILE
-
-      trap 'rm -f "$PI_MODELS_FILE"' EXIT
-
-      export PI_PROMPT_DIR="${../../../../scripts/pi-prompts}"
-      export PI_MODEL_PLAN="''${PI_MODEL_PLAN:-${models.planner}}"
-      export PI_MODEL_IMPLEMENT="''${PI_MODEL_IMPLEMENT:-${models.implementer}}"
-      export PI_MODEL_REVIEW="''${PI_MODEL_REVIEW:-${models.reviewer}}"
-
-      ${builtins.readFile ../../../../scripts/pi-issue}
-    '';
-  };
-in {
-  programs.lazygit = {
-    enable = true;
-
-    settings = {
-      customCommands =
-        [
-          {
-            key = "<f4>";
-            context = "localBranches";
-            description = "Push y crear MR hacia main";
-
-            # IMPORTANT:
-            # The -o options go before the remote and the branch.
-            command = "git push -u -o merge_request.create -o merge_request.target=main origin {{.SelectedLocalBranch.Name | quote}}";
-
-            output = "terminal";
-          }
-        ]
-        ++ lib.optionals hasLiteLLMProvider [
-          {
-            key = "<f5>";
-            context = "files";
-            description = "Generate commit with Pi + LiteLLM";
-            loadingText = "Generating commit message with Pi + LiteLLM...";
-            command = "${piCommitMessage}/bin/lazygit-pi-commit";
-            output = "popup";
-            outputTitle = "Pi + LiteLLM";
-          }
-        ];
-    };
-  };
-
-  home.packages =
-    [
-      pkgs.wl-clipboard
-      pkgs.glab
-      pkgs.bubblewrap
-      pkgs.gh
-    ]
-    ++ lib.optionals hasLiteLLMProvider [
-      piIssue
-    ];
-}
+in
+  piCommitMessage

@@ -23,8 +23,6 @@ lib.mkIf (hostMetadata.features.android or false) {
 
   networking.firewall = {
     enable = true;
-    allowedTCPPorts = [
-      1420
-    ];
+    allowedTCPPorts = hostMetadata.settings.android.devServerPorts;
   };
 }

@@ -15,7 +15,7 @@ key="$(realpath -- "$2")"
 for cmd in sops ssh-to-age nix; do
   command -v "$cmd" >/dev/null || die "missing $cmd"
 done
-cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+cd "${DECLARATION_ROOT:-$(dirname -- "${BASH_SOURCE[0]}")/../..}"
 
 nixcmd=(nix --extra-experimental-features nix-command)
 export TOML_FILE="$PWD/hosts/$host/host.toml"

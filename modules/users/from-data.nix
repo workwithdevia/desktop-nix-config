@@ -2,20 +2,32 @@
 {
   usersRoot,
   user,
+  features,
 }: {lib, ...}: {
-  my.sopsIdentity = {
-    descriptor = usersRoot + "/${user.sops.identity}";
-    inherit (user.sops) fingerprint;
+  options.my.user.featureSecrets = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+    default = {};
+    description = "User secrets granted by the features enabled on this host.";
   };
 
-  sops.secrets = lib.genAttrs user.secrets (_: {mode = "0400";});
+  config = {
+    my.user.featureSecrets =
+      lib.filterAttrs (name: _: features.${name} or false) user.featureSecrets;
 
-  programs.git.settings.user = lib.mkIf (user.git != null) {
-    inherit (user.git) name email;
-  };
+    my.sopsIdentity = {
+      descriptor = usersRoot + "/${user.sops.identity}";
+      inherit (user.sops) fingerprint;
+    };
 
-  my.desktop.dux = {
-    theme = lib.mkIf (user.desktop.dux.theme != null) user.desktop.dux.theme;
-    lightMode = lib.mkIf user.desktop.dux.lightMode true;
+    sops.secrets = lib.genAttrs user.secrets (_: {mode = "0400";});
+
+    programs.git.settings.user = lib.mkIf (user.git != null) {
+      inherit (user.git) name email;
+    };
+
+    my.desktop.dux = {
+      theme = lib.mkIf (user.desktop.dux.theme != null) user.desktop.dux.theme;
+      lightMode = lib.mkIf user.desktop.dux.lightMode true;
+    };
   };
 }

@@ -10,7 +10,7 @@
 
   discover = import ./discover.nix {inherit lib;};
   validate = import ./meta-schema.nix {inherit lib discover usersRoot;};
-  validateUser = import ./user-schema.nix {inherit lib;};
+  validateUser = import ./user-schema.nix {inherit lib usersRoot;};
 
   readToml = path: builtins.fromTOML (builtins.readFile path);
 
@@ -89,6 +89,6 @@
           ];
       };
 in {
-  inherit hostMetadata mkHost discover validate;
+  inherit hostMetadata mkHost discover validate validateUser;
   nixosConfigurations = lib.mapAttrs mkHost hostMetadata;
 }

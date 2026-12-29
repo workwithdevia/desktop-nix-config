@@ -103,6 +103,9 @@ nix-config/
 
 ### Hosts and users
 
+Declarations are data and can live in their own repository: see
+[declarations and implementation](docs/architecture/hosts-and-users.md).
+
 See [hosts and users](docs/architecture/hosts-and-users.md). Docker, libvirt, Android and Waydroid are opt-in host features.
 
 ### Roles and desktop compositions
