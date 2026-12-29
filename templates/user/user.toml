@@ -5,6 +5,9 @@ shell = "zsh"
 groups = ["networkmanager", "wheel", "audio", "video"]
 authorizedKeys = []
 secrets = []
+# Optional, after [sops]: secrets used only on hosts with that feature.
+# [featureSecrets]
+# gpuRemote = ["runpod-api-key", "salad-api-key"]
 
 [sops]
 identity = "<name>/age.identity" # public age-plugin-sshagent descriptor

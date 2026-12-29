@@ -18,7 +18,7 @@
     saladApiKeyPath = keyPath config.my.security.saladReadOnlyApi.enable "salad-api-key" "/run/salad-api-disabled";
   };
 
-  inherit (import ./catalogue.nix pkgs) groups heavy;
+  inherit (import ./catalogue pkgs) groups heavy;
 in {
   home.packages = lib.unique (
     lib.concatLists (lib.attrValues groups)

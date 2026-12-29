@@ -49,6 +49,11 @@ droidcamAddress = "192.168.40.4"
 [keyboard]
 layout = "es"
 
+# keyd device IDs that receive each remap (sudo keyd monitor).
+[keyboard.remap]
+navigationKeyboards = ["046d:4023:0fd68248", "0001:0001:6fb3735a"]
+superShortcutKeyboards = ["248a:10ab:d68bf1db"]
+
 [displays]
 comment = "Display settings for multi-monitor desktop"
 

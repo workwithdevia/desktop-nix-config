@@ -10,13 +10,20 @@
     config.allowUnfree = true;
   };
 
+  hostsFor = root:
+    import ./hosts.nix {
+      inherit inputs;
+      declarations = root;
+    };
+
   inherit
-    (import ./hosts.nix {inherit inputs declarations;})
+    (hostsFor declarations)
     nixosConfigurations
     hostMetadata
     mkHost
     discover
     validate
+    validateUser
     ;
 
   persistedPaths = import ./persisted-paths.nix {inherit lib;};
@@ -24,6 +31,8 @@ in {
   inherit nixosConfigurations;
 
   lib = {
+    inherit (discover) catalogue;
+
     persistedPaths =
       lib.mapAttrs (_: host: persistedPaths host.config) nixosConfigurations;
 
@@ -44,6 +53,11 @@ in {
       };
   };
 
+  templates.declarations = {
+    path = ../templates/declarations;
+    description = "Host and user declarations in their own repository.";
+  };
+
   formatter.${system} = import ./formatter.nix {inherit pkgs;};
 
   packages.${system} = import ./packages.nix {
@@ -51,7 +65,7 @@ in {
   };
 
   checks.${system} = import ./checks {
-    inherit pkgs lib nixosConfigurations hostMetadata mkHost discover validate declarations persistedPaths;
+    inherit pkgs lib nixosConfigurations hostMetadata mkHost discover validate validateUser declarations persistedPaths hostsFor;
     homeManager = inputs.home-manager;
     sopsModule = inputs.sops-nix.homeManagerModules.sops;
   };

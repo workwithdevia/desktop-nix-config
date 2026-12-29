@@ -33,6 +33,7 @@ in {
       services.droidcam-client = {
         enable = true;
         ip = hostMetadata.network.droidcamAddress;
+        inherit (hostMetadata.settings.droidcam) port;
       };
     })
     (lib.mkIf cfg.enable {

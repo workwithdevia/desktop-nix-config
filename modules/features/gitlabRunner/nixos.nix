@@ -41,7 +41,11 @@ in {
     {
       # Runner remains opt-in until this host's SOPS recipient and unique
       # GitLab runner authentication token have been provisioned.
-      my.services.gitlabRunner.enable = hostMetadata.features.gitlabRunner;
+      my.services.gitlabRunner = {
+        enable = hostMetadata.features.gitlabRunner;
+        gitlabUrl = hostMetadata.settings.gitlabRunner.url;
+        inherit (hostMetadata.settings.gitlabRunner) concurrency requestConcurrency;
+      };
 
       users.groups.${cfg.group} = {};
       users.users.${cfg.user} = {

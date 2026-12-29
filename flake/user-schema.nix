@@ -1,14 +1,18 @@
 # Schema of users/<name>/user.toml.
-{lib}: name: raw: let
+{
+  lib,
+  usersRoot,
+}: name: raw: let
   inherit (lib) mkOption types;
   file = "users/${name}/user.toml";
   fail = message: throw "${file}: ${message}";
 
   text = mkOption {type = types.nonEmptyStr;};
-  textList = mkOption {
-    type = types.listOf types.nonEmptyStr;
-    default = [];
-  };
+  listOfType = type:
+    mkOption {
+      type = types.listOf type;
+      default = [];
+    };
 
   schema.options = {
     description = text;
@@ -17,9 +21,11 @@
       type = types.enum ["zsh" "bash"];
       default = "zsh";
     };
-    groups = textList;
-    authorizedKeys = textList;
-    secrets = textList;
+    groups = listOfType types.nonEmptyStr;
+    authorizedKeys = listOfType (types.strMatching "(ssh|ecdsa|sk)-.+ .+");
+    secrets = listOfType types.nonEmptyStr;
+    # Secrets this user receives only on hosts that enable the feature.
+    featureSecrets.gpuRemote = listOfType (types.enum ["runpod-api-key" "salad-api-key"]);
     git = mkOption {
       type = types.nullOr (types.submodule {
         options = {
@@ -60,6 +66,12 @@
 in
   if builtins.match "[a-z_][a-z0-9_-]*" name == null
   then fail "invalid user name"
+  else if raw ? _module
+  then fail "unknown key: _module"
   else if missing != []
   then fail "missing required fields: ${lib.concatStringsSep ", " missing}"
+  else if !(lib.allUnique user.secrets && lib.allUnique user.groups)
+  then fail "secrets or groups has duplicates"
+  else if !(builtins.pathExists (usersRoot + "/${user.sops.identity}"))
+  then fail "sops.identity does not exist under users/: ${user.sops.identity}"
   else builtins.deepSeq user user

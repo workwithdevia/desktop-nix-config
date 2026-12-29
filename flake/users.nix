@@ -50,6 +50,7 @@ in {
           (import ../modules/users/from-data.nix {
             inherit usersRoot;
             user = userData.${name};
+            inherit (metadata) features;
           })
         ]
         ++ lib.optional (builtins.pathExists userHome) userHome

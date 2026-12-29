@@ -5,6 +5,7 @@
   nixosConfigurations,
   hostMetadata,
   declarations,
+  discover,
   homeManager,
   sopsModule,
 }: let
@@ -49,8 +50,8 @@
 
   commonPackages = profilePackages ../../modules/home/packages;
   modePackages =
-    lib.mapAttrs (_: profilePackages)
-    (import ../../modules/roles/common/work-profile-packages.nix);
+    lib.mapAttrs (_: profile: profilePackages {imports = profile.home;})
+    discover.profiles;
 
   auditTools = map lib.getName [
     pkgs.aflplusplus
@@ -86,14 +87,14 @@
       home = config.home-manager.users.${meta.primaryUser};
       packages = packageNames home.home.packages;
       audit = profile == "SecurityAudit";
-      providers = audit && meta.features.gpuRemote;
+      granted = home.my.user.featureSecrets.gpuRemote or [];
     in
       require (lib.hasSuffix "-${profile}" config.system.nixos.label) "wrong label for ${profile}"
       && require (home.home.activationPackage.drvPath != null) "${profile} has no activation package"
       && require (lib.all (p: builtins.elem p packages) (commonPackages ++ modePackages.${profile})) "${profile} is missing packages"
       && require (lib.all (p: builtins.elem p packages == audit) auditTools) "local-analysis tools must be exclusive to SecurityAudit"
       && require (lib.all (f: builtins.hasAttr f home.xdg.configFile == audit) labFiles) "lab Quadlets must be exclusive to SecurityAudit"
-      && require (lib.all (s: builtins.hasAttr s home.sops.secrets == providers) ["runpod-api-key" "salad-api-key"]) "wrong provider key scope in ${profile}"
+      && require (lib.all (s: builtins.hasAttr s home.sops.secrets == (audit && builtins.elem s granted)) ["runpod-api-key" "salad-api-key"]) "wrong provider key scope in ${profile}"
       && require ((home ? my && home.my ? security && home.my.security ? enableC2Frameworks) == audit) "wrong C2 flag scope in ${profile}"
       && require (systemPackages profile == systemPackages default) "system packages differ in ${profile}";
   in
@@ -117,9 +118,11 @@ in
   assert lib.all (name: checkHost name nixosConfigurations.${name}) (builtins.attrNames nixosConfigurations);
   assert providerEnabled.sops.secrets ? "runpod-api-key" && providerEnabled.sops.secrets ? "salad-api-key";
   assert !providerEnabled.my.security.enableC2Frameworks;
-  assert disjoint modePackages.Development modePackages.Design;
-  assert disjoint modePackages.Development modePackages.SecurityAudit;
-  assert disjoint modePackages.Design modePackages.SecurityAudit;
+  assert lib.all (a:
+    lib.all (b: a == b || disjoint modePackages.${a} modePackages.${b})
+    (builtins.attrNames modePackages))
+  (builtins.attrNames modePackages)
+  || throw "two work profiles share a package";
   assert lib.all (disjoint commonPackages) sets || throw "a package is shared by Common and a work mode";
   assert builtins.elem "podman-compose" modePackages.Development
   && !(builtins.elem "podman-compose" (modePackages.Design ++ modePackages.SecurityAudit))

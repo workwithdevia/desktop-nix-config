@@ -69,7 +69,7 @@
     hostAgeRecipient = nullable types.str;
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
     primaryUser = str "Main account: greeter, AgroLab and checks.";
-    roles = mkOption {type = types.listOf (types.enum (builtins.attrNames discover.roles));};
+    roles = mkOption {type = types.nonEmptyListOf (types.enum (builtins.attrNames discover.roles));};
     desktop = mkOption {type = types.enum discover.compositions;};
     homeTmpfsSize = str "Size of the tmpfs for each /home.";
     timeZone = mkOption {
@@ -107,6 +107,19 @@
       systemLayout = nullable types.nonEmptyStr;
       # Unset: the console uses the same layout as the compositor.
       consoleKeyMap = nullable types.nonEmptyStr;
+      # keyd device IDs (vendor:product:hash) that receive each remap.
+      remap = {
+        navigationKeyboards = mkOption {
+          type = types.listOf types.nonEmptyStr;
+          default = [];
+          description = "Keyboards with the navigation layer remap.";
+        };
+        superShortcutKeyboards = mkOption {
+          type = types.listOf types.nonEmptyStr;
+          default = [];
+          description = "Keyboards where tapping Super sends Ctrl+D.";
+        };
+      };
     };
     displays = {
       comment = strOr "Monitors";
@@ -150,11 +163,18 @@
   outputNames = map (o: o.name) meta.displays.outputs;
   workspaces = lib.concatMap (o: o.workspaces) meta.displays.outputs;
   inherit (meta.displays) mirror;
+  disabledSettings =
+    builtins.filter (name: !(meta.features.${name} or false))
+    (builtins.attrNames (raw.settings or {}));
   unknownUsers =
     builtins.filter (user: !(builtins.pathExists (usersRoot + "/${user}/user.toml")))
     meta.users;
 in
-  if missing != []
+  if builtins.match "[a-zA-Z][a-zA-Z0-9-]*" hostname == null
+  then fail "invalid host name"
+  else if raw ? _module
+  then fail "unknown key: _module"
+  else if missing != []
   then fail "missing required fields: ${lib.concatStringsSep ", " missing}"
   else if unknownUsers != []
   then fail "users without users/<name>/user.toml: ${lib.concatStringsSep ", " unknownUsers}"
@@ -166,6 +186,8 @@ in
   then fail "roles has duplicates"
   else if builtins.length formFactors > 1
   then fail "only one form-factor role is allowed, got: ${lib.concatStringsSep ", " formFactors}"
+  else if disabledSettings != []
+  then fail "settings given for disabled features: ${lib.concatStringsSep ", " disabledSettings} (enable them in [features] or remove the table)"
   else if !(lib.allUnique meta.profiles.build)
   then fail "profiles.build has duplicates"
   else if !(builtins.elem meta.profiles.default meta.profiles.build)

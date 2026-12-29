@@ -58,7 +58,7 @@ in
       internalInterfaces = [
         "waydroid0"
       ];
-      externalInterface = "enp1s0";
+      externalInterface = hostMetadata.settings.waydroid.externalInterface;
     };
 
     # ============================================================

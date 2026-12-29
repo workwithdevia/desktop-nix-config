@@ -1,8 +1,9 @@
+# Loads the package set of the active work profile (modules/profiles).
 {workProfile, ...}: let
-  packageModules = import ../roles/common/work-profile-packages.nix;
+  manifest = ../profiles + "/${workProfile}";
 in {
   imports =
-    if builtins.hasAttr workProfile packageModules
-    then [packageModules.${workProfile}]
+    if builtins.pathExists (manifest + "/default.nix")
+    then (import manifest).home
     else throw "Unknown work profile: ${workProfile}";
 }

@@ -27,3 +27,7 @@ fingerprint = "SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
 [git]
 name = "Jorge Devia"
 email = "workwithdevia@gmail.com"
+
+# Declared only on hosts that enable the matching feature.
+[featureSecrets]
+gpuRemote = ["runpod-api-key", "salad-api-key"]
