@@ -94,16 +94,18 @@
   };
 
   compositions = dirs ../modules/desktop/compositions;
+  desktopCompositors = ["sway" "niri"];
+  desktopShells = ["dux" "gpui"];
   workProfiles = builtins.attrNames profiles;
 in {
-  inherit dirs features roles profiles compositions workProfiles;
+  inherit dirs features roles profiles compositions workProfiles desktopCompositors desktopShells;
 
   # Plain data for scripts and for external declaration repositories.
   catalogue = {
     roles = lib.mapAttrs (_: role: {inherit (role) kind description features;}) roles;
     features = lib.mapAttrs (_: feature: feature.description) features;
     profiles = workProfiles;
-    inherit compositions;
+    inherit compositions desktopCompositors desktopShells;
   };
 
   # Preferences of each component: declared on every host.

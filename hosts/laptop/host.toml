@@ -5,9 +5,14 @@ hostAgeRecipient = "age174st4jv6hxnf8690pzwpsza0w49ccwl8zap0kg7nxddmsqsl23kseqr4
 users = ["operator"]
 primaryUser = "operator"
 roles = ["laptop"] # for example ["laptop", "security"]
-desktop = "sway-dux"
 homeTmpfsSize = "4G"
 timeZone = "America/Bogota"
+
+
+
+[desktop]
+compositors = ["niri"]
+shell = "gpui"
 
 [profiles]
 build = ["Development", "Design", "SecurityAudit"]

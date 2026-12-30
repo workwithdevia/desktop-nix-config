@@ -1,4 +1,4 @@
-# Each composition must evaluate with every role combination that has a host.
+# Every compositor/shell pair, plus the dual-compositor sessions, must evaluate.
 {
   pkgs,
   lib,
@@ -10,19 +10,48 @@
     lib.nameValuePair (lib.concatStringsSep "-" hostMetadata.${hostName}.roles) hostName)
   (lib.reverseList (builtins.attrNames hostMetadata)));
 
-  check = desktop: let
+  individual =
+    lib.concatMap (
+      compositor:
+        map (shell: {
+          name = "${compositor}-${shell}";
+          desktop = {
+            compositors = [compositor];
+            inherit shell;
+          };
+        })
+        discover.desktopShells
+    )
+    discover.desktopCompositors;
+
+  combined =
+    map (shell: {
+      name = "sway-niri-${shell}";
+      desktop = {
+        compositors = ["sway" "niri"];
+        inherit shell;
+      };
+    })
+    discover.desktopShells;
+
+  selections = individual ++ combined;
+
+  check = selection: let
     toplevel = hostName:
       builtins.unsafeDiscardStringContext
-      ((mkHost hostName (hostMetadata.${hostName} // {inherit desktop;})).extendModules {
+      ((mkHost hostName (hostMetadata.${hostName} // {inherit (selection) desktop;})).extendModules {
         # Work profiles are already covered by role-boundaries.
         modules = [{specialisation = lib.mkForce {};}];
       }).config.system.build.toplevel.drvPath;
   in
-    pkgs.runCommand "composition-${desktop}" {
+    pkgs.runCommand "composition-${selection.name}" {
       evaluated = map toplevel (builtins.attrValues hostPerRoles);
     } ''
       touch "$out"
     '';
 in
-  lib.listToAttrs (map (name: lib.nameValuePair "composition-${name}" (check name))
-    discover.compositions)
+  lib.listToAttrs (map (
+      selection:
+        lib.nameValuePair "composition-${selection.name}" (check selection)
+    )
+    selections)

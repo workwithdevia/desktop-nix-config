@@ -33,7 +33,47 @@
     common = import ../modules/roles/common;
     roles = map (name: discover.roles.${name}) metadata.roles;
     roleModules = class: lib.unique (common.${class} ++ lib.concatMap (role: role.${class}) roles);
-    desktop = import (../modules/desktop/compositions + "/${metadata.desktop}");
+    desktop = let
+      compositorNixos =
+        lib.concatMap (
+          name:
+            [(../modules/desktop + "/${name}/nixos.nix")]
+            ++ lib.optional (name == "sway") ../modules/desktop/sway/portal.nix
+        )
+        metadata.desktop.compositors;
+      compositorHome = map (name: ../modules/desktop + "/${name}/home.nix") metadata.desktop.compositors;
+      shellCompositionHome =
+        map (
+          name:
+            ../modules/desktop/compositions + "/${name}-${metadata.desktop.shell}/home.nix"
+        )
+        metadata.desktop.compositors;
+    in {
+      # Dux remains available as a background compatibility host in GPUI mode:
+      # its Bitwarden SSH-agent plugin is still used by SOPS and Git.
+      nixos = lib.unique (
+        compositorNixos
+        ++ lib.optional (metadata.desktop.shell == "gpui") ../modules/desktop/gpui/nixos.nix
+        ++ lib.optional (!(builtins.elem "sway" metadata.desktop.compositors)) ../modules/desktop/common/portal.nix
+        ++ [
+          ../modules/desktop/common/keyring.nix
+          ../modules/desktop/dux/nixos.nix
+          ../modules/desktop/dux/greeter.nix
+          ../modules/desktop/dux/apps.nix
+        ]
+      );
+      home = lib.unique (
+        compositorHome
+        ++ [
+          ../modules/desktop/dux/home.nix
+          ../modules/desktop/dux/dcal.nix
+          ../modules/desktop/common/autostart.nix
+          ../modules/desktop/common/wayland-utils.nix
+        ]
+        ++ shellCompositionHome
+        ++ lib.optional (metadata.desktop.shell == "gpui") ../modules/desktop/gpui/home.nix
+      );
+    };
 
     diskoDir = hostDir + "/disko";
     diskoModules = lib.optionals (builtins.pathExists diskoDir) (

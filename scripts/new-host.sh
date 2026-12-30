@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Creates hosts/<name> from templates/host. It does not 'git add' or commit.
-# Works in this repository and in a separate declarations repository.
+# Creates hosts/<name> from templates/host. It does not stage or commit files.
 set -Eeuo pipefail
 
 die() {
@@ -9,28 +8,32 @@ die() {
 }
 usage() {
   cat <<'USAGE'
-Usage: new-host NAME --role ROLE [--role ROLE]... --desktop COMPOSITION --user USER
+Usage: new-host NAME --role ROLE [--role ROLE]... --compositor sway|niri
+              [--compositor sway|niri] [--shell dux|gpui] --user USER
               [--profile PROFILE]... [--default-profile PROFILE]
               [--hardware hardware-configuration.nix] [--state-version 26.11]
 USAGE
 }
 
-name="" desktop="" user="" hardware="" state_version="26.11" default_profile=""
+name="" user="" hardware="" state_version="26.11" default_profile=""
+shell="dux"
 roles=()
 profiles=()
+compositors=()
 while (($#)); do
   case "$1" in
     -h | --help)
       usage
       exit 0
       ;;
-    --role | --profile | --default-profile | --desktop | --user | --hardware | --state-version)
+    --role | --profile | --default-profile | --compositor | --shell | --user | --hardware | --state-version)
       (($# >= 2)) || die "missing value for $1"
       case "$1" in
         --role) roles+=("$2") ;;
         --profile) profiles+=("$2") ;;
         --default-profile) default_profile="$2" ;;
-        --desktop) desktop="$2" ;;
+        --compositor) compositors+=("$2") ;;
+        --shell) shell="$2" ;;
         --user) user="$2" ;;
         --hardware) hardware="$(realpath -- "$2")" ;;
         --state-version) state_version="$2" ;;
@@ -45,12 +48,14 @@ while (($#)); do
       ;;
   esac
 done
-[[ -n "$name" && ${#roles[@]} -gt 0 && -n "$desktop" && -n "$user" ]] || {
+[[ -n "$name" && ${#roles[@]} -gt 0 && -n "$user" ]] || {
   usage >&2
   exit 2
 }
+((${#compositors[@]} > 0)) || compositors=(sway)
 ((${#profiles[@]} > 0)) || profiles=(Development)
 [[ -n "$default_profile" ]] || default_profile="${profiles[0]}"
+[[ "$shell" == "dux" || "$shell" == "gpui" ]] || die "unknown shell: $shell"
 
 root="$(git rev-parse --show-toplevel)" || die "run this inside the repository"
 cd "$root"
@@ -60,10 +65,9 @@ cd "$root"
 catalogue="$(nix --extra-experimental-features "nix-command flakes" \
   eval --json --no-write-lock-file .#lib.catalogue)" || die "cannot read the catalogue"
 
-# shellcheck disable=SC2016 # $v is a jq variable.
+has() { jq -e --arg v "$2" "$1" <<<"$catalogue" >/dev/null; }
 validate_choices() {
-  local role profile form_factors=0 default_found=0
-  has() { jq -e --arg v "$2" "$1" <<<"$catalogue" >/dev/null; }
+  local role profile compositor form_factors=0 default_found=0
   for role in "${roles[@]}"; do
     has '.roles | has($v)' "$role" || die "unknown role: $role"
     if has '.roles[$v].kind == "formFactor"' "$role"; then
@@ -71,12 +75,16 @@ validate_choices() {
     fi
   done
   ((form_factors <= 1)) || die "only one form-factor role is allowed"
-  has '.compositions | index($v) != null' "$desktop" || die "unknown composition: $desktop"
+  for compositor in "${compositors[@]}"; do
+    has '.desktopCompositors | index($v) != null' "$compositor" || die "unknown compositor: $compositor"
+  done
+  has '.desktopShells | index($v) != null' "$shell" || die "unknown shell: $shell"
   for profile in "${profiles[@]}"; do
     has '.profiles | index($v) != null' "$profile" || die "unknown profile: $profile"
     [[ "$profile" != "$default_profile" ]] || default_found=1
   done
   ((default_found)) || die "the default profile must be one of --profile"
+  ((${#compositors[@]} == $(printf '%s\n' "${compositors[@]}" | sort -u | wc -l))) || die "duplicate compositor"
 }
 validate_choices
 
@@ -86,20 +94,19 @@ validate_choices
 
 toml_list() {
   local out="" item
-  for item in "$@"; do
-    out+="${out:+, }\"$item\""
-  done
+  for item in "$@"; do out+="${out:+, }\"$item\""; done
   printf '%s' "$out"
 }
 
 template="templates/host/host.toml"
 [[ -f "$template" ]] || template="${NEW_HOST_TEMPLATE:?host template not found}"
-
 mkdir -p "hosts/$name"
 sed -e "s/@roles@/$(toml_list "${roles[@]}")/g" \
   -e "s/@profiles@/$(toml_list "${profiles[@]}")/g" \
+  -e "s/@compositors@/$(toml_list "${compositors[@]}")/g" \
+  -e "s/@shell@/$shell/g" \
   -e "s/@default@/$default_profile/g" \
-  -e "s/@desktop@/$desktop/g" -e "s/@user@/$user/g" \
+  -e "s/@user@/$user/g" \
   -e "s/@stateVersion@/$state_version/g" "$template" >"hosts/$name/host.toml"
 if [[ -n "$hardware" ]]; then
   cp -- "$hardware" "hosts/$name/hardware-configuration.nix"
@@ -108,13 +115,10 @@ else
 fi
 
 cat <<NEXT
-Created hosts/$name. The flake does not see it until you 'git add' it.
-Before adding it:
-  1. Hardware and disks: / and /persist (with neededForBoot); disko/ is optional.
-  2. Monitors, keyboard, profiles and features in hosts/$name/host.toml.
-  3. Create hosts/$name/secrets.yaml with sops (add its rule in .sops.yaml).
-     It must hold every secret that users/$user/user.toml declares for this host.
-  4. git add hosts/$name
-  5. nix run .#set-user-password -- --host $name --user $user --host-pubkey <key.pub>
-  6. make persistence-update && git add hosts/$name/persisted-paths.json
+Created hosts/$name. The flake does not see it until it is added to Git.
+Before building it:
+  1. Review hosts/$name/host.toml (compositors, shell, displays and keyboard).
+  2. Configure hardware, disks and any host-specific features.
+  3. Create hosts/$name/secrets.yaml with sops and add its rule in .sops.yaml.
+  4. Add hosts/$name to Git, then run nix flake check.
 NEXT

@@ -38,7 +38,7 @@ in {
 
     inventory =
       lib.mapAttrs (_: meta: {
-        inherit (meta) system users roles features isLaptop;
+        inherit (meta) system users roles features isLaptop desktop;
         profiles = meta.profiles.build;
         defaultWorkProfile = meta.profiles.default;
       })

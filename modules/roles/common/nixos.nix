@@ -24,10 +24,18 @@
   nix.settings = {
     extra-substituters = [
       "https://cache.lantian.pub/lantian"
+      "https://nix-cache.duxlabs.dev"
     ];
 
     extra-trusted-public-keys = [
       "lantian:WVGO7vsRMSEN+h7Lp7kv6SAmrkEXgUGbbXm7jMDjBuQ="
+      "dux-1:lrBykuzHKu9F6WsCbK83C9/uOrfqUY1kflRZtrUcMF0="
+    ];
+
+    # Non-trusted daemon clients may use only explicitly approved substituters.
+    # This does not grant them trusted-users privileges.
+    trusted-substituters = [
+      "https://nix-cache.duxlabs.dev"
     ];
   };
 
