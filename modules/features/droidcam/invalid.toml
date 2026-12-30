@@ -1,0 +1,19 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."port out of range".features]
+droidcam = true
+
+[cases."port out of range".network]
+droidcamAddress = "192.0.2.10"
+
+[cases."port out of range".settings.droidcam]
+port = 70000
+
+[cases."missing address".features]
+droidcam = true
+
+[cases."address with spaces".features]
+droidcam = true
+
+[cases."address with spaces".network]
+droidcamAddress = "192.0.2.10 4747"

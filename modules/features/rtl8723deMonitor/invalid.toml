@@ -1,0 +1,7 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."interface with shell characters".features]
+rtl8723deMonitor = true
+
+[cases."interface with shell characters".settings.rtl8723deMonitor]
+interface = "wlan0; id"

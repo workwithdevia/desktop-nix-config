@@ -1,0 +1,7 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+realtekALC897 = true
+
+[settings.realtekALC897]
+defaultMode = "music"
+limiter = true

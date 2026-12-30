@@ -166,6 +166,10 @@
   disabledSettings =
     builtins.filter (name: !(meta.features.${name} or false))
     (builtins.attrNames (raw.settings or {}));
+  featureErrors = lib.concatLists (lib.mapAttrsToList (name: feature:
+    lib.optionals meta.features.${name} (map (message: "features.${name} ${message}")
+      (feature.check (meta.settings.${name} or {}) meta)))
+  discover.features);
   unknownUsers =
     builtins.filter (user: !(builtins.pathExists (usersRoot + "/${user}/user.toml")))
     meta.users;
@@ -194,8 +198,8 @@ in
   then fail "profiles.default (${meta.profiles.default}) must be listed in profiles.build"
   else if !(lib.allUnique outputNames && lib.allUnique workspaces)
   then fail "displays.outputs has duplicate names or workspaces"
-  else if meta.features.droidcam && meta.network.droidcamAddress == null
-  then fail "features.droidcam needs network.droidcamAddress"
+  else if featureErrors != []
+  then fail (lib.concatStringsSep "; " featureErrors)
   else if mirror != null && !(builtins.elem mirror.source outputNames && builtins.elem mirror.target outputNames)
   then fail "displays.mirror must refer to monitors in displays.outputs"
   else builtins.deepSeq meta (meta // {isLaptop = builtins.elem "laptop" meta.roles;})

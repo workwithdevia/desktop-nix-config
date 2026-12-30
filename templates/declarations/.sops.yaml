@@ -1,0 +1,9 @@
+# Replace the placeholder with your PUBLIC age recipient before encrypting.
+keys:
+  - &editor age1REPLACE_WITH_YOUR_PUBLIC_RECIPIENT
+
+creation_rules:
+  - path_regex: hosts/[^/]+/(users/[^/]+\.)?secrets\.yaml$
+    key_groups:
+      - age:
+          - *editor

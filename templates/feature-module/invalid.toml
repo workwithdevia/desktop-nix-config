@@ -1,0 +1,7 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."relative directory".features]
+exampleFeature = true
+
+[cases."relative directory".settings.exampleFeature]
+dataDirectory = "relative/path"

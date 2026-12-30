@@ -1,9 +1,9 @@
-# Loads the package set of the active work profile (modules/profiles).
-{workProfile, ...}: let
-  manifest = ../profiles + "/${workProfile}";
-in {
+# Loads the package set of the active work profile (core or declarations).
+{
+  workProfile,
+  profileManifests,
+  ...
+}: {
   imports =
-    if builtins.pathExists (manifest + "/default.nix")
-    then (import manifest).home
-    else throw "Unknown work profile: ${workProfile}";
+    (profileManifests.${workProfile} or (throw "Unknown work profile: ${workProfile}")).home;
 }

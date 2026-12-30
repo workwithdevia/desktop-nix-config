@@ -1,0 +1,8 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+intelPowerLimits = true
+
+[settings.intelPowerLimits]
+longTermWatts = 45
+shortTermWatts = 60
+energyPreference = "balance_performance"

@@ -38,6 +38,24 @@
     text = builtins.readFile ../scripts/new-host.sh;
   };
 
+  set-user-password = pkgs.writeShellApplication {
+    name = "set-user-password";
+
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.mkpasswd
+      pkgs.nix
+      pkgs.sops
+      pkgs.ssh-to-age
+    ];
+
+    text = builtins.readFile ../scripts/secrets/set-user-password.sh;
+  };
+
   install = pkgs.writeShellApplication {
     name = "install";
 

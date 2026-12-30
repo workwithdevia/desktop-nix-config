@@ -14,5 +14,8 @@ in {
       default = "balance_performance";
     };
   };
+  check = settings: _:
+    lib.optional (settings.shortTermWatts < settings.longTermWatts)
+    "settings.intelPowerLimits.shortTermWatts must not be below longTermWatts";
   nixos = [./nixos.nix];
 }

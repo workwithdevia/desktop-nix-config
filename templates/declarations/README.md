@@ -1,53 +1,58 @@
 # Personal declarations repository
 
-This repository contains machine and user declarations. The reusable NixOS and Home Manager implementation remains in `desktop-nix-config`.
+Machines, users and personal choices live here. The reusable NixOS and Home
+Manager implementation stays in the core, `desktop-nix-config`.
 
-The template `flake.nix` delegates to `core.lib.mkOutputs ./.`; the core flake therefore evaluates the `hosts/` and `users/` trees from this repository while retaining the implementation and dependency graph from the core project.
+## Layout
+
+| Path                                | Content                                       |
+| ----------------------------------- | --------------------------------------------- |
+| `hosts/<host>/host.toml`            | Roles, features, settings, monitors, keyboard |
+| `hosts/<host>/*.nix`, `disko/`      | Hardware and disks                            |
+| `hosts/<host>/persisted-paths.json` | Persistence snapshot                          |
+| `hosts/<host>/*secrets.yaml`        | SOPS ciphertext only                          |
+| `users/<user>/user.toml`            | Account, secret names, identity reference     |
+| `users/<user>/home.nix`             | Optional Home Manager preferences             |
+| `profiles/<name>/default.nix`       | Optional personal work profiles               |
+| `features/<name>/`, `roles/<name>/` | Optional personal features and roles          |
+
+Personal directories can add names, never redefine core ones.
 
 ## Bootstrap
 
-1. Create the repository from the template:
+1. `nix flake init -t github:workwithdevia/desktop-nix-config#declarations`
+2. Clone or keep this repository under `~/repos`, which is persisted. A checkout
+   elsewhere in a tmpfs home is lost on reboot.
+3. Copy `hosts/`, `users/` and `.sops.yaml` from the current repository, or
+   create a user and run `nix run .#new-host -- --help`.
+4. `git add` the files, then `nix flake check`. Commit `flake.lock`.
 
-   ```bash
-   nix flake init -t github:workwithdevia/desktop-nix-config#declarations
-   ```
+## Identity and secrets
 
-2. Copy `hosts/`, `users/`, and `.sops.yaml` from an audited working tree. Preserve the relative paths referenced by `host.toml` and `user.toml`, including host-local Nix modules and encrypted SOPS files that are still required.
-3. Review every copied file before committing it. Do not copy `users/_shared/nix.age-plugin-sshagent.identity`: it is currently tracked in the public core repository and must be treated as exposed credential material. More generally, the current user schema requires `sops.identity` to exist below `users/`, but flake source contents are copied into the Nix store. Do not satisfy that requirement by placing a private identity or plaintext secret in the declarations flake. The declarations split is not ready for operational use until the identity contract is redesigned to refer to securely provisioned material outside the flake source and the consuming modules are adapted. This script does not create, rotate, decrypt, or replace credentials.
-4. Pin the core implementation in this repository's lock file and commit it:
+Set exactly one of these in `[sops]` of `user.toml`:
 
-   ```bash
-   nix flake lock
-   git add flake.nix flake.lock hosts users .sops.yaml
-   ```
+- `identity = "_shared/nix.age-plugin-sshagent.identity"`: a path relative to
+  `users/`. An age-plugin-sshagent identity holds a key fingerprint and a salt,
+  not a private key, so it may be tracked. It is still metadata.
+- `identityFile = "/persist/identities/<user>.identity"`: an absolute path read
+  only at run time. Provision it yourself, outside any flake, with mode 0400 and
+  owned by the user. Use this for anything that must not reach the Nix store.
 
-5. Validate the external declarations repository:
+In both cases `fingerprint` names the SSH key that sops-nix waits for in the
+agent. Never store an `AGE-SECRET-KEY`, an SSH private key or plaintext secrets
+in this repository: the whole flake source is copied into the Nix store. The
+`declaration-hygiene` check catches common mistakes, but only after the copy, so
+rotate any key that it reports.
 
-   ```bash
-   nix flake check
-   ```
+Add your own editing key to `.sops.yaml`. `nix run .#set-user-password` uses the
+anchor `&desktop-agent` or `&editor`; override it with `SOPS_EDITOR_ANCHOR`.
+Moving encrypted files does not require re-encryption if the recipients stay.
 
-6. Create additional hosts with the command exposed by the core flake:
+## Risks
 
-   ```bash
-   nix run .#new-host -- --help
-   ```
-
-## Secrets and identity
-
-- This template creates, decrypts, rotates, or re-encrypts no secrets.
-- Keep SOPS YAML files encrypted. Preserve the existing recipient configuration only after reviewing that it belongs in this repository.
-- No new secret is needed merely to split declarations. When adding a host or user later, create or update only the necessary public AGE recipient metadata and SOPS-encrypted ciphertext through a separately reviewed process.
-- Never commit private SSH keys, private AGE identities, recovery codes, API tokens, or plaintext secret files. The current `user.toml` schema requires an identity file path below `users/`, which puts that file inside the flake source and therefore the Nix store. The present public core repository also contains a credential-bearing SSH-agent AGE identity at that boundary. Do not copy it. The identity-path contract must be redesigned to consume externally provisioned material before this declarations repository can be used safely and pass the current schema.
-
-## Boundaries and risks
-
-- Keep reusable feature implementations, roles, compositions, and schemas in the core repository. Keep machine inventory, per-user metadata, host-specific hardware facts, and personal overrides in this declarations repository.
-- Keep the declarations repository private: TOML can contain usernames, UIDs, SSH public keys, network addresses, display layouts, and personal settings even when it contains no plaintext password.
-- The core input is pinned by `flake.lock`. Updating the core revision is a compatibility change: run the full checks after each deliberate update because the TOML schemas and module catalogue can evolve.
-- The `external-declarations` check verifies that the separated declaration root produces the same validated host metadata. It does not make private data safe to publish and does not replace secret hygiene.
-- Do not create a NixOS feature toggle for this split. It is a flake-composition boundary, not a host runtime capability.
-
-## Expected result
-
-The core repository can remain reusable while this repository owns personal host and user declarations. The existing hosts continue to be built from their declarations; moving the declarations does not require duplicating the NixOS or Home Manager implementation.
+- Keep this repository private: it holds user names, public keys, addresses and
+  hardware details.
+- Anyone who can use your SSH agent can derive the age identity. Do not forward
+  the agent to untrusted hosts.
+- The core revision is pinned by `flake.lock`. Run `nix flake check` after each
+  deliberate `nix flake update core`.

@@ -1,0 +1,7 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."port out of range".features]
+android = true
+
+[cases."port out of range".settings.android]
+devServerPorts = [70000]

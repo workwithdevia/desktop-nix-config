@@ -8,14 +8,20 @@
   hostsRoot = declarations + "/hosts";
   usersRoot = declarations + "/users";
 
-  discover = import ./discover.nix {inherit lib;};
+  discover = import ./discover.nix {
+    inherit lib;
+    extraRoot = declarations;
+  };
   validate = import ./meta-schema.nix {inherit lib discover usersRoot;};
   validateUser = import ./user-schema.nix {inherit lib usersRoot;};
 
   readToml = path: builtins.fromTOML (builtins.readFile path);
 
+  # A freshly initialised declarations repository has no hosts yet.
+  hostNames = lib.optionals (builtins.pathExists hostsRoot) (discover.dirs hostsRoot);
+
   hostMetadata =
-    lib.genAttrs (discover.dirs hostsRoot)
+    lib.genAttrs hostNames
     (name: validate name (readToml (hostsRoot + "/${name}/host.toml")));
 
   featureModules = class:
@@ -52,6 +58,7 @@
     specialArgs = {
       inherit inputs system hostname hostDir;
       hostMetadata = metadata;
+      profileManifests = discover.profiles;
     };
   in
     assert lib.allUnique uids || throw "hosts/${hostname}/host.toml: two users share a uid";

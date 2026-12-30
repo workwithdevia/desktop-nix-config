@@ -1,0 +1,8 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+gitlabRunner = true
+
+[settings.gitlabRunner]
+url = "https://gitlab.example.com"
+concurrency = 1
+requestConcurrency = 1

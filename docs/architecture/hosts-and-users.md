@@ -12,6 +12,7 @@ Declarations are data (`hosts/`, `users/`, `.sops.yaml`). Implementation is
 | Extra preferences of one user       | `users/<user>/home.nix` (optional)         |
 | One user on one host                | `hosts/<host>/users/<user>.nix` (optional) |
 | Optional capability                 | `modules/features/<name>/`                 |
+| Feature documentation and examples  | `README.md`, `example.toml` next to it     |
 | Bundle of features or form factor   | `modules/roles/<name>/`                    |
 | Work profile                        | `modules/profiles/<name>/`                 |
 
@@ -24,9 +25,18 @@ Declarations are data (`hosts/`, `users/`, `.sops.yaml`). Implementation is
 
 ## Separate declarations repository
 
-Run `nix flake init -t github:workwithdevia/desktop-nix-config#declarations`,
-then copy `hosts/`, `users/` and `.sops.yaml`. The flake calls
-`core.lib.mkOutputs ./.`. To reinstall from it, set `REPO_URL` for `install`.
+Run `nix flake init -t github:workwithdevia/desktop-nix-config#declarations`.
+The flake calls `core.lib.mkOutputs ./.`; the
+[template README](../../templates/declarations/README.md) covers bootstrap,
+identity handling and risks. To reinstall from it, set `REPO_URL` for `install`.
+
+| Boundary    | Rule                                                                  |
+| ----------- | --------------------------------------------------------------------- |
+| Paths       | Declaration paths are relative; runtime identity paths are absolute   |
+| Inputs      | The personal flake has one input, `core`; core inputs stay locked     |
+| Purity      | Runtime identity files are never read during evaluation               |
+| Extensions  | `features/`, `roles/`, `profiles/` add names and cannot override core |
+| Persistence | The core persists `~/repos` and `~/desktop-nix-config`                |
 
 ## Secrets per user
 

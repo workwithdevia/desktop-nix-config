@@ -1,0 +1,3 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+auditd = true

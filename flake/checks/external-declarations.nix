@@ -12,7 +12,8 @@
     filter = path: _: let
       relative = lib.removePrefix "${toString declarations}/" path;
     in
-      builtins.elem (builtins.head (lib.splitString "/" relative)) ["hosts" "users"];
+      builtins.elem (builtins.head (lib.splitString "/" relative))
+      ["hosts" "users" "profiles" "roles" "features"];
   };
   external = hostsFor copy;
   first = builtins.head (builtins.attrNames hostMetadata);

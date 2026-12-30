@@ -1,0 +1,6 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+exampleFeature = true
+
+[settings.exampleFeature]
+dataDirectory = "/var/lib/example-feature"

@@ -1,0 +1,20 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."short below long".features]
+intelPowerLimits = true
+
+[cases."short below long".settings.intelPowerLimits]
+longTermWatts = 70
+shortTermWatts = 55
+
+[cases."zero watts".features]
+intelPowerLimits = true
+
+[cases."zero watts".settings.intelPowerLimits]
+longTermWatts = 0
+
+[cases."unknown preference".features]
+intelPowerLimits = true
+
+[cases."unknown preference".settings.intelPowerLimits]
+energyPreference = "turbo"

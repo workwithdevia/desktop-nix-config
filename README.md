@@ -94,7 +94,6 @@ nix-config/
 │       └── ...
 ├── scripts/
 │   ├── install.sh                      # Install from ISO (disko + nixos-install)
-│   ├── persist-audit.sh                # Read-only persistence audit
 │   ├── validate-commit-msg             # Commit-message validation
 │   └── ci/                             # CI scripts (check-branch, check-commits)
 ```
@@ -299,7 +298,7 @@ make format / lint / check / validate
 make develop           # Enter nix develop
 ```
 
-The audit inspects the home tmpfs and several common root paths. Uncovered files in the home may be lost on reboot; root paths are reported only as not managed by impermanence, since the current root filesystem is ext4. Additional root paths can be specified in `scripts/persist-audit.sh`.
+The audit inspects the home tmpfs and several common root paths. Uncovered files in the home may be lost on reboot; root paths are reported only as not managed by impermanence, since the current root filesystem is ext4. It is the opt-in [`persistAudit`](modules/features/persistAudit/README.md) feature; set `settings.persistAudit.scanPaths` in `host.toml` to choose the system directories.
 
 ## 📋 Main stack
 

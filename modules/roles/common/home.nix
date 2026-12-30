@@ -8,7 +8,10 @@
 }: let
   agePluginSshagent = pkgs.callPackage ../../secrets/age-plugin-sshagent.nix {};
 
-  ageIdentityFile = "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
+  ageIdentityFile =
+    if config.my.sopsIdentity.runtimeFile != null
+    then config.my.sopsIdentity.runtimeFile
+    else "${config.home.homeDirectory}/.config/sops/age/nix.age-plugin-sshagent.identity";
 
   bitwardenSshSocket = "%t/${config.my.desktop.sshAgentSocket}";
 
@@ -35,8 +38,9 @@ in {
 
   # Public age-plugin-sshagent descriptor (fingerprint + salt).
   # Safe to version: no private key material is stored here.
-  home.file.".config/sops/age/nix.age-plugin-sshagent.identity".source =
-    config.my.sopsIdentity.descriptor;
+  home.file.".config/sops/age/nix.age-plugin-sshagent.identity" = lib.mkIf (config.my.sopsIdentity.descriptor != null) {
+    source = config.my.sopsIdentity.descriptor;
+  };
 
   # SOPS / age configuration.
   sops.age = {

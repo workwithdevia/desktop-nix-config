@@ -49,6 +49,22 @@
     "unknown feature secret" = user // {featureSecrets.bogus = [];};
   };
 
+  sopsBase = removeAttrs user.sops ["identity" "identityFile"];
+  withSops = extra: user // {sops = sopsBase // extra;};
+  identityCases = {
+    "two identity sources" = withSops {
+      identity = "missing";
+      identityFile = "/persist/identity";
+    };
+    "no identity source" = withSops {};
+    "relative runtime identity" = withSops {identityFile = "identity";};
+    "runtime identity in the store" = withSops {identityFile = "${builtins.storeDir}/identity";};
+    "identity outside users/" = withSops {identity = "../identity";};
+  };
+  runtimeIdentity = validateUser userName (withSops {identityFile = "/persist/identity";});
+
+  isPrivateMaterial = import ../private-material.nix {inherit lib;};
+
   accepted = check: cases:
     builtins.attrNames (lib.filterAttrs (
         _: value: (builtins.tryEval (builtins.deepSeq (check value) true)).success
@@ -57,11 +73,14 @@
 
   failures =
     accepted (validate name) hostCases
-    ++ accepted (validateUser userName) userCases;
+    ++ accepted (validateUser userName) (userCases // identityCases);
 in
-  if failures != []
-  then throw "schema accepted invalid input: ${lib.concatStringsSep ", " failures}"
-  else
-    pkgs.runCommand "schema-validation" {} ''
-      touch "$out"
-    ''
+  assert runtimeIdentity.sops.identity == null;
+  assert isPrivateMaterial ("x\n" + "AGE-SECRET-" + "KEY-1EXAMPLE");
+  assert !(isPrivateMaterial "AGE-PLUGIN-SSHAGENT-1EXAMPLE");
+    if failures != []
+    then throw "schema accepted invalid input: ${lib.concatStringsSep ", " failures}"
+    else
+      pkgs.runCommand "schema-validation" {} ''
+        touch "$out"
+      ''
