@@ -152,8 +152,9 @@ diff: ## Build and read-only comparison with /run/current-system
 specs: ## List the host's specialisations (HOST)
 	$(NIX) eval --json .#nixosConfigurations.$(HOST).config.specialisation --apply builtins.attrNames
 
-persist-audit: ## List files not covered by environment.persistence (read-only)
-	$(DEV) bash ./scripts/persist-audit.sh $(HOST)
+persist-audit: ## Run the read-only persistence audit (needs features.persistAudit)
+	@command -v persist-audit >/dev/null || { echo "Enable features.persistAudit in hosts/<host>/host.toml and switch to it." >&2; exit 1; }
+	@persist-audit
 
 lab-up: ## Start Juice Shop and DVWA on loopback only (SecurityAudit profile)
 	@test -f "$(HOME)/.config/containers/systemd/security-audit-lab.network" || { echo "Quadlets are missing: run this target from SecurityAudit"; exit 1; }

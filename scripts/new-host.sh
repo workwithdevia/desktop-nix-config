@@ -115,6 +115,6 @@ Before adding it:
   3. Create hosts/$name/secrets.yaml with sops (add its rule in .sops.yaml).
      It must hold every secret that users/$user/user.toml declares for this host.
   4. git add hosts/$name
-  5. scripts/secrets/set-user-password.sh --host $name --user $user --host-pubkey <key.pub>
+  5. nix run .#set-user-password -- --host $name --user $user --host-pubkey <key.pub>
   6. make persistence-update && git add hosts/$name/persisted-paths.json
 NEXT

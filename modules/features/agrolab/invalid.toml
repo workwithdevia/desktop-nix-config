@@ -1,0 +1,19 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."relative root".features]
+agrolab = true
+
+[cases."relative root".settings.agrolab]
+root = "agrolab"
+
+[cases."parent traversal".features]
+agrolab = true
+
+[cases."parent traversal".settings.agrolab]
+directories = ["../etc"]
+
+[cases."absolute subdirectory".features]
+agrolab = true
+
+[cases."absolute subdirectory".settings.agrolab]
+directories = ["/etc"]

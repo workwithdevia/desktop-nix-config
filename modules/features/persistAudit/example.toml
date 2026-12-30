@@ -1,0 +1,6 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+persistAudit = true
+
+[settings.persistAudit]
+scanPaths = ["/etc/ssh", "/var/log"]

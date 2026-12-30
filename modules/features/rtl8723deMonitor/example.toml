@@ -1,0 +1,6 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+rtl8723deMonitor = true
+
+[settings.rtl8723deMonitor]
+interface = "wlp2s0"

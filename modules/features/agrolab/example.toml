@@ -1,0 +1,7 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+agrolab = true
+
+[settings.agrolab]
+root = "/agrolab"
+directories = ["workspaces", "cache"]

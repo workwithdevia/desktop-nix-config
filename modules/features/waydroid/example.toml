@@ -1,0 +1,6 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+waydroid = true
+
+[settings.waydroid]
+externalInterface = "enp1s0"

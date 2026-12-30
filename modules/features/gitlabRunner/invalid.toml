@@ -1,0 +1,19 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."plain HTTP".features]
+gitlabRunner = true
+
+[cases."plain HTTP".settings.gitlabRunner]
+url = "http://gitlab.example.com"
+
+[cases."too much concurrency".features]
+gitlabRunner = true
+
+[cases."too much concurrency".settings.gitlabRunner]
+concurrency = 3
+
+[cases."newline in URL".features]
+gitlabRunner = true
+
+[cases."newline in URL".settings.gitlabRunner]
+url = "https://a.example\nX=1"

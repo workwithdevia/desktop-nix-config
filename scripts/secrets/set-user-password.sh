@@ -30,7 +30,21 @@ for cmd in sops ssh-to-age mkpasswd nix git; do
   command -v "$cmd" >/dev/null || die "missing $cmd"
 done
 
-cd "${DECLARATION_ROOT:-$(dirname -- "${BASH_SOURCE[0]}")/../..}"
+root="${DECLARATION_ROOT:-}"
+if [[ -z "$root" ]]; then
+  root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+  if [[ ! -f "$root/.sops.yaml" || ! -d "$root/hosts" ]]; then
+    root="$(git rev-parse --show-toplevel)" || die "run this inside the declarations repository"
+  fi
+fi
+cd "$root"
+# YAML anchor of your editing key in .sops.yaml.
+anchor="${SOPS_EDITOR_ANCHOR:-desktop-agent}"
+if [[ -z "${SOPS_EDITOR_ANCHOR:-}" ]] && ! grep -qF "&$anchor " .sops.yaml; then
+  anchor=editor
+fi
+[[ "$anchor" =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid SOPS_EDITOR_ANCHOR"
+grep -qF "&$anchor " .sops.yaml || die "no '&$anchor' key in .sops.yaml; set SOPS_EDITOR_ANCHOR"
 [[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/host.toml" ]] || die "unknown host: $host"
 [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid user name"
 users="$(TOML_FILE="$PWD/hosts/$host/host.toml" nix --extra-experimental-features nix-command eval --impure --json --expr '(builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
@@ -60,7 +74,7 @@ unset password confirm
 rule="hosts/$host/system-secrets\\.yaml\$"
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
-RULE="  - path_regex: $rule" RECIPIENT="$recipient" awk '
+RULE="  - path_regex: $rule" RECIPIENT="$recipient" ANCHOR="$anchor" awk '
   skip && /^  - path_regex:/ { skip = 0 }
   $0 == ENVIRON["RULE"] { skip = 1 }
   skip { next }
@@ -69,7 +83,7 @@ RULE="  - path_regex: $rule" RECIPIENT="$recipient" awk '
     print ENVIRON["RULE"]
     print "    key_groups:"
     print "      - age:"
-    print "          - *desktop-agent"
+    print "          - *" ENVIRON["ANCHOR"]
     print "          - " ENVIRON["RECIPIENT"]
   }
 ' .sops.yaml >"$tmp"

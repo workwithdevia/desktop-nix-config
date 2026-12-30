@@ -1,0 +1,13 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."unknown mode".features]
+realtekALC897 = true
+
+[cases."unknown mode".settings.realtekALC897]
+defaultMode = "loud"
+
+[cases."non-boolean limiter".features]
+realtekALC897 = true
+
+[cases."non-boolean limiter".settings.realtekALC897]
+limiter = "yes"

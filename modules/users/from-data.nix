@@ -15,7 +15,11 @@
       lib.filterAttrs (name: _: features.${name} or false) user.featureSecrets;
 
     my.sopsIdentity = {
-      descriptor = usersRoot + "/${user.sops.identity}";
+      descriptor =
+        if user.sops.identity == null
+        then null
+        else usersRoot + "/${user.sops.identity}";
+      runtimeFile = user.sops.identityFile;
       inherit (user.sops) fingerprint;
     };
 

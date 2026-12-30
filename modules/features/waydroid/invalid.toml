@@ -1,0 +1,13 @@
+# Each case is merged into a host with every feature off and must be rejected.
+
+[cases."empty interface".features]
+waydroid = true
+
+[cases."empty interface".settings.waydroid]
+externalInterface = ""
+
+[cases."not a string".features]
+waydroid = true
+
+[cases."not a string".settings.waydroid]
+externalInterface = 1

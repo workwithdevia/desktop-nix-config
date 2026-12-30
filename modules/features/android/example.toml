@@ -1,0 +1,6 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+android = true
+
+[settings.android]
+devServerPorts = [1420]

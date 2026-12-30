@@ -1,20 +1,32 @@
 # Folder-based discovery: adding a piece requires no wiring in the flake.
 # Every manifest is validated here, so a typo fails with the file name.
-{lib}: let
+# extraRoot (a declarations repository) may add features/, roles/ and profiles/.
+# It can only add: redefining a core name is an error, never a silent override.
+{
+  lib,
+  extraRoot ? null,
+}: let
   dirs = path:
     builtins.attrNames
     (lib.filterAttrs (_: type: type == "directory") (builtins.readDir path));
 
   # <root>/<name>/default.nix: an attrset, or a function of {lib}.
   manifests = {
-    root,
-    label,
+    kind,
     allowed,
     required,
     defaults,
-  }:
-    lib.genAttrs (lib.remove "common" (dirs root)) (name: let
-      raw = import (root + "/${name}");
+  }: let
+    coreRoot = ../modules + "/${kind}";
+    namesIn = root: lib.remove "common" (dirs root);
+    hasExtra = extraRoot != null && builtins.pathExists (extraRoot + "/${kind}");
+    coreNames = namesIn coreRoot;
+    extraNames = lib.optionals hasExtra (namesIn (extraRoot + "/${kind}"));
+    clashes = lib.intersectLists coreNames extraNames;
+
+    load = root: label: name: let
+      dir = root + "/${name}";
+      raw = import dir;
       value =
         if builtins.isFunction raw
         then raw {inherit lib;}
@@ -27,18 +39,27 @@
       then throw "${file}: unknown keys: ${lib.concatStringsSep ", " unknown}"
       else if missing != []
       then throw "${file}: missing keys: ${lib.concatStringsSep ", " missing}"
-      else defaults // value);
+      else defaults // value // {inherit dir;};
+  in
+    if clashes != []
+    then throw "${kind}/: names already defined by the core: ${lib.concatStringsSep ", " clashes}"
+    else
+      lib.genAttrs coreNames (load coreRoot "modules/${kind}")
+      // lib.optionalAttrs hasExtra
+      (lib.genAttrs extraNames (load (extraRoot + "/${kind}") kind));
 
-  # { description; options ? {}; nixos ? []; home ? []; }
+  # { description; options ? {}; nixos ? []; home ? []; check ? (_: _: []); }
+  # check receives the typed settings and the host metadata of an enabled
+  # feature and returns a list of error messages.
   features = manifests {
-    root = ../modules/features;
-    label = "modules/features";
-    allowed = ["description" "options" "nixos" "home"];
+    kind = "features";
+    allowed = ["description" "options" "nixos" "home" "check"];
     required = ["description"];
     defaults = {
       options = {};
       nixos = [];
       home = [];
+      check = _: _: [];
     };
   };
 
@@ -54,8 +75,7 @@
 
   # { kind; description; features ? []; nixos ? []; home ? []; }
   roles = lib.mapAttrs checkRole (manifests {
-    root = ../modules/roles;
-    label = "modules/roles";
+    kind = "roles";
     allowed = ["kind" "description" "features" "nixos" "home"];
     required = ["kind" "description"];
     defaults = {
@@ -67,8 +87,7 @@
 
   # Work profiles: { description; home; }
   profiles = manifests {
-    root = ../modules/profiles;
-    label = "modules/profiles";
+    kind = "profiles";
     allowed = ["description" "home"];
     required = ["description" "home"];
     defaults = {};

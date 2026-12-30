@@ -1,0 +1,9 @@
+# Merge into hosts/<host>/host.toml.
+[features]
+droidcam = true
+
+[settings.droidcam]
+port = 4747
+
+[network]
+droidcamAddress = "192.0.2.10"
