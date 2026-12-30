@@ -4,10 +4,14 @@ stateVersion = "26.11"
 hostAgeRecipient = "age174st4jv6hxnf8690pzwpsza0w49ccwl8zap0kg7nxddmsqsl23kseqr4nx"
 users = ["operator"]
 primaryUser = "operator"
-roles = ["laptop"] # for example ["laptop", "security"]
-desktop = "sway-dux"
+roles = ["laptop"]                                                                  # for example ["laptop", "security"]
 homeTmpfsSize = "4G"
 timeZone = "America/Bogota"
+
+
+[desktop]
+compositors = ["niri"]
+shell = "dux"
 
 [profiles]
 build = ["Development", "Design", "SecurityAudit"]
@@ -24,7 +28,7 @@ interface = "wlp2s0"
 trustedSubnets = ["192.168.40.0/24"]
 
 [keyboard]
-layout = "es" # compositor and console
+layout = "es"          # compositor and console
 systemLayout = "latam" # X11/XWayland (services.xserver.xkb)
 
 # keyd device IDs that receive each remap (sudo keyd monitor).

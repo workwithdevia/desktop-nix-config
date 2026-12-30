@@ -1,10 +1,12 @@
 {
   config,
+  hostMetadata,
   lib,
   pkgs,
   ...
 }: let
   cfg = config.my.desktop.dux;
+  supportMode = hostMetadata.desktop.shell == "gpui";
 
   baseSettings = builtins.fromJSON (builtins.readFile ./config/settings.json);
   baseSession = builtins.fromJSON (builtins.readFile ./config/session.json);
@@ -15,7 +17,7 @@
       then widget // {enabled = value;}
       else widget);
 
-  customSettings = cfg.theme != null || cfg.lightMode || cfg.battery;
+  customSettings = supportMode || cfg.theme != null || cfg.lightMode || cfg.battery;
 
   settings =
     baseSettings
@@ -26,6 +28,20 @@
     }
     // lib.optionalAttrs cfg.battery {
       barConfigs = map (bar: bar // {rightWidgets = setEnabled "battery" true (bar.rightWidgets or []);}) (baseSettings.barConfigs or []);
+    }
+    // lib.optionalAttrs supportMode {
+      barConfigs = map (bar:
+        bar
+        // {
+          enabled = false;
+          visible = false;
+        }) (baseSettings.barConfigs or []);
+      dockConfigs = map (dock: dock // {enabled = false;}) (baseSettings.dockConfigs or []);
+      osdVolumeEnabled = false;
+      osdMediaVolumeEnabled = false;
+      osdMediaPlaybackEnabled = false;
+      osdBrightnessEnabled = false;
+      notificationOverlayEnabled = false;
     };
 
   cheatsheetDir = ./config/cheatsheets;
@@ -59,7 +75,8 @@ in {
               else ./config/settings.json;
             force = customSettings;
           };
-          ".config/dms/plugins_settings.json".source = ./config/plugins_settings.json;
+          ".config/dms/plugin_settings.json".source = ./config/plugins_settings.json;
+          ".config/dms/plugin_settings.json".force = true;
         }
         // lib.mapAttrs'
         (name: _:

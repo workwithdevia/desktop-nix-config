@@ -7,9 +7,14 @@ users = ["workwithdevia"]
 primaryUser = "workwithdevia" # greeter, AgroLab, per-user sudo rules
 # At most one form factor (desktop, laptop) plus any functional roles.
 roles = ["desktop", "embedded"]
-desktop = "sway-dux"
 homeTmpfsSize = "8G"
 timeZone = "America/Bogota"
+
+
+
+[desktop]
+compositors = ["sway"]
+shell = "dux"
 
 [profiles]
 build = ["Development", "Design", "SecurityAudit"] # work profiles to build

@@ -59,7 +59,7 @@ The system uses NixOS specialisations to offer the modes in the boot menu. Older
 
 ### NixOS
 
-`modules/nixos/` contains system modules for security, audio, networking, secrets, virtualisation, and services. Modules in `modules/desktop/` use the official nixpkgs integrations for Dux Calendar, Dux Search, Dux Files, and Dux Shell, including the services and desktop integrations supported by NixOS. Dux Shell comes from nixpkgs; the flake has no DMS inputs. The module and its service are configured in `dux-shell.nix`; user settings remain in Home Manager, and the Docker Manager plugin has its own hash-pinned source.
+`modules/nixos/` contains system modules for security, audio, networking, secrets, virtualisation, and services. Modules in `modules/desktop/` use the official nixpkgs integrations for Dux Calendar, Dux Search, Dux Files, and Dux Shell, including the services and desktop integrations supported by NixOS. Dux Shell and Dux Greeter are pinned GitHub flake inputs; the Dux Shell NixOS module builds the upstream source against the host package set. The module and its service are configured in `dux-shell.nix`; user settings remain in Home Manager, and the Docker Manager plugin has its own hash-pinned source.
 
 Roles are in `modules/roles/` (`common`, `desktop`, `laptop`). Desktop components and compositions are in `modules/desktop/`; each host selects one with `desktop` in `host.toml`. See `docs/architecture/desktop-composition.md`.
 

@@ -70,7 +70,17 @@
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
     primaryUser = str "Main account: greeter, AgroLab and checks.";
     roles = mkOption {type = types.nonEmptyListOf (types.enum (builtins.attrNames discover.roles));};
-    desktop = mkOption {type = types.enum discover.compositions;};
+    desktop = {
+      compositors = mkOption {
+        type = types.nonEmptyListOf (types.enum discover.desktopCompositors);
+        description = "Wayland compositors available on this host; select one or both.";
+      };
+      shell = mkOption {
+        type = types.enum discover.desktopShells;
+        default = "dux";
+        description = "Desktop shell, independent from the selected compositor(s).";
+      };
+    };
     homeTmpfsSize = str "Size of the tmpfs for each /home.";
     timeZone = mkOption {
       type = types.nonEmptyStr;
@@ -188,6 +198,8 @@ in
   then fail "primaryUser (${meta.primaryUser}) must be listed in users"
   else if !(lib.allUnique meta.roles)
   then fail "roles has duplicates"
+  else if !(lib.allUnique meta.desktop.compositors)
+  then fail "desktop.compositors has duplicates"
   else if builtins.length formFactors > 1
   then fail "only one form-factor role is allowed, got: ${lib.concatStringsSep ", " formFactors}"
   else if disabledSettings != []

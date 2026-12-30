@@ -109,13 +109,13 @@ See [hosts and users](docs/architecture/hosts-and-users.md). Docker, libvirt, An
 
 ### Roles and desktop compositions
 
-`flake/hosts.nix` combines, for each host, the common role, each `modules/roles/<role>/`, the composition named by `desktop` in `host.toml`, and the users listed there. See [desktop composition](docs/architecture/desktop-composition.md).
+`flake/hosts.nix` combines each host's roles with the compositor list and shell declared in `[desktop]` in `host.toml`, then adds users and host features. Sway, Niri, Dux and GPUi Shell are independent components; a host may select either compositor or both. See [desktop composition](docs/architecture/desktop-composition.md).
 
 WinApps and its launcher are installed as NixOS packages only on `desktop`, by the `winapps` feature; the laptop does not receive them. The Home Manager module in `modules/home/winapps/` is not part of the active imports.
 
 Calendar, Search, and Files use the NixOS modules provided by nixpkgs in `modules/desktop/dux/`; their services and desktop integration remain at the system layer. Calendar preferences are declared per user in Home Manager. Packages specific to Development, Design, and SecurityAudit are added only in their specialisations.
 
-The Brave, Firefox, Zed, and Niri modules are retained as inactive code and are not imported by the current profiles. They are not activated implicitly when applications or specialisations are added; activating any of them must be a separate decision for a host or mode.
+The Brave, Firefox and Zed modules are retained as inactive code. Sway and Niri are independently selectable from `host.toml`; no compositor is activated implicitly by adding applications or work-profile packages.
 
 The three boot modes are Development (the base and default), Design, and SecurityAudit; no separate Common entry is generated. All three share the base configuration and packages, while each mode selects only its own packages. SecurityAudit includes AFL++ for local fuzzing and static analysis of Kubernetes manifests (kube-linter and kube-score). Use these tools only on your own code and environments or on explicitly authorised targets. No phishing, wireless-cracking, active-exploitation, remote-scanning, or C2 tools were added. Design includes Draw.io for process-flow and P&ID diagrams. FreeCAD provides BIM/Arch tools for conceptual spatial layouts; it is not a substitute for process-engineering software. Older generations may remain in the boot menu until explicitly garbage-collected.
 
@@ -144,15 +144,15 @@ The `role-boundaries` check in `flake/checks/` evaluates the Common and per-mode
 
 Each `hosts/<host>/host.toml` is validated by `flake/meta-schema.nix`; missing, unknown or mistyped fields stop evaluation. `flake/hosts.nix` also passes it to NixOS and Home Manager as `hostMetadata`.
 
-| Host metadata           | Effect                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `roles`                 | Imports each `modules/roles/<role>/`                                               |
-| `desktop`               | Imports `modules/desktop/compositions/<name>/`                                     |
-| `features.<name>`       | Turns on `modules/features/<name>/`                                                |
-| `displays` / `keyboard` | Translated into the configuration of the selected compositor (and console and XKB) |
-| `homeTmpfsSize`         | Sets the size of the `/home` tmpfs                                                 |
+| Host metadata           | Effect                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `roles`                 | Imports each `modules/roles/<role>/`                                                   |
+| `[desktop]`             | Selects `compositors = ["sway"]`, `["niri"]` or both, plus `shell = "dux"` or `"gpui"` |
+| `features.<name>`       | Turns on `modules/features/<name>/`                                                    |
+| `displays` / `keyboard` | Translated into the configuration of the selected compositor (and console and XKB)     |
+| `homeTmpfsSize`         | Sets the size of the `/home` tmpfs                                                     |
 
-Create a host with `nix run .#new-host -- <name> --role <role> --desktop <composition> --user <user>`.
+Create a host with `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user>`; repeat `--compositor` to enable both.
 
 ### Security (Security First)
 
