@@ -69,17 +69,22 @@ has() { jq -e --arg v "$2" "$1" <<<"$catalogue" >/dev/null; }
 validate_choices() {
   local role profile compositor form_factors=0 default_found=0
   for role in "${roles[@]}"; do
+    # shellcheck disable=SC2016
     has '.roles | has($v)' "$role" || die "unknown role: $role"
+    # shellcheck disable=SC2016
     if has '.roles[$v].kind == "formFactor"' "$role"; then
       form_factors=$((form_factors + 1))
     fi
   done
   ((form_factors <= 1)) || die "only one form-factor role is allowed"
   for compositor in "${compositors[@]}"; do
+    # shellcheck disable=SC2016
     has '.desktopCompositors | index($v) != null' "$compositor" || die "unknown compositor: $compositor"
   done
+  # shellcheck disable=SC2016
   has '.desktopShells | index($v) != null' "$shell" || die "unknown shell: $shell"
   for profile in "${profiles[@]}"; do
+    # shellcheck disable=SC2016
     has '.profiles | index($v) != null' "$profile" || die "unknown profile: $profile"
     [[ "$profile" != "$default_profile" ]] || default_found=1
   done
