@@ -76,6 +76,7 @@ in {
             force = customSettings;
           };
           ".config/dms/plugin_settings.json".source = ./config/plugins_settings.json;
+          ".config/dms/plugin_settings.json".force = true;
         }
         // lib.mapAttrs'
         (name: _:
