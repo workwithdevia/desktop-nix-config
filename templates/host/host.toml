@@ -4,9 +4,12 @@ stateVersion = "@stateVersion@"
 users = ["@user@"]
 primaryUser = "@user@"
 roles = [@roles@] # at most one form factor (desktop, laptop)
-desktop = "@desktop@"
 homeTmpfsSize = "4G"
 timeZone = "America/Bogota"
+
+[desktop]
+compositors = [@compositors@]
+shell = "@shell@"
 
 [profiles]
 build = [@profiles@]

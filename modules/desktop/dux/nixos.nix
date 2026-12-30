@@ -7,7 +7,10 @@
     bitwardenSrc = inputs.bitwarden-dankbar;
   };
 in {
-  imports = [../common/ssh-agent.nix];
+  imports = [
+    ../common/ssh-agent.nix
+    inputs.dux-shell.nixosModules.dank-material-shell
+  ];
 
   # The Bitwarden plugin creates this socket when the vault is unlocked.
   my.desktop.sshAgentSocket = "qs-bitwarden-cli/ssh-agent.sock";
@@ -16,7 +19,6 @@ in {
     state = [
       ".config/dms"
       ".local/state/dms"
-      # Bitwarden Dankbar / official `bw` CLI state.
       ".config/Bitwarden CLI"
       ".local/state/qs-bitwarden-cli"
     ];
@@ -25,12 +27,12 @@ in {
     requiredMounts = state;
   };
 
-  # Used by the screen capture toolbar.
   programs.gpu-screen-recorder.enable = true;
 
-  programs.dux-shell = {
+  # This is the upstream GitHub module option namespace. There is deliberately
+  # no programs.dux-shell or pkgs.dux-shell reference in this configuration.
+  programs.dank-material-shell = {
     enable = true;
-
     systemd = {
       enable = true;
       restartIfChanged = true;
@@ -39,7 +41,6 @@ in {
     plugins = {
       DockerManager = {
         enable = true;
-
         src = pkgs.fetchFromGitHub {
           owner = "LuckShiba";
           repo = "DmsDockerManager";
@@ -50,7 +51,6 @@ in {
 
       screenCaptureToolbar = {
         enable = true;
-
         src = pkgs.fetchFromGitHub {
           owner = "JDKamalakar";
           repo = "DMS-ScreenCapture_Toolbar";
@@ -61,21 +61,18 @@ in {
 
       bitwardenDankbar = {
         enable = true;
-        # Includes the upstream QML plugin and all three Nix-built Rust helpers.
         src = bitwardenPlugin;
       };
     };
   };
 
-  # Runtime dependencies used by Bitwarden Dankbar. Rust and Cargo are build
-  # inputs of ./bitwarden-dankbar and are not installed into the workstation.
   environment.systemPackages = with pkgs; [
     bitwarden-cli
     jq
     wl-clipboard
-    libsecret # secret-tool / Secret Service client
-    glib # gdbus
-    libargon2 # argon2 helper used by quick unlock
-    nodejs # unlock prompt helper in this plugin generation
+    libsecret
+    glib
+    libargon2
+    nodejs
   ];
 }

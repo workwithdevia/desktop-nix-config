@@ -66,6 +66,7 @@ in {
 
   xdg.configFile."niri/config.kdl".text = ''
     // ${displays.comment}
+    spawn-at-startup "sh" "-c" "systemctl --user unset-environment SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE MANGO_INSTANCE_SIGNATURE; dbus-update-activation-environment --systemd WAYLAND_DISPLAY NIRI_SOCKET SSH_AUTH_SOCK XDG_CURRENT_DESKTOP=niri"
     input {
         keyboard {
             xkb {

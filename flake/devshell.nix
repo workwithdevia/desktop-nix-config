@@ -63,7 +63,7 @@ pkgs.mkShell {
 
     echo "Available tools:"
     echo "  alejandra  $(alejandra --version 2>/dev/null || true)"
-    echo "  statix     $(statix --version 2>/dev/null || true)"
+    echo "  statix     $(readlink -f "$(which statix)" 2>/dev/null | sed -n 's|.*/[a-z0-9]\{32\}-statix-\([^/]*\)/bin/statix$|\1|p' || true)"
     echo "  deadnix    $(deadnix --version 2>/dev/null || true)"
     echo "  gitleaks   $(gitleaks version 2>/dev/null || true)"
     echo "  prek       $(prek --version 2>/dev/null || true)"
