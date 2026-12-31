@@ -96,9 +96,14 @@
   compositions = dirs ../modules/desktop/compositions;
   desktopCompositors = ["sway" "niri"];
   desktopShells = ["dux" "gpui"];
+  # "<compositor>-<shell>" names accepted by hosts/<host>/host.toml.
+  environments = lib.listToAttrs (lib.concatMap (compositor:
+    map (shell: lib.nameValuePair "${compositor}-${shell}" {inherit compositor shell;})
+    desktopShells)
+  desktopCompositors);
   workProfiles = builtins.attrNames profiles;
 in {
-  inherit dirs features roles profiles compositions workProfiles desktopCompositors desktopShells;
+  inherit dirs features roles profiles compositions workProfiles desktopCompositors desktopShells environments;
 
   # Plain data for scripts and for external declaration repositories.
   catalogue = {
@@ -106,6 +111,7 @@ in {
     features = lib.mapAttrs (_: feature: feature.description) features;
     profiles = workProfiles;
     inherit compositions desktopCompositors desktopShells;
+    environments = builtins.attrNames environments;
   };
 
   # Preferences of each component: declared on every host.

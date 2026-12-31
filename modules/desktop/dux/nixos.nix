@@ -1,6 +1,7 @@
 {
   pkgs,
   inputs,
+  hostMetadata,
   ...
 }: let
   bitwardenPlugin = pkgs.callPackage ./bitwarden-dankbar {
@@ -28,6 +29,11 @@ in {
   };
 
   programs.gpu-screen-recorder.enable = true;
+
+  # DDC/CI brightness of external monitors. Raw I2C access, so only the
+  # primary user gets it, not the greeter.
+  hardware.i2c.enable = true;
+  users.users.${hostMetadata.primaryUser}.extraGroups = ["i2c"];
 
   # This is the upstream GitHub module option namespace. There is deliberately
   # no programs.dux-shell or pkgs.dux-shell reference in this configuration.

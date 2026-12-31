@@ -17,12 +17,22 @@ in {
     configHome = "/home/${hostMetadata.primaryUser}";
   };
 
+  # The greeter must own its whole state directory, hidden folders included:
+  # upstream's preStart only runs chown on "*", which skips .cache.
+  systemd.services.greetd.preStart = lib.mkIf (!multipleCompositors) (lib.mkAfter ''
+    chown -R greeter: /var/lib/dms-greeter
+  '');
+
   services.greetd = lib.mkIf multipleCompositors {
     enable = true;
     useTextGreeter = true;
     settings.default_session = {
       user = "greeter";
-      command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-session --sessions /run/current-system/sw/share/wayland-sessions";
+      command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-session --sessions /run/current-system/sw/share/wayland-sessions --cmd ${
+        if selectedCompositor == "niri"
+        then "niri-session"
+        else selectedCompositor
+      }";
     };
   };
 }

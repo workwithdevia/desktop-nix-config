@@ -14,7 +14,6 @@
     "users"
     "primaryUser"
     "roles"
-    "desktop"
     "homeTmpfsSize"
     "profiles"
     "keyboard"
@@ -70,6 +69,9 @@
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
     primaryUser = str "Main account: greeter, AgroLab and checks.";
     roles = mkOption {type = types.nonEmptyListOf (types.enum (builtins.attrNames discover.roles));};
+    # Login sessions, as "<compositor>-<shell>". Replaces the [desktop] table.
+    environments = mkOption {type = types.listOf types.str;};
+    defaultEnvironment = mkOption {type = types.str;};
     desktop = {
       compositors = mkOption {
         type = types.nonEmptyListOf (types.enum discover.desktopCompositors);
@@ -146,6 +148,44 @@
     };
   };
 
+  # environments/defaultEnvironment and the older [desktop] table describe the
+  # same selection. Exactly one form may be used; neither means sway-dux.
+  declaresEnvironments = raw ? environments || raw ? defaultEnvironment;
+  requested = raw.environments or ["sway-dux"];
+  requestedDefault =
+    raw.defaultEnvironment or (
+      if builtins.isList requested && builtins.length requested == 1
+      then builtins.head requested
+      else null
+    );
+  known = builtins.attrNames discover.environments;
+  invalid = builtins.filter (name: !(builtins.elem name known)) requested;
+  shellsOf = names: lib.unique (map (name: discover.environments.${name}.shell) names);
+  selection =
+    if raw ? desktop && declaresEnvironments
+    then fail "use either environments/defaultEnvironment or [desktop], not both"
+    else if raw ? desktop
+    then {}
+    else if !(builtins.isList requested) || requested == []
+    then fail "environments must be a non-empty list"
+    else if invalid != []
+    then fail "unknown environments: ${lib.concatMapStringsSep ", " toString invalid} (valid: ${lib.concatStringsSep ", " known})"
+    else if !(lib.allUnique requested)
+    then fail "environments has duplicates"
+    else if requestedDefault == null
+    then fail "defaultEnvironment is required when several environments are listed"
+    else if !(builtins.elem requestedDefault requested)
+    then fail "defaultEnvironment (${requestedDefault}) must be listed in environments"
+    else if builtins.length (shellsOf requested) > 1
+    then fail "environments cannot mix the dux and gpui shells on one host: gpui sessions still need Dux in the background (SSH agent used by SOPS and Git)"
+    else {
+      desktop = {
+        # The default comes first.
+        compositors = lib.unique (map (name: discover.environments.${name}.compositor) ([requestedDefault] ++ requested));
+        shell = builtins.head (shellsOf requested);
+      };
+    };
+
   # Features contributed by the declared roles; host.toml may override them.
   declared = raw.roles or [];
   knownRoles =
@@ -162,6 +202,23 @@
       modules = [
         schema
         {config.features = lib.genAttrs roleFeatures (_: lib.mkDefault true);}
+        # Fill the form the host did not use, so both are always available.
+        {
+          config =
+            selection
+            // lib.optionalAttrs (raw ? desktop && !declaresEnvironments) (let
+              names =
+                lib.concatMap (compositor: ["${compositor}-${meta.desktop.shell}"])
+                meta.desktop.compositors;
+            in {
+              environments = lib.mkDefault names;
+              defaultEnvironment = lib.mkDefault (builtins.head names);
+            })
+            // lib.optionalAttrs (!(raw ? desktop)) {
+              environments = lib.mkDefault requested;
+              defaultEnvironment = lib.mkDefault requestedDefault;
+            };
+        }
         {
           _file = file;
           config = raw;

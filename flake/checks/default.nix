@@ -36,6 +36,9 @@
     inherit pkgs lib validate declarations hostMetadata discover;
   };
   persist-audit = import ./persist-audit.nix {inherit pkgs lib hostMetadata mkHost;};
+  environments = import ./environments.nix {
+    inherit pkgs lib validate declarations hostMetadata mkHost discover;
+  };
 }
 // import ./compositions.nix {inherit pkgs lib hostMetadata mkHost discover;}
 // import ./quality.nix {inherit pkgs;}
