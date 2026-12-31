@@ -32,6 +32,10 @@ APPLY ?= ask
 
 FLAKE := .
 
+# make environments HOST=x ENVIRONMENTS="sway-dux niri-dux" DEFAULT_ENVIRONMENT=niri-dux
+ENVIRONMENTS ?=
+DEFAULT_ENVIRONMENT ?=
+
 # Nix with flakes + nix-command (experimental features)
 NIX := nix --extra-experimental-features "nix-command flakes"
 
@@ -81,6 +85,10 @@ host-inventory-update: ## Regenerate docs/generated/host-inventory.md
 
 host-inventory-check: ## Check generated host inventory for drift
 	$(DEV) bash ./scripts/ci/host-inventory.sh check
+
+environments: ## Choose a host's login environments (HOST, ENVIRONMENTS, DEFAULT_ENVIRONMENT)
+	@bash ./scripts/set-environments.sh $(HOST) $(foreach e,$(ENVIRONMENTS),--environment $(e)) \
+		$(if $(DEFAULT_ENVIRONMENT),--default-environment $(DEFAULT_ENVIRONMENT))
 
 persistence-update: ## Regenerate hosts/<host>/persisted-paths.json
 	$(DEV) bash ./scripts/update-persisted-paths.sh

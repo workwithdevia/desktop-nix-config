@@ -11,7 +11,7 @@ timeZone = "America/Bogota"
 
 [desktop]
 compositors = ["niri"]
-shell = "dux"
+shell = "gpui"
 
 [profiles]
 build = ["Development", "Design", "SecurityAudit"]
