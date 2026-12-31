@@ -5,6 +5,8 @@
 }: let
   gpuiShell = import ./package.nix {inherit pkgs inputs;};
 in {
+  imports = [./theme.nix];
+
   home.packages = [gpuiShell];
 
   # GPUi Shell creates its default configuration on first launch.

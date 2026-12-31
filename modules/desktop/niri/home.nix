@@ -111,9 +111,14 @@ in {
 
     prefer-no-csd
 
+    hotkey-overlay {
+        skip-at-startup
+    }
+
     layout {
         gaps ${themeValue "gaps inner"}
-        always-center-single-column
+        // Stock niri scrolling: the next column peeks in the remaining width.
+        center-focused-column "never"
         default-column-width { proportion ${width}; }
         preset-column-widths {
             proportion 0.33333
