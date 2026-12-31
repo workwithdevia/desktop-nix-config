@@ -57,7 +57,7 @@ would read the same `~/.config/dms/settings.json`.
 - Gaps, radius, dim, shadow and blur passes are read from the SwayFX theme file.
 - Dimming uses opacity 0.85, so it shows the background instead of darkening.
 - Blur radius has no exact equivalent; niri's default offset and xray are used.
-- No `smart_gaps`: a single window is centred at the column width.
+- No `smart_gaps`: a single window sits at the left, at the column width.
 - No `resize` mode, and no per-window idle inhibit for fullscreen windows.
 - `Ctrl+Tab`, directions and moves act on niri's scrollable layout.
 - Column width: `my.desktop.niri.columnWidth` (default `0.8`), for example in
@@ -70,7 +70,7 @@ Run each line in `sway-dux`, then in the other environment.
 - [ ] Login: greeter appearance, default session, keyring unlocked.
 - [ ] Every hotkey in the matrix, on every keyboard with a keyd remap.
 - [ ] `Ctrl`+drag moves a window; `Ctrl`+click in a browser behaves as in Sway.
-- [ ] One window is 80% wide and centred; with two, the other stays visible.
+- [ ] One window is 80% wide; with two, the other peeks in the remaining width.
 - [ ] Ghostty: font, size, theme, opacity, padding, cursor, no title bar; Zellij tabs.
 - [ ] GTK and Qt apps: theme, icons, cursor, font, scale.
 - [ ] Wallpaper, gaps, corners, shadows, dim, blur behind Ghostty.
