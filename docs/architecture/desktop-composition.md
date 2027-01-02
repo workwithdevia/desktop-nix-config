@@ -40,9 +40,11 @@ change, run
 ## Adding pieces
 
 - Host: from `~/desktop-nix-host`, run
-  `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <u> --implementation-root ../desktop-nix-config`
+  `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <u> --host-age-recipient "$HOST_AGE_RECIPIENT" --implementation-root ../desktop-nix-config`
   to preview generated files; add `--apply` to write them. Repeat
   `--compositor` to install both.
+  Set `HOST_AGE_RECIPIENT` to the output of
+  `ssh-to-age -i /path/to/ssh_host_ed25519_key.pub` first.
 - User: copy `templates/user/user.toml` to
   `../desktop-nix-host/users/<name>/user.toml`, then add
   host-specific SOPS and Dux plugin settings to `[userSettings.<name>]` in

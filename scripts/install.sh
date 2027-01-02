@@ -10,6 +10,8 @@ fi
 
 REPO_URL="${REPO_URL:-https://github.com/workwithdevia/desktop-nix-config}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
+DECLARATIONS_URL="${NIX_HOSTS_REPO_URL:-https://github.com/workwithdevia/desktop-nix-host}"
+DECLARATIONS_BRANCH="${NIX_HOSTS_REPO_BRANCH:-main}"
 TARGET_PARENT="$(mktemp -d)"
 TARGET_DIR="$TARGET_PARENT/nix-config"
 bootstrap_dir=""
@@ -69,13 +71,31 @@ while [[ $# -gt 0 ]]; do
       declarations_dir="$2"
       shift 2
       ;;
+    --declarations-url)
+      (($# >= 2)) || {
+        echo "ERROR: missing URL after --declarations-url." >&2
+        exit 2
+      }
+      DECLARATIONS_URL="$2"
+      shift 2
+      ;;
+    --declarations-branch)
+      (($# >= 2)) || {
+        echo "ERROR: missing branch after --declarations-branch." >&2
+        exit 2
+      }
+      DECLARATIONS_BRANCH="$2"
+      shift 2
+      ;;
     --help | -h)
-      cat <<'EOF'
-Usage: install --host HOST --declarations-dir DIR [--bootstrap-plaintext /run/user/UID/FILE] [--host-key FILE]
+      cat <<EOF
+Usage: install --host HOST [--declarations-dir DIR | --declarations-url URL] [--declarations-branch BRANCH] [--bootstrap-plaintext /run/user/UID/FILE] [--host-key FILE]
 
 Options:
   --host HOST                  Target host declared in the declarations repository.
-  --declarations-dir DIR       Local checkout of ~/desktop-nix-host.
+  --declarations-dir DIR       Use a local declarations checkout instead of cloning.
+  --declarations-url URL       Declarations repository URL (default: ${DECLARATIONS_URL}).
+  --declarations-branch NAME   Declarations branch (default: ${DECLARATIONS_BRANCH}).
   --bootstrap-plaintext FILE  Plain bootstrap payload transferred over SSH from
                                the administration PC. Must live under /run or
                                /dev/shm; it is copied to tmpfs and removed.
@@ -111,16 +131,6 @@ fi
   echo "ERROR: invalid host name." >&2
   exit 1
 }
-[[ -n "$declarations_dir" ]] || {
-  echo "ERROR: provide --declarations-dir or set NIX_HOSTS_DIR to a local declarations checkout." >&2
-  exit 1
-}
-declarations_dir="$(realpath -e -- "$declarations_dir")"
-[[ -f "$declarations_dir/hosts/$selected_host/host.toml" ]] || {
-  echo "ERROR: host '$selected_host' is not declared in $declarations_dir." >&2
-  exit 1
-}
-
 for cmd in git nix sops ssh-keygen ssh-to-age jq mountpoint yq; do
   command -v "$cmd" >/dev/null 2>&1 || {
     echo "ERROR: required command not found: $cmd. Run through nix run .#install." >&2
@@ -133,9 +143,19 @@ echo '--- Cloning configuration repository ---'
 git clone --branch "$REPO_BRANCH" "$REPO_URL" "$TARGET_DIR"
 
 declarations_root="$TARGET_PARENT/desktop-nix-host"
-mkdir -p "$declarations_root"
-cp -a -- "$declarations_dir/." "$declarations_root/"
-rm -rf -- "$declarations_root/.git"
+if [[ -n "$declarations_dir" ]]; then
+  declarations_dir="$(realpath -e -- "$declarations_dir")"
+  [[ -f "$declarations_dir/hosts/$selected_host/host.toml" ]] || {
+    echo "ERROR: host '$selected_host' is not declared in $declarations_dir." >&2
+    exit 1
+  }
+  mkdir -p "$declarations_root"
+  cp -a -- "$declarations_dir/." "$declarations_root/"
+  rm -rf -- "$declarations_root/.git"
+else
+  echo '--- Cloning host declarations repository ---'
+  git clone --branch "$DECLARATIONS_BRANCH" "$DECLARATIONS_URL" "$declarations_root"
+fi
 export SOPS_CONFIG="$TARGET_DIR/.sops.yaml"
 host_toml="$declarations_root/hosts/$selected_host/host.toml"
 [[ -f "$host_toml" ]] || {
@@ -293,7 +313,7 @@ IMPLEMENTATION_ROOT="$TARGET_DIR" DECLARATION_ROOT="$declarations_root" \
   bash "$verify" "$selected_host" "$host_key"
 
 echo "--- Starting disko partitioning for [$selected_host] ---"
-nix "${NIX_FLAGS[@]}" run --no-write-lock-file github:nix-community/disko -- --mode disko --flake "$TARGET_DIR#$selected_host"
+nix "${NIX_FLAGS[@]}" run --no-write-lock-file github:nix-community/disko -- --mode disko --flake "$declarations_root#$selected_host"
 
 # The system host key must exist before first activation (neededForUsers).
 install -d -m 0755 /mnt/etc/ssh
@@ -323,7 +343,7 @@ if ((${#user_key_files[@]} > 0)); then
 fi
 
 echo '--- Installing NixOS ---'
-nixos-install --no-root-passwd --flake "$TARGET_DIR#$selected_host"
+nixos-install --no-root-passwd --flake "$declarations_root#$selected_host"
 
 for user in $host_users; do
   if ! awk -F: -v name="$user" '$1 == name && $2 != "" && $2 !~ /^[!*]/ {found=1} END {exit !found}' /mnt/etc/shadow; then

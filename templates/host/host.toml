@@ -6,6 +6,8 @@ primaryUser = "@user@"
 roles = [@roles@] # at most one form factor (desktop, laptop)
 homeTmpfsSize = "4G"
 timeZone = "America/Bogota"
+# Derive this recipient from the host public SSH key with ssh-to-age.
+hostAgeRecipient = "@hostAgeRecipient@"
 
 [desktop]
 compositors = [@compositors@]

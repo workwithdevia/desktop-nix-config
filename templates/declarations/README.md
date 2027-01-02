@@ -29,7 +29,8 @@ desktop plugin capabilities.
    creating a host from this separate declarations repository, pass
    `--implementation-root` pointing to the core repository so generated Nix
    modules stay in `modules/hosts/`. The command only previews by default;
-   include `--apply` to create the files.
+   include `--apply` to create the files. Provide `--host-age-recipient` from
+   `ssh-to-age -i /path/to/ssh_host_ed25519_key.pub`.
 4. `git add` the files, then `nix flake check`. Commit `flake.lock`.
 
 ## Identity and secrets

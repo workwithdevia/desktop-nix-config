@@ -43,6 +43,8 @@ esac
 }
 host="$1"
 target="$2"
+declarations_url="${NIX_HOSTS_REPO_URL:-https://github.com/workwithdevia/desktop-nix-host}"
+declarations_branch="${NIX_HOSTS_REPO_BRANCH:-main}"
 [[ "$host" =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || {
   echo "Invalid host name: $host" >&2
   exit 2
@@ -141,7 +143,8 @@ if ((existing == 0)); then
   rm -f -- "$bootstrap_file"
   printf '\nBootstrap payload transferred to the LiveUSB without agent forwarding.\n'
   printf 'Run on the LiveUSB:\n'
-  printf '  sudo nix --extra-experimental-features "nix-command flakes" run github:workwithdevia/desktop-nix-config#install -- --host %s --bootstrap-plaintext %s\n' "$host" "$remote_file"
+  printf '  sudo nix --extra-experimental-features "nix-command flakes" run github:workwithdevia/desktop-nix-config#install -- --host %q --bootstrap-plaintext %q --declarations-url %q --declarations-branch %q\n' \
+    "$host" "$remote_file" "$declarations_url" "$declarations_branch"
   printf 'The installer copies user keys into /persist/home/<user>/.ssh and removes the plaintext payload.\n'
   exit 0
 fi

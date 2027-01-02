@@ -159,9 +159,11 @@ Each `../desktop-nix-host/hosts/<host>/host.toml` is validated by
 | `homeTmpfsSize`         | Sets the size of the `/home` tmpfs                                                     |
 
 From `~/desktop-nix-host`, preview a host with
-`nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user> --implementation-root ../desktop-nix-config`;
+`nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user> --host-age-recipient "$HOST_AGE_RECIPIENT" --implementation-root ../desktop-nix-config`;
 repeat `--compositor` to enable both. Add `--apply` to write the declaration
 and implementation.
+Set `HOST_AGE_RECIPIENT` to the output of
+`ssh-to-age -i /path/to/ssh_host_ed25519_key.pub` first.
 Stage newly created files in both repositories before Nix evaluates them;
 staging does not create a commit.
 

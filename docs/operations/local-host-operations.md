@@ -43,8 +43,10 @@ declarations must be pushed before the remote commands can use local changes.
 ## Adding a computer
 
 1. From `~/desktop-nix-host`, run
-   `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user> --implementation-root ../desktop-nix-config`
+   `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user> --host-age-recipient "$HOST_AGE_RECIPIENT" --implementation-root ../desktop-nix-config`
    to preview a declaration and module; add `--apply` to write them.
+   Set `HOST_AGE_RECIPIENT` to the output of
+   `ssh-to-age -i /path/to/ssh_host_ed25519_key.pub` first.
 2. Reuse `modules/roles/`, a composition from `modules/desktop/` and the users.
 3. Declare new options with `mkEnableOption`, without enabling optional capabilities on existing hosts.
 4. Run `nix flake show`, `nix flake check --no-build` and `nix flake check --max-jobs 1 --cores 2`.

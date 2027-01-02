@@ -10,6 +10,7 @@ usage() {
   cat <<'USAGE'
 Usage: new-host NAME --role ROLE [--role ROLE]... --compositor sway|niri
               [--compositor sway|niri] [--shell dux|gpui] --user USER
+              --host-age-recipient RECIPIENT
               [--profile PROFILE]... [--default-profile PROFILE]
               [--hardware hardware-configuration.nix]
               [--implementation-root /path/to/desktop-nix-config]
@@ -19,7 +20,7 @@ Dry-run is the default. Use --apply to write the declaration and implementation.
 USAGE
 }
 
-name="" user="" hardware="" implementation_root="" state_version="26.11" default_profile="" apply=0
+name="" user="" hardware="" host_age_recipient="" implementation_root="" state_version="26.11" default_profile="" apply=0
 shell="dux"
 roles=()
 profiles=()
@@ -38,7 +39,7 @@ while (($#)); do
       apply=0
       shift
       ;;
-    --role | --profile | --default-profile | --compositor | --shell | --user | --hardware | --implementation-root | --state-version)
+    --role | --profile | --default-profile | --compositor | --shell | --user | --hardware | --host-age-recipient | --implementation-root | --state-version)
       (($# >= 2)) || die "missing value for $1"
       case "$1" in
         --role) roles+=("$2") ;;
@@ -48,6 +49,7 @@ while (($#)); do
         --shell) shell="$2" ;;
         --user) user="$2" ;;
         --hardware) hardware="$(realpath -- "$2")" ;;
+        --host-age-recipient) host_age_recipient="$2" ;;
         --implementation-root) implementation_root="$(realpath -- "$2")" ;;
         --state-version) state_version="$2" ;;
       esac
@@ -69,6 +71,8 @@ done
 ((${#profiles[@]} > 0)) || profiles=(Development)
 [[ -n "$default_profile" ]] || default_profile="${profiles[0]}"
 [[ "$shell" == "dux" || "$shell" == "gpui" ]] || die "unknown shell: $shell"
+[[ "$host_age_recipient" =~ ^age1[0-9a-z]+$ ]] ||
+  die "provide --host-age-recipient from ssh-to-age for the host's public SSH key"
 
 root="$(git rev-parse --show-toplevel)" || die "run this inside the declarations repository"
 cd "$root"
@@ -158,6 +162,7 @@ sed -e "s/@roles@/$(toml_list "${roles[@]}")/g" \
   -e "s/@shell@/$shell/g" \
   -e "s/@default@/$default_profile/g" \
   -e "s/@user@/$user/g" \
+  -e "s/@hostAgeRecipient@/$host_age_recipient/g" \
   -e "s/@stateVersion@/$state_version/g" "$template" >"$host_toml_tmp"
 if [[ -n "$hardware" ]]; then
   cp -- "$hardware" "$hardware_tmp"
