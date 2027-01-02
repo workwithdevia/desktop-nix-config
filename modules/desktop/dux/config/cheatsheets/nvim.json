@@ -19,7 +19,10 @@
       { "key": "/", "desc": "Search forward" },
       { "key": "?", "desc": "Search backward" },
       { "key": "n / N", "desc": "Next / Previous search result" },
-      { "key": ":%s/old/new/gc", "desc": "Find and replace globally with confirmation" },
+      {
+        "key": ":%s/old/new/gc",
+        "desc": "Find and replace globally with confirmation"
+      },
       { "key": "* / #", "desc": "Search word under cursor forward/backward" }
     ],
     "Telescope (Fuzzy Finder)": [
@@ -70,7 +73,10 @@
       { "key": "Ctrl + w, =", "desc": "Equalize split sizes" }
     ],
     "General & Explorer": [
-      { "key": "Ctrl + w + Arrows", "desc": "Jump between windows" },
+      {
+        "key": "Ctrl + w, then h / j / k / l",
+        "desc": "Jump between windows without arrow keys"
+      },
       { "key": "Space + e", "desc": "Toggle file explorer" },
       { "key": "a", "desc": "Create file/folder (in explorer)" },
       { "key": "Shift + h / l", "desc": "Move to left/right tab" },

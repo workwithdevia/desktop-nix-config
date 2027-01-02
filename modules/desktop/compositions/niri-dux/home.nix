@@ -1,5 +1,9 @@
 # niri + Dux glue: the only place that knows both components.
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   # The cheatsheet picker is the Sway script with only the focus query changed.
   getApp =
     builtins.replaceStrings
@@ -14,8 +18,11 @@
       "(.title // \"\" | ascii_downcase)"
     ]
     (builtins.readFile ../sway-dux/scripts/get_app.sh);
+  screenCaptureBinding = lib.optionalString (builtins.elem "screenCaptureToolbar" config.my.desktop.dux.plugins) ''
+    Ctrl+Mod5+Shift+S { spawn "dms" "ipc" "call" "screenCaptureToolbar" "open"; }
+  '';
 in {
-  my.desktop.niri.binds = lib.mkAfter (builtins.readFile ./binds.kdl);
+  my.desktop.niri.binds = lib.mkAfter ((builtins.readFile ./binds.kdl) + screenCaptureBinding);
 
   xdg.configFile."niri/scripts/get_app.sh" = {
     text = getApp;

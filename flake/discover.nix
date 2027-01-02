@@ -1,11 +1,6 @@
 # Folder-based discovery: adding a piece requires no wiring in the flake.
 # Every manifest is validated here, so a typo fails with the file name.
-# extraRoot (a declarations repository) may add features/, roles/ and profiles/.
-# It can only add: redefining a core name is an error, never a silent override.
-{
-  lib,
-  extraRoot ? null,
-}: let
+{lib}: let
   dirs = path:
     builtins.attrNames
     (lib.filterAttrs (_: type: type == "directory") (builtins.readDir path));
@@ -19,10 +14,7 @@
   }: let
     coreRoot = ../modules + "/${kind}";
     namesIn = root: lib.remove "common" (dirs root);
-    hasExtra = extraRoot != null && builtins.pathExists (extraRoot + "/${kind}");
     coreNames = namesIn coreRoot;
-    extraNames = lib.optionals hasExtra (namesIn (extraRoot + "/${kind}"));
-    clashes = lib.intersectLists coreNames extraNames;
 
     load = root: label: name: let
       dir = root + "/${name}";
@@ -41,12 +33,7 @@
       then throw "${file}: missing keys: ${lib.concatStringsSep ", " missing}"
       else defaults // value // {inherit dir;};
   in
-    if clashes != []
-    then throw "${kind}/: names already defined by the core: ${lib.concatStringsSep ", " clashes}"
-    else
-      lib.genAttrs coreNames (load coreRoot "modules/${kind}")
-      // lib.optionalAttrs hasExtra
-      (lib.genAttrs extraNames (load (extraRoot + "/${kind}") kind));
+    lib.genAttrs coreNames (load coreRoot "modules/${kind}");
 
   # { description; options ? {}; nixos ? []; home ? []; check ? (_: _: []); }
   # check receives the typed settings and the host metadata of an enabled

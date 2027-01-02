@@ -36,20 +36,26 @@ nix-config/
 ├── .gitignore
 ├── commitlint.config.js                # commitlint rules
 ├── prek.toml                           # prek (git hooks) configuration
-├── hosts/                              # Machine-specific configurations
+├── hosts/                              # Host and host-user declarations, encrypted secrets
 │   ├── desktop/
-│   │   ├── host.toml                   #   Declaration: roles, profiles, features
-│   │   ├── home.nix                    #   Host-specific Home settings
-│   │   ├── disk.nix                    #   Disk partitioning (disko)
-│   │   ├── hardware-configuration.nix  #   Generated automatically; do not edit manually
-│   │   └── secrets.yaml                #   Encrypted with sops-nix
+│   │   ├── host.toml                   #   Roles, profiles and features
+│   │   ├── persisted-paths.json        #   Persistence snapshot
+│   │   ├── secrets.yaml                #   Home Manager ciphertext
+│   │   └── system-secrets.yaml         #   NixOS ciphertext
 │   └── laptop/
-│       ├── host.toml                   #   Declaration: roles, profiles, features
-│       ├── home.nix                    #   Host-specific Home settings
-│       ├── disk.nix
-│       ├── hardware-configuration.nix
-│       └── secrets.yaml                #   Encrypted with sops-nix
+│       ├── host.toml
+│       ├── persisted-paths.json
+│       ├── secrets.yaml
+│       └── system-secrets.yaml
+├── users/                              # Account declarations and personal preferences
+│   ├── operator/user.toml
+│   ├── workwithdevia/user.toml
+├── identities/administration/         # Public administration identity descriptors
 ├── modules/
+│   ├── hosts/                          # Host-specific Nix implementation
+│   │   ├── desktop/                    #   Hardware, disko and host user modules
+│   │   └── laptop/
+│   ├── users/                          # User-specific Home Manager implementation
 │   ├── roles/                          # Form factor: common, desktop, laptop
 │   ├── desktop/                        # Desktop components and compositions
 │   │   ├── compositions/               #   sway-dux, niri-dux
@@ -111,13 +117,15 @@ See [hosts and users](docs/architecture/hosts-and-users.md). Docker, libvirt, An
 
 `flake/hosts.nix` combines each host's roles with the compositor list and shell declared in `[desktop]` in `host.toml`, then adds users and host features. Sway, Niri, Dux and GPUi Shell are independent components; a host may select either compositor or both. See [desktop composition](docs/architecture/desktop-composition.md).
 
+`desktop.visualProfile` declares either `effects` or `performance`. The desktop enables Niri animations and shadows plus Dux effects; the laptop disables those effects. Dux theme and light mode are declared per user, while SOPS identity mode and optional Dux plugins are declared per host-user in `[userSettings.<user>]`. Niri shares the configured 16-pixel corner radius and keeps its native scrolling columns and configured default column width; its Dux composition provides shell shortcuts through DMS IPC.
+
 WinApps and its launcher are installed as NixOS packages only on `desktop`, by the `winapps` feature; the laptop does not receive them. The Home Manager module in `modules/home/winapps/` is not part of the active imports.
 
 Calendar, Search, and Files use the NixOS modules provided by nixpkgs in `modules/desktop/dux/`; their services and desktop integration remain at the system layer. Calendar preferences are declared per user in Home Manager. Packages specific to Development, Design, and SecurityAudit are added only in their specialisations.
 
 The Brave, Firefox and Zed modules are retained as inactive code. Sway and Niri are independently selectable from `host.toml`; no compositor is activated implicitly by adding applications or work-profile packages.
 
-The three boot modes are Development (the base and default), Design, and SecurityAudit; no separate Common entry is generated. All three share the base configuration and packages, while each mode selects only its own packages. SecurityAudit includes AFL++ for local fuzzing and static analysis of Kubernetes manifests (kube-linter and kube-score). Use these tools only on your own code and environments or on explicitly authorised targets. No phishing, wireless-cracking, active-exploitation, remote-scanning, or C2 tools were added. Design includes Draw.io for process-flow and P&ID diagrams. FreeCAD provides BIM/Arch tools for conceptual spatial layouts; it is not a substitute for process-engineering software. Older generations may remain in the boot menu until explicitly garbage-collected.
+Work profiles are selected per host through `profiles.build` and `profiles.default`. Desktop builds Development as its base plus Design and SecurityAudit specialisations; laptop builds only its SecurityAudit base, with no extra work-mode specialisations. Common configuration is shared, while each selected mode adds only its own packages. SecurityAudit includes AFL++ for local fuzzing and static analysis of Kubernetes manifests (kube-linter and kube-score). Use these tools only on your own code and environments or on explicitly authorised targets. No phishing, wireless-cracking, active-exploitation, remote-scanning, or C2 tools were added. Design includes Draw.io for process-flow and P&ID diagrams. FreeCAD provides BIM/Arch tools for conceptual spatial layouts; it is not a substitute for process-engineering software. Older generations may appear alongside the current generation until explicitly garbage-collected.
 
 ### Local practice lab (SecurityAudit)
 
@@ -152,7 +160,7 @@ Each `hosts/<host>/host.toml` is validated by `flake/meta-schema.nix`; missing, 
 | `displays` / `keyboard` | Translated into the configuration of the selected compositor (and console and XKB)     |
 | `homeTmpfsSize`         | Sets the size of the `/home` tmpfs                                                     |
 
-Create a host with `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user>`; repeat `--compositor` to enable both.
+Preview a host with `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user>`; repeat `--compositor` to enable both. Add `--apply` to write the declaration and implementation.
 
 ### Security (Security First)
 
@@ -170,7 +178,18 @@ The CIS Benchmark hardening options are enabled by default on both hosts:
 
 Secrets are managed with **sops-nix** (AGE encryption). Plaintext credentials must never be committed.
 
-Home Manager provides `age-plugin-sshagent` for SOPS workflows using an Ed25519 key loaded in the Bitwarden SSH agent. Initialize its user identity manually while the key is loaded:
+Home Manager uses each user's physical SSH key at `~/.ssh/sops_ed25519` for SOPS on both hosts: `workwithdevia` on the desktop and `operator` on the laptop. Normal Home Manager SOPS operations do not require Bitwarden. Each `system-secrets.yaml` is encrypted for both that host's `hostAgeRecipient` and the administration Bitwarden identity, allowing an administrator with the Bitwarden socket to recover installation data such as the account password and nested user-key envelope. The corresponding physical SOPS key is stored in that host's system secrets as an AGE envelope encrypted for administration recovery. A user's physical identity decrypts only that host's Home Manager `secrets.yaml`. The public administration descriptor in `identities/administration/` is separate and is never installed as a user's SOPS identity.
+
+```sh
+nix run .#create-host-bootstrap -- desktop
+nix run .#deploy-host-bootstrap -- desktop workwithdevia@DESKTOP_IP --existing
+nix run .#create-host-bootstrap -- laptop
+nix run .#deploy-host-bootstrap -- laptop operator@LAPTOP_IP --existing
+```
+
+Run recovery and provisioning helpers on an administration machine with Bitwarden unlocked. The one-time bootstrap remains encrypted in `/dev/shm` on that machine. The helper removes it after provisioning an existing host, or after transferring it to a LiveUSB for a new installation. Both physical identities are persisted through the declared `.ssh` Impermanence directory. The Bitwarden Dux plugin and SSH-agent socket are a separate optional desktop capability; they do not change the SOPS identity provider.
+
+For a Bitwarden-backed Home Manager identity on an administration host, initialize the user identity manually while the key is loaded:
 
 ```sh
 mkdir -p "$HOME/.config/sops/age"
@@ -178,7 +197,7 @@ age-plugin-sshagent keygen -k "desktop git" -o "$HOME/.config/sops/age/sshagent-
 SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/sshagent-desktop-git.txt" sops <command>
 ```
 
-Add the printed public AGE recipient to SOPS recipient configuration and re-encrypt only the intended files manually. The plugin is available to Home Manager's SOPS environment and user commands; NixOS boot-time decryption remains host-key based and does not depend on the user agent. Do not store private keys in the repository. Anyone with access to the SSH agent, including through agent forwarding, can derive the corresponding AGE identity.
+Add the printed public AGE recipient to SOPS recipient configuration and re-encrypt only the intended files manually. The Bitwarden Dux plugin, its Home Manager settings and bar widget are available only when the host-user declaration selects the plugin and grants agent access. NixOS boot-time decryption remains host-key based and does not depend on the user agent. Do not store private keys in the repository. Anyone with access to the SSH agent, including through agent forwarding, can derive the corresponding AGE identity.
 
 ### CI/CD
 
@@ -306,7 +325,7 @@ The audit inspects the home tmpfs and several common root paths. Uncovered files
 | ------------------------- | ------------------------------------------------------------- |
 | **OS**                    | NixOS (26.11)                                                 |
 | **Configuration manager** | Home Manager                                                  |
-| **Compositor**            | Sway (Wayland) + Dux Shell (+ Niri, inactive)                 |
+| **Compositor**            | Niri (Wayland) + Dux Shell                                    |
 | **Shell**                 | Zsh + Powerlevel10k + plugins                                 |
 | **Terminal**              | Ghostty + Zellij                                              |
 | **Editor**                | Neovim (lazy.nvim) + VS Code                                  |

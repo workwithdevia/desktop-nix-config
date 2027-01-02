@@ -1,8 +1,4 @@
-// Zellij's keybinding system is pretty limited.
-// In order to expand its capabilities, binding each action to a unicode symbol
-// and setting keymap in terminal config. This way, it's possible to use ⌘,
-// as well as combinations of modifiers, such as ⌘ ⇧, etc.
-// See Ghostty config for details.
+// On remapped keyboards, keyd turns Alt+HJKL into Alt+arrow keys.
 keybinds clear-defaults=true {
     shared_except "normal" "locked" "search" "scroll" "renametab" "renamepane" {
         bind "Enter" "Esc" { SwitchToMode "Normal"; }
@@ -13,40 +9,37 @@ keybinds clear-defaults=true {
     }
 
     shared {
-        bind "Alt t" { Detach; } // Cmd T
-        bind "Alt q" { Quit; }   // Cmd Q
+        bind "Alt t" { Detach; }
+        bind "Alt q" { Quit; }
     }
 
     shared_except "entersearch" "locked" {
         bind "Ctrl f" { SwitchToMode "EnterSearch"; SearchInput 0; } // Ctrl F
     }
 
-    shared_except "locked" "search" {
-        bind "Alt n" { NewPane "Right"; }                             // Cmd N
-        bind "Alt Shift n" { NewPane "Down"; }                        // Cmd Shift N
-        bind "Alt r" { SwitchToMode "RenamePane"; PaneNameInput 0; }   // Cmd R
-        bind "Alt b" { TogglePaneFrames; SwitchToMode "Normal"; }      // Cmd B
-        bind "Alt f" { ToggleFocusFullscreen; SwitchToMode "Normal"; } // Cmd F
-        bind "Alt 0" { ToggleFloatingPanes; }                         // Cmd O
-        bind "Alt e" { CloseFocus; SwitchToMode "Normal"; }            // Cmd E
+    shared_except "locked" "search" "scroll" {
+        bind "Alt c" { NewPane "Right"; }
+        bind "Alt Shift c" { NewPane "Down"; }
+        bind "Alt r" { SwitchToMode "RenamePane"; PaneNameInput 0; }
+        bind "Alt b" { TogglePaneFrames; SwitchToMode "Normal"; }
+        bind "Alt f" { ToggleFocusFullscreen; SwitchToMode "Normal"; }
+        bind "Alt v" { ToggleFloatingPanes; }
+        bind "Alt e" { CloseFocus; SwitchToMode "Normal"; }
 
-        // Pane navigation with Alt + h, j, k, l (instead of arrows)
-        bind "Alt h" { MoveFocusOrTab "Left"; }
-        bind "Alt l" { MoveFocusOrTab "Right"; }
-        bind "Alt k" { MoveFocus "Up"; }
-        bind "Alt j" { MoveFocus "Down"; }
+        bind "Alt Left" { MoveFocusOrTab "Left"; }
+        bind "Alt Right" { MoveFocusOrTab "Right"; }
+        bind "Alt Up" { MoveFocus "Up"; }
+        bind "Alt Down" { MoveFocus "Down"; }
 
-        // Move panes with Super Shift + h, j, k, l
-        bind "Super Shift h" { MovePane "Left"; }
-        bind "Super Shift l" { MovePane "Right"; }
-        bind "Super Shift k" { MovePane "Up"; }
-        bind "Super Shift j" { MovePane "Down"; }
+        bind "Alt Shift Left" { MovePane "Left"; }
+        bind "Alt Shift Right" { MovePane "Right"; }
+        bind "Alt Shift Up" { MovePane "Up"; }
+        bind "Alt Shift Down" { MovePane "Down"; }
 
-        // Resize with Ctrl Alt + h, j, k, l
-        bind "Ctrl Alt h" { Resize "Left"; }
-        bind "Ctrl Alt l" { Resize "Right"; }
-        bind "Ctrl Alt k" { Resize "Up"; }
-        bind "Ctrl Alt j" { Resize "Down"; }
+        bind "Ctrl Alt Left" { Resize "Left"; }
+        bind "Ctrl Alt Right" { Resize "Right"; }
+        bind "Ctrl Alt Up" { Resize "Up"; }
+        bind "Ctrl Alt Down" { Resize "Down"; }
 
         bind "Ctrl n" {
             NewTab { layout "terminal"; }
@@ -54,19 +47,10 @@ keybinds clear-defaults=true {
         }                                                             // Ctrl N
         bind "Ctrl r" { SwitchToMode "RenameTab"; TabNameInput 0; } // Ctrl R
         bind "Ctrl e" { CloseTab; SwitchToMode "Normal"; }          // Ctrl E
-        bind "Ctrl Shift Right" { GoToNextTab; }                                  // Ctrl →
-        bind "Ctrl Shift Left" { GoToPreviousTab; }                               // Ctrl ←
-        bind "Ctrl Alt Shift Left" { MoveTab "Left"; }                            // Ctrl Cmd Shift ←
-        bind "Ctrl Alt Shift Right" { MoveTab "Right"; }                           // Ctrl Cmd Shift →
-    }
-
-    shared_except "locked" {
-        bind "Super Alt Up" { HalfPageScrollUp; }   // Cmd ↑
-        bind "Super Down" { HalfPageScrollDown; } // Cmd ↓
-        bind "Alt Shift Up" { ScrollUp; }           // Cmd Shift ↑
-        bind "Alt Shift Down" { ScrollDown; }         // Cmd Shift ↓
-        bind "Ctrl Shift Up" { PageScrollUp; }       // Ctrl Shift ↑
-        bind "Ctrl Shift Down" { PageScrollDown; }     // Ctrl Shift ↓
+        bind "Alt Tab" { GoToNextTab; }
+        bind "Alt Shift Tab" { GoToPreviousTab; }
+        bind "Alt Shift v" { MoveTab "Left"; }
+        bind "Alt Shift b" { MoveTab "Right"; }
     }
 
     search {
@@ -98,6 +82,12 @@ keybinds clear-defaults=true {
     }
 
     scroll {
+        bind "k" { ScrollUp; }
+        bind "j" { ScrollDown; }
+        bind "u" { HalfPageScrollUp; }
+        bind "d" { HalfPageScrollDown; }
+        bind "Ctrl u" { PageScrollUp; }
+        bind "Ctrl d" { PageScrollDown; }
         bind "y" { Copy; ScrollToBottom; SwitchToMode "Normal"; }
         bind "c" { Copy; ScrollToBottom; SwitchToMode "Normal"; }
         bind "Esc" { ScrollToBottom; SwitchToMode "Normal"; }

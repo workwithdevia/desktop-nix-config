@@ -4,6 +4,7 @@
   lib,
   validate,
   validateUser,
+  validateHostUser,
   declarations,
   hostMetadata,
 }: let
@@ -15,12 +16,21 @@
 
   userName = builtins.head hostMetadata.${name}.users;
   user = readToml "/users/${userName}/user.toml";
+  hostUser = raw.userSettings.${userName};
 
   hostCases = {
     "unknown key" = raw // {bogusKey = true;};
     "unknown feature" = raw // {features.bogusFeature = true;};
+    "missing host user settings" = removeAttrs raw ["userSettings"];
+    "host user settings for an undeclared account" =
+      raw // {userSettings.stranger = hostUser;};
     "no role" = raw // {roles = [];};
     "two form factors" = raw // {roles = ["desktop" "laptop"];};
+    "invalid desktop visual profile" =
+      raw
+      // {
+        desktop = raw.desktop // {visualProfile = "balanced";};
+      };
     "default profile not built" =
       raw
       // {
@@ -49,19 +59,75 @@
     "unknown feature secret" = user // {featureSecrets.bogus = [];};
   };
 
-  sopsBase = removeAttrs user.sops ["identity" "identityFile"];
-  withSops = extra: user // {sops = sopsBase // extra;};
-  identityCases = {
-    "two identity sources" = withSops {
-      identity = "missing";
-      identityFile = "/persist/identity";
+  physicalHostUser =
+    hostUser
+    // {
+      sops =
+        hostUser.sops
+        // {
+          mode = "physical";
+          identityDescriptor = null;
+          sshPrivateKey = "/home/${userName}/.ssh/sops_ed25519";
+          enableBitwardenAgent = false;
+        };
+      desktop.dux.plugins = lib.filter (plugin: plugin != "bitwarden") hostUser.desktop.dux.plugins;
     };
-    "no identity source" = withSops {};
-    "relative runtime identity" = withSops {identityFile = "identity";};
-    "runtime identity in the store" = withSops {identityFile = "${builtins.storeDir}/identity";};
-    "identity outside users/" = withSops {identity = "../identity";};
+  bitwardenHostUser =
+    hostUser
+    // {
+      sops =
+        hostUser.sops
+        // {
+          mode = "bitwarden";
+          identityDescriptor = "administration/bitwarden.age-plugin-sshagent.identity";
+          sshPrivateKey = null;
+          enableBitwardenAgent = true;
+        };
+      desktop.dux.plugins = lib.unique (hostUser.desktop.dux.plugins ++ ["bitwarden"]);
+    };
+  identityCases = {
+    "unknown host-user key" = hostUser // {unknownSetting = true;};
+    "unknown Dux plugin" = hostUser // {desktop.dux.plugins = ["unavailable"];};
+    "duplicate Dux plugin" =
+      hostUser
+      // {
+        desktop.dux.plugins = hostUser.desktop.dux.plugins ++ [builtins.head hostUser.desktop.dux.plugins];
+      };
+    "physical identity without a key" =
+      physicalHostUser
+      // {
+        sops = physicalHostUser.sops // {sshPrivateKey = null;};
+      };
+    "physical key outside the user's SSH directory" =
+      physicalHostUser
+      // {
+        sops = physicalHostUser.sops // {sshPrivateKey = "/home/other/.ssh/sops_ed25519";};
+      };
+    "identity descriptor outside identities/" =
+      bitwardenHostUser
+      // {
+        sops = bitwardenHostUser.sops // {identityDescriptor = "../outside.identity";};
+      };
+    "Bitwarden plugin without agent access" =
+      physicalHostUser
+      // {
+        desktop =
+          physicalHostUser.desktop
+          // {
+            dux.plugins = hostUser.desktop.dux.plugins ++ ["bitwarden"];
+          };
+      };
+    "Bitwarden agent without plugin" =
+      physicalHostUser
+      // {
+        sops = physicalHostUser.sops // {enableBitwardenAgent = true;};
+        desktop =
+          physicalHostUser.desktop
+          // {
+            dux.plugins = lib.filter (plugin: plugin != "bitwarden") hostUser.desktop.dux.plugins;
+          };
+      };
   };
-  runtimeIdentity = validateUser userName (withSops {identityFile = "/persist/identity";});
 
   isPrivateMaterial = import ../private-material.nix {inherit lib;};
 
@@ -73,9 +139,9 @@
 
   failures =
     accepted (validate name) hostCases
-    ++ accepted (validateUser userName) (userCases // identityCases);
+    ++ accepted (validateUser userName) userCases
+    ++ accepted (validateHostUser name userName) identityCases;
 in
-  assert runtimeIdentity.sops.identity == null;
   assert isPrivateMaterial ("x\n" + "AGE-SECRET-" + "KEY-1EXAMPLE");
   assert !(isPrivateMaterial "AGE-PLUGIN-SSHAGENT-1EXAMPLE");
     if failures != []

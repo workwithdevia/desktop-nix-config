@@ -1,4 +1,3 @@
-# Every user must say which SSH identity unlocks their Home Manager secrets.
 {lib, ...}: {
   options.my.sopsIdentity = {
     descriptor = lib.mkOption {
@@ -9,11 +8,26 @@
     runtimeFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "Identity file provisioned outside the flake; used instead of descriptor.";
+      description = "External AGE identity descriptor path; never read by Nix.";
     };
     fingerprint = lib.mkOption {
       type = lib.types.nonEmptyStr;
-      description = "Fingerprint of the SSH key expected in the agent.";
+      description = "Fingerprint checked when Bitwarden is selected as the SOPS identity provider.";
+    };
+    mode = lib.mkOption {
+      type = lib.types.enum ["bitwarden" "physical"];
+      default = "bitwarden";
+      description = "SOPS identity provider: Bitwarden age-plugin-sshagent or a physical SSH private key.";
+    };
+    sshPrivateKey = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Persistent physical SSH private key used by sops.age.sshKeyPaths; never read by Nix.";
+    };
+    enableBitwardenAgent = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Explicitly expose the Dux Bitwarden SSH agent to this Home Manager user.";
     };
   };
 }

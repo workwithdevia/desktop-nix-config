@@ -130,12 +130,12 @@ in {
           show_border = false;
           widget_background = false;
           widget_border = false;
-          start = ["Workspaces"];
+          start = ["LauncherBtn" "Workspaces"];
           center = [["Clock" "Mpris"]];
           end = [
             (["Systray"]
               ++ lib.optional dux.battery "Battery"
-              ++ ["Notifications" "Settings"])
+              ++ ["KeyboardLayout" "Notifications" "Settings"])
           ];
         };
         notification.popup_position = "top-right";
@@ -149,7 +149,7 @@ in {
         name = "Dux ${name}";
         font_size = 14.0;
         radius_scale = 1.33;
-        opacity = 0.8;
+        opacity = 0.92;
         base16 = {
           base00 = c.surface;
           base01 = c.container;

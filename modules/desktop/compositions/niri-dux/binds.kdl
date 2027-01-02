@@ -1,18 +1,17 @@
 // Dux Shell shortcuts on niri
-XF86AudioRaiseVolume { spawn "dms" "ipc" "call" "audio" "increment" "3"; }
-XF86AudioLowerVolume { spawn "dms" "ipc" "call" "audio" "decrement" "3"; }
-XF86AudioMute { spawn "dms" "ipc" "call" "audio" "mute"; }
-Ctrl+Shift+S { spawn "dms" "ipc" "call" "screenCaptureToolbar" "open"; }
-F7 { spawn "dms" "ipc" "call" "mpris" "pause"; }
-F8 { spawn "dms" "ipc" "call" "mpris" "next"; }
-F9 { spawn "dms" "ipc" "call" "mpris" "playPause"; }
-F10 { spawn "dms" "ipc" "call" "mpris" "decrement"; }
-F11 { spawn "dms" "ipc" "call" "mpris" "increment"; }
-Ctrl+D { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
-Mod5+V { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
-Mod5+P { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
-Mod5+H { spawn "dms" "ipc" "call" "settings" "focusOrToggle"; }
-Mod5+Shift+Q { spawn "dms" "ipc" "call" "powermenu" "open"; }
-Mod5+Escape { spawn "dms" "ipc" "call" "lock" "lock"; }
-Ctrl+G { spawn-sh "~/.config/niri/scripts/get_app.sh"; }
-Mod5+W { spawn "dms" "ipc" "call" "keybinds" "toggle" "niri"; }
+Ctrl+Mod5+U { spawn "dms" "ipc" "call" "audio" "increment" "3"; }
+Ctrl+Mod5+D { spawn "dms" "ipc" "call" "audio" "decrement" "3"; }
+Ctrl+Mod5+M { spawn "dms" "ipc" "call" "audio" "mute"; }
+Ctrl+Mod5+P { spawn "dms" "ipc" "call" "mpris" "pause"; }
+Ctrl+Mod5+N { spawn "dms" "ipc" "call" "mpris" "next"; }
+Ctrl+Mod5+Shift+P { spawn "dms" "ipc" "call" "mpris" "playPause"; }
+Ctrl+Mod5+I { spawn "dms" "ipc" "call" "mpris" "decrement"; }
+Ctrl+Mod5+Shift+I { spawn "dms" "ipc" "call" "mpris" "increment"; }
+Ctrl+Mod5+L { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
+Ctrl+Mod5+C { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
+Ctrl+Mod5+Shift+E { spawn "dms" "ipc" "call" "processlist" "focusOrToggle"; }
+Ctrl+Mod5+W { spawn "dms" "ipc" "call" "settings" "focusOrToggle"; }
+Ctrl+Mod5+Shift+Q { spawn "dms" "ipc" "call" "powermenu" "open"; }
+Ctrl+Mod5+X { spawn "dms" "ipc" "call" "lock" "lock"; }
+Ctrl+Mod5+G { spawn-sh "~/.config/niri/scripts/get_app.sh"; }
+Ctrl+Mod5+Y { spawn "dms" "ipc" "call" "keybinds" "toggle" "niri"; }

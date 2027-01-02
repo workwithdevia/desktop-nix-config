@@ -1,4 +1,4 @@
-# Builds every flake output from a declaration root (hosts/ and users/).
+# Builds every flake output from a declaration root (hosts/, users/, identities/).
 {
   inputs,
   declarations,
@@ -24,6 +24,7 @@
     discover
     validate
     validateUser
+    validateHostUser
     ;
 
   persistedPaths = import ./persisted-paths.nix {inherit lib;};
@@ -65,7 +66,7 @@ in {
   };
 
   checks.${system} = import ./checks {
-    inherit pkgs lib nixosConfigurations hostMetadata mkHost discover validate validateUser declarations persistedPaths hostsFor;
+    inherit pkgs lib nixosConfigurations hostMetadata mkHost discover validate validateUser validateHostUser declarations persistedPaths hostsFor;
     homeManager = inputs.home-manager;
     sopsModule = inputs.sops-nix.homeManagerModules.sops;
   };

@@ -63,7 +63,7 @@ in {
           {
             key = "<f4>";
             context = "localBranches";
-            description = "Push y crear MR hacia main";
+            description = "Push and create an MR targeting main";
 
             # IMPORTANT:
             # The -o options go before the remote and the branch.

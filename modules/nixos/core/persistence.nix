@@ -6,7 +6,6 @@
 }: let
   inherit (hostMetadata) users;
   cfg = config.my.persistence;
-
   forEachUser = f: lib.genAttrs users f;
 
   userPersistence = name: {
@@ -26,10 +25,8 @@
         ".spotdl"
         ".config/Bitwarden"
         ".config/glab-cli"
-
         ".config/chromium"
         ".local/share/vlc"
-
         ".local/share/nix"
         ".local/share/direnv"
         ".local/share/zoxide"
@@ -44,9 +41,7 @@
         ".local/share/nvim"
         ".local/state/nvim"
         ".local/share/zed"
-
         ".config/dconf"
-
         ".local/share/mpd"
       ]
       ++ cfg.directories;
@@ -55,6 +50,7 @@
 
   # Paths that must be mounted before activating Home Manager.
   requiredMounts = [
+    ".ssh"
     "Documents"
     "Music"
     ".config/spotdl"
@@ -66,7 +62,6 @@
     ".local/share/mpd"
   ];
 in {
-  # Each component declares its own here, relative to $HOME.
   options.my.persistence = lib.genAttrs ["directories" "files" "requiredMounts"] (name:
     lib.mkOption {
       type = lib.types.listOf lib.types.str;
