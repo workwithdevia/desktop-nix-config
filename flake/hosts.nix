@@ -76,7 +76,7 @@
       );
     };
 
-    diskoDir = hostModuleDir + "/disko";
+    diskoDir = hostDir + "/disko";
     diskoModules = lib.optionals (builtins.pathExists diskoDir) (
       [inputs.disko.nixosModules.disko]
       ++ map (file: diskoDir + "/${file}")

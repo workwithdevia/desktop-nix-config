@@ -3,7 +3,7 @@
 An environment is a compositor plus a shell. `sway-dux` is the reference.
 
 ```toml
-# hosts/<host>/host.toml, above the first table
+# ../desktop-nix-host/hosts/<host>/host.toml, above the first table
 environments = ["sway-dux", "niri-dux"]
 defaultEnvironment = "sway-dux" # optional when only one is listed
 ```

@@ -3,10 +3,16 @@
   "provider": "vscode",
   "binds": {
     "Note": [
-      { "key": "Sway uses Ctrl as modifier", "desc": "Ctrl+D/F/E/R/G/M/Shift+P/F/W/S are captured by Sway" }
+      {
+        "key": "Niri uses Ctrl as its compositor modifier",
+        "desc": "See the Niri keybinds in Dux; only listed global chords are captured by Niri"
+      }
     ],
     "General": [
-      { "key": "F1", "desc": "Command palette (Ctrl+Shift+P is taken by Sway)" },
+      {
+        "key": "F1",
+        "desc": "Command palette (Ctrl+Shift+P remains available in Niri)"
+      },
       { "key": "Ctrl + p", "desc": "Quick open file" },
       { "key": "Ctrl + b", "desc": "Toggle sidebar" },
       { "key": "Ctrl + `", "desc": "Toggle integrated terminal" },
@@ -20,7 +26,10 @@
       { "key": "Ctrl + /", "desc": "Toggle line comment" },
       { "key": "Alt + Up / Down", "desc": "Move line up / down" },
       { "key": "Ctrl + Shift + k", "desc": "Delete line" },
-      { "key": "Ctrl + Shift + l", "desc": "Select all occurrences of selection" },
+      {
+        "key": "Ctrl + Shift + l",
+        "desc": "Select all occurrences of selection"
+      },
       { "key": "Ctrl + .", "desc": "Quick fix" },
       { "key": "Ctrl + Space", "desc": "Trigger suggestions" }
     ],

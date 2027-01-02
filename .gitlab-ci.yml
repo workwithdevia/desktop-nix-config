@@ -57,6 +57,7 @@ flake-check:
     - pc-wwd
   script:
     - nix flake check --keep-going --no-write-lock-file
+    - nix flake check --keep-going --no-write-lock-file --override-input desktop-nix-config "path:$CI_PROJECT_DIR" github:workwithdevia/desktop-nix-host
     - git diff --exit-code -- flake.lock
 
 host-inventory:
@@ -64,7 +65,7 @@ host-inventory:
   tags:
     - pc-wwd
   script:
-    - nix develop .#default --command bash ./scripts/ci/host-inventory.sh check
+    - NIX_FLAKE_REF=github:workwithdevia/desktop-nix-host IMPLEMENTATION_ROOT="$CI_PROJECT_DIR" nix develop .#default --command bash ./scripts/ci/host-inventory.sh check
 
 architecture-check:
   stage: validate
@@ -83,7 +84,7 @@ build-affected-hosts:
   tags:
     - pc-wwd
   script:
-    - nix develop .#default --command bash ./scripts/ci/build-affected-hosts.sh
+    - NIX_FLAKE_REF=github:workwithdevia/desktop-nix-host IMPLEMENTATION_ROOT="$CI_PROJECT_DIR" nix develop .#default --command bash ./scripts/ci/build-affected-hosts.sh
 
 # ============================================================
 # DEPLOY
@@ -103,7 +104,7 @@ deploy-desktop:
         --remain-after-exit \
         --setenv=PATH=/run/current-system/sw/bin:/run/wrappers/bin:/bin:/usr/bin \
         /run/current-system/sw/bin/nixos-rebuild switch \
-        --flake $CI_PROJECT_DIR#desktop
+        --flake github:workwithdevia/desktop-nix-host#desktop
 
 deploy-laptop:
   stage: deploy
@@ -119,4 +120,4 @@ deploy-laptop:
         --remain-after-exit \
         --setenv=PATH=/run/current-system/sw/bin:/run/wrappers/bin:/bin:/usr/bin \
         /run/current-system/sw/bin/nixos-rebuild switch \
-        --flake $CI_PROJECT_DIR#laptop
+        --flake github:workwithdevia/desktop-nix-host#laptop

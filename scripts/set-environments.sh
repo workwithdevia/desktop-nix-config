@@ -73,4 +73,4 @@ awk -v list="$list" -v def="$default" '
   END { if (!done) emit() }
 ' "$file" >"$temporary"
 cat "$temporary" >"$file"
-echo "Updated $file. Review with git diff, then run nix flake check."
+echo "Updated $file. Review with git diff, then run nix flake check from the declarations repository."

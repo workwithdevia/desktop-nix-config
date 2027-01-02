@@ -16,6 +16,12 @@ EOF
 
 main() {
   local build=0
+  local implementation_root declaration_root
+  local -a flake_args
+  implementation_root="$(git rev-parse --show-toplevel)"
+  declaration_root="${NIX_HOSTS_ROOT:-$(dirname "$implementation_root")/desktop-nix-host}"
+  declaration_root="$(realpath -e -- "$declaration_root")"
+  flake_args=(--override-input desktop-nix-config "path:$implementation_root")
   case "${1:-}" in
     "") ;;
     --build) build=1 ;;
@@ -38,13 +44,17 @@ main() {
   }
 
   run "nix fmt" nix fmt -- --check
+  run "host repository nix fmt" nix fmt "$declaration_root" -- --check
   run "statix" statix check
+  run "host repository statix" statix check "$declaration_root"
   run "deadnix" deadnix --fail .
+  run "host repository deadnix" deadnix --fail "$declaration_root"
   run "gitleaks" gitleaks dir --redact --no-banner .
-  run "nix flake check (evaluation only)" nix flake check --no-build --no-write-lock-file
+  run "host repository gitleaks" gitleaks dir --redact --no-banner "$declaration_root"
+  run "nix flake check (evaluation only)" nix flake check "$declaration_root" "${flake_args[@]}" --no-build --no-write-lock-file
 
   if ((build)); then
-    run "nix flake check (build all host toplevels, one job)" nix flake check --max-jobs 1 --cores 2 --no-write-lock-file
+    run "nix flake check (build all host toplevels, one job)" nix flake check "$declaration_root" "${flake_args[@]}" --max-jobs 1 --cores 2 --no-write-lock-file
   fi
 }
 

@@ -1,6 +1,6 @@
 # Host inventory
 
-Generated from `hosts/<host>/host.toml` and checked against `nixosConfigurations`. Do not edit by hand; run `make host-inventory-update`.
+Generated from `../desktop-nix-host/hosts/<host>/host.toml` and checked against `nixosConfigurations`. Do not edit by hand; run `make host-inventory-update`.
 
 | Host      | Roles             | Compositors | Shell | System       | Users         | Default profile | Features                                                                                                                                             |
 | --------- | ----------------- | ----------- | ----- | ------------ | ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |

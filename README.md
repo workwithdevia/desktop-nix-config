@@ -6,7 +6,10 @@
 
 ## 🖥️ Hosts
 
-The host inventory is generated from `hosts/<host>/host.toml`: [host inventory](docs/generated/host-inventory.md).
+The host inventory is generated from
+`~/desktop-nix-host/hosts/<host>/host.toml`: [host inventory](docs/generated/host-inventory.md).
+The declarations repository is the host flake root and imports this
+implementation through its pinned `desktop-nix-config` input.
 
 | Host      | Type                    | NixOS profile                     | Home Manager profile             | `specialArgs`      |
 | --------- | ----------------------- | --------------------------------- | -------------------------------- | ------------------ |
@@ -36,24 +39,9 @@ nix-config/
 ├── .gitignore
 ├── commitlint.config.js                # commitlint rules
 ├── prek.toml                           # prek (git hooks) configuration
-├── hosts/                              # Host and host-user declarations, encrypted secrets
-│   ├── desktop/
-│   │   ├── host.toml                   #   Roles, profiles and features
-│   │   ├── persisted-paths.json        #   Persistence snapshot
-│   │   ├── secrets.yaml                #   Home Manager ciphertext
-│   │   └── system-secrets.yaml         #   NixOS ciphertext
-│   └── laptop/
-│       ├── host.toml
-│       ├── persisted-paths.json
-│       ├── secrets.yaml
-│       └── system-secrets.yaml
-├── users/                              # Account declarations and personal preferences
-│   ├── operator/user.toml
-│   ├── workwithdevia/user.toml
-├── identities/administration/         # Public administration identity descriptors
 ├── modules/
 │   ├── hosts/                          # Host-specific Nix implementation
-│   │   ├── desktop/                    #   Hardware, disko and host user modules
+│   │   ├── desktop/                    #   Hardware and exceptional host-user modules
 │   │   └── laptop/
 │   ├── users/                          # User-specific Home Manager implementation
 │   ├── roles/                          # Form factor: common, desktop, laptop
@@ -104,6 +92,14 @@ nix-config/
 │   └── ci/                             # CI scripts (check-branch, check-commits)
 ```
 
+Host, user and public identity declarations live in the separate
+`~/desktop-nix-host` repository. Run host evaluations from that repository;
+its `lib.mkOutputs` call composes the declarations with this implementation.
+Host-only declaration changes do not alter this repository's flake lock.
+Host-specific Disko layouts live under `hosts/<host>/disko/` there. Hardware
+configuration, shared and exceptional NixOS/Home Manager modules, scripts and
+`.sops.yaml` remain here.
+
 ## 🏗️ Architecture
 
 ### Hosts and users
@@ -150,7 +146,9 @@ The `role-boundaries` check in `flake/checks/` evaluates the Common and per-mode
 
 ### Host metadata
 
-Each `hosts/<host>/host.toml` is validated by `flake/meta-schema.nix`; missing, unknown or mistyped fields stop evaluation. `flake/hosts.nix` also passes it to NixOS and Home Manager as `hostMetadata`.
+Each `../desktop-nix-host/hosts/<host>/host.toml` is validated by
+`flake/meta-schema.nix`; missing, unknown or mistyped fields stop evaluation.
+`flake/hosts.nix` also passes it to NixOS and Home Manager as `hostMetadata`.
 
 | Host metadata           | Effect                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------- |
@@ -160,7 +158,14 @@ Each `hosts/<host>/host.toml` is validated by `flake/meta-schema.nix`; missing, 
 | `displays` / `keyboard` | Translated into the configuration of the selected compositor (and console and XKB)     |
 | `homeTmpfsSize`         | Sets the size of the `/home` tmpfs                                                     |
 
-Preview a host with `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user>`; repeat `--compositor` to enable both. Add `--apply` to write the declaration and implementation.
+From `~/desktop-nix-host`, preview a host with
+`nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <user> --host-age-recipient "$HOST_AGE_RECIPIENT" --implementation-root ../desktop-nix-config`;
+repeat `--compositor` to enable both. Add `--apply` to write the declaration
+and implementation.
+Set `HOST_AGE_RECIPIENT` to the output of
+`ssh-to-age -i /path/to/ssh_host_ed25519_key.pub` first.
+Stage newly created files in both repositories before Nix evaluates them;
+staging does not create a commit.
 
 ### Security (Security First)
 
@@ -178,14 +183,19 @@ The CIS Benchmark hardening options are enabled by default on both hosts:
 
 Secrets are managed with **sops-nix** (AGE encryption). Plaintext credentials must never be committed.
 
-Home Manager uses each user's physical SSH key at `~/.ssh/sops_ed25519` for SOPS on both hosts: `workwithdevia` on the desktop and `operator` on the laptop. Normal Home Manager SOPS operations do not require Bitwarden. Each `system-secrets.yaml` is encrypted for both that host's `hostAgeRecipient` and the administration Bitwarden identity, allowing an administrator with the Bitwarden socket to recover installation data such as the account password and nested user-key envelope. The corresponding physical SOPS key is stored in that host's system secrets as an AGE envelope encrypted for administration recovery. A user's physical identity decrypts only that host's Home Manager `secrets.yaml`. The public administration descriptor in `identities/administration/` is separate and is never installed as a user's SOPS identity.
+Home Manager uses each user's physical SSH key at `~/.ssh/sops_ed25519` for SOPS on both hosts: `workwithdevia` on the desktop and `operator` on the laptop. Normal Home Manager SOPS operations do not require Bitwarden. Each `system-secrets.yaml` is encrypted for both that host's `hostAgeRecipient` and the administration Bitwarden identity, allowing an administrator with the Bitwarden socket to recover installation data such as the account password and nested user-key envelope. The corresponding physical SOPS key is stored in that host's system secrets as an AGE envelope encrypted for administration recovery. A user's physical identity decrypts only that host's Home Manager `secrets.yaml`. The public administration descriptor in `../desktop-nix-host/identities/administration/` is separate and is never installed as a user's SOPS identity.
 
 ```sh
+cd ~/desktop-nix-host
 nix run .#create-host-bootstrap -- desktop
 nix run .#deploy-host-bootstrap -- desktop workwithdevia@DESKTOP_IP --existing
 nix run .#create-host-bootstrap -- laptop
 nix run .#deploy-host-bootstrap -- laptop operator@LAPTOP_IP --existing
 ```
+
+Run `nix flake check` and host evaluations from `~/desktop-nix-host`. The
+implementation repository's Makefile targets use that checkout and override
+its implementation input with the local implementation worktree for validation.
 
 Run recovery and provisioning helpers on an administration machine with Bitwarden unlocked. The one-time bootstrap remains encrypted in `/dev/shm` on that machine. The helper removes it after provisioning an existing host, or after transferring it to a LiveUSB for a new installation. Both physical identities are persisted through the declared `.ssh` Impermanence directory. The Bitwarden Dux plugin and SSH-agent socket are a separate optional desktop capability; they do not change the SOPS identity provider.
 
@@ -217,7 +227,9 @@ stages: [format-lint, check, build]
 bash <(curl -sSL https://gitlab.com/NAMESPACE-group/desktop/nix-config/-/raw/main/scripts/install.sh)
 ```
 
-It can also be run from a checkout with `nix run .#install -- --host desktop`. The installer should only be run from the NixOS ISO.
+It can also be run from the host declarations checkout with
+`nix run .#install -- --host desktop --declarations-dir .`. The installer
+should only be run from the NixOS ISO.
 
 3. Enter the host name (`desktop` or `laptop`).
 
@@ -261,17 +273,23 @@ nix develop
 ### Local validation (pre-commit)
 
 ```bash
+# From desktop-nix-config:
 nix fmt
 nix fmt -- --check
 statix check
+
+# From ~/desktop-nix-host:
 nix flake check
 ```
 
-`nix fmt` is the unified entry point: it runs Alejandra, shfmt, and Prettier, excluding `hosts/*/secrets.yaml`.
+`nix fmt` is the unified entry point: it runs Alejandra, shfmt, and Prettier
+over the selected checkout. Run it once in each repository; encrypted SOPS
+files are excluded.
 
 ### Build per host
 
 ```bash
+cd ~/desktop-nix-host
 nix build .#nixosConfigurations.desktop.config.system.build.toplevel --no-link
 nix build .#nixosConfigurations.laptop.config.system.build.toplevel --no-link
 ```
@@ -279,12 +297,20 @@ nix build .#nixosConfigurations.laptop.config.system.build.toplevel --no-link
 ### Deployment
 
 ```bash
-# Build and switch locally
-sudo nixos-rebuild switch --flake .#desktop
+# Fetch host declarations from GitHub and switch
+sudo nixos-rebuild switch --flake github:workwithdevia/desktop-nix-host#desktop
 
 # Update dependencies
+cd ~/desktop-nix-host
 nix flake update
 ```
+
+The host flake fetches declarations from GitHub; its `flake.lock` pins the
+implementation revision. Update that lock when intentionally adopting a newer
+implementation. Local `make build` targets remain for validation against the
+working trees; `make deploy` and `make rebuild-boot` use the GitHub host flake.
+The host flake and declaration changes must be pushed to GitHub before these
+remote commands can use them; local uncommitted changes are not fetched.
 
 If a switch fails after building, do not assume the previous system is still
 active or retry blindly. Check `/run/current-system`, inspect `systemctl
@@ -307,9 +333,9 @@ make persist-audit     # Read-only audit of non-persisted paths
 make lab-up            # Start Juice Shop and DVWA on loopback (SecurityAudit)
 make lab-down          # Stop the local lab
 make format            # Same as nix fmt
-make deploy            # Build and nixos-rebuild switch for desktop
+make deploy            # Validate and switch from the GitHub host flake
 make deploy HOST=laptop
-make switch            # Run nixos-rebuild switch only (sudo)
+make switch            # Validate and switch from the GitHub host flake
 make clean             # Remove result/result-* and the local .direnv cache
 make gc                # Garbage-collect old generations (requires sudo)
 make rebuild-boot      # Install the configuration for the next boot (sudo)

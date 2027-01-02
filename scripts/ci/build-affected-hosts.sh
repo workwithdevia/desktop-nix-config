@@ -49,39 +49,80 @@ while (($#)); do
   shift
 done
 HOSTS_JSON="$(flake_host_names_json)"
-METADATA_JSON="$(flake_host_metadata_json "$HOSTS_JSON")"
+METADATA_JSON="$(flake_host_metadata_json)"
 mapfile -t HOSTS < <(jq -r '.[]' <<<"$HOSTS_JSON")
 declare -A SELECTED=()
 GLOBAL=0
+
+select_path() {
+  local repository="$1" path="$2" host user
+  case "$repository:$path" in
+    implementation:flake.nix | implementation:flake.lock | implementation:flake/* | implementation:modules/* | implementation:packages/* | implementation:overlays/*)
+      GLOBAL=1
+      ;;
+    declarations:flake.nix | declarations:flake.lock | declarations:identities/*)
+      GLOBAL=1
+      ;;
+    implementation:README.md | implementation:PROJECT_CONTEXT.md | implementation:ROADMAP.md | implementation:AGENTS.md | implementation:Makefile | implementation:scripts/* | implementation:docs/* | implementation:.gitlab-ci.yml)
+      ;;
+    declarations:README.md | declarations:*.md | declarations:docs/* | declarations:.gitignore | declarations:.gitattributes)
+      ;;
+    declarations:hosts/*)
+      host="${path#hosts/}"
+      host="${host%%/*}"
+      if jq -e --arg h "$host" 'index($h)!=null' <<<"$HOSTS_JSON" >/dev/null; then
+        SELECTED["$host"]=1
+      else
+        GLOBAL=1
+      fi
+      ;;
+    declarations:users/_*)
+      GLOBAL=1
+      ;;
+    declarations:users/*)
+      user="${path#users/}"
+      user="${user%%/*}"
+      for host in "${HOSTS[@]}"; do
+        jq -e --arg h "$host" --arg u "$user" '(.[$h].users // [])|index($u)!=null' <<<"$METADATA_JSON" >/dev/null &&
+          SELECTED["$host"]=1
+      done
+      ;;
+    *)
+      GLOBAL=1
+      ;;
+  esac
+}
+
 if ((ALL)); then
   GLOBAL=1
 else
-  if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 || ! git rev-parse --verify "${HEAD}^{commit}" >/dev/null 2>&1; then
+  declarations_root="$(flake_inventory_root)"
+  core_range=0
+  declarations_range=0
+  if [[ -e "$declarations_root/.git" && -n "$BASE" && ! "$BASE" =~ ^0+$ ]] &&
+    git -C "$ROOT" rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 &&
+    git -C "$ROOT" rev-parse --verify "${HEAD}^{commit}" >/dev/null 2>&1; then
+    core_range=1
+  fi
+  if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] &&
+    git -C "$declarations_root" rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 &&
+    git -C "$declarations_root" rev-parse --verify "${HEAD}^{commit}" >/dev/null 2>&1; then
+    declarations_range=1
+  fi
+  if ((core_range == 0 && declarations_range == 0)); then
     echo "There is no comparable Git range; building all hosts to be safe."
     GLOBAL=1
-  else
-    mapfile -d '' -t FILES < <(git diff --name-only -z "$BASE" "$HEAD")
+  fi
+  if ((core_range)); then
+    mapfile -d '' -t FILES < <(git -C "$ROOT" diff --name-only -z "$BASE" "$HEAD")
     for path in "${FILES[@]}"; do
-      case "$path" in
-        flake.nix | flake.lock | flake/* | modules/* | packages/* | overlays/*)
-          GLOBAL=1
-          ;;
-        hosts/*)
-          host="${path#hosts/}"
-          host="${host%%/*}"
-          if jq -e --arg h "$host" 'index($h)!=null' <<<"$HOSTS_JSON" >/dev/null; then SELECTED["$host"]=1; else GLOBAL=1; fi
-          ;;
-        users/_*) GLOBAL=1 ;;
-        users/*)
-          user="${path#users/}"
-          user="${user%%/*}"
-          for host in "${HOSTS[@]}"; do
-            jq -e --arg h "$host" --arg u "$user" '(.[$h].users // [])|index($u)!=null' <<<"$METADATA_JSON" >/dev/null && SELECTED["$host"]=1
-          done
-          ;;
-        .gitlab-ci.yml | Makefile | README.md | PROJECT_CONTEXT.md | ROADMAP.md | AGENTS.md | .editorconfig | .gitignore | prek.toml | commitlint.config.js | statix.toml | scripts/* | docs/* | .agents/* | .vscode/*) ;;
-        *) GLOBAL=1 ;;
-      esac
+      select_path implementation "$path"
+    done
+  fi
+  if ((declarations_range)); then
+    mapfile -d '' -t FILES < <(git -C "$declarations_root" diff --name-only -z "$BASE" "$HEAD")
+    for path in "${FILES[@]}"; do
+      select_path declarations "$path"
     done
   fi
 fi
@@ -103,5 +144,10 @@ fi
 # Serial execution limits peak RAM on the local runner.
 for host in "${AFFECTED[@]}"; do
   echo "========== BUILD: $host =========="
-  nix build --no-link --no-write-lock-file --print-build-logs ".#nixosConfigurations.${host}.config.system.build.toplevel"
+  nix_args=()
+  if [[ -n "${IMPLEMENTATION_ROOT:-}" ]]; then
+    nix_args+=(--override-input desktop-nix-config "path:$IMPLEMENTATION_ROOT")
+  fi
+  nix build "${nix_args[@]}" --no-link --no-write-lock-file --print-build-logs \
+    "$(flake_inventory_root)#nixosConfigurations.${host}.config.system.build.toplevel"
 done

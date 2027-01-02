@@ -15,7 +15,14 @@ key="$(realpath -- "$2")"
 for cmd in sops ssh-to-age nix; do
   command -v "$cmd" >/dev/null || die "missing $cmd"
 done
-cd "${DECLARATION_ROOT:-$(dirname -- "${BASH_SOURCE[0]}")/../..}"
+implementation_root="${IMPLEMENTATION_ROOT:-$(git rev-parse --show-toplevel)}" || die "run this inside desktop-nix-config"
+implementation_root="$(git -C "$implementation_root" rev-parse --show-toplevel)" || die "invalid implementation repository: $implementation_root"
+declaration_root="${DECLARATION_ROOT:-${NIX_HOSTS_ROOT:-$(dirname "$implementation_root")/desktop-nix-host}}"
+declaration_root="$(realpath -e -- "$declaration_root")"
+[[ -d "$declaration_root/hosts" ]] || die "missing hosts directory in declarations repository: $declaration_root"
+cd "$declaration_root"
+export SOPS_CONFIG="${SOPS_CONFIG:-$implementation_root/.sops.yaml}"
+[[ -r "$SOPS_CONFIG" ]] || die "SOPS config not found or unreadable: $SOPS_CONFIG"
 
 nixcmd=(nix --extra-experimental-features nix-command)
 export TOML_FILE="$PWD/hosts/$host/host.toml"

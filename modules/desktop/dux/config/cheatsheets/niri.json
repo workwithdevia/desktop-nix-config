@@ -1,0 +1,99 @@
+{
+  "title": "Niri Keybinds",
+  "provider": "niri",
+  "binds": {
+    "Window Focus & Movement": [
+      { "key": "Ctrl + Shift + H", "desc": "Focus the column to the left" },
+      { "key": "Ctrl + Shift + J", "desc": "Focus the window below" },
+      { "key": "Ctrl + Shift + K", "desc": "Focus the window above" },
+      { "key": "Ctrl + Shift + L", "desc": "Focus the column to the right" },
+      { "key": "Ctrl + AltGr + Shift + H", "desc": "Move the column left" },
+      { "key": "Ctrl + AltGr + Shift + J", "desc": "Move the window down" },
+      { "key": "Ctrl + AltGr + Shift + K", "desc": "Move the window up" },
+      { "key": "Ctrl + AltGr + Shift + L", "desc": "Move the column right" }
+    ],
+    "Window Layout": [
+      { "key": "Ctrl + Alt + V", "desc": "Toggle fullscreen" },
+      { "key": "Ctrl + Alt + U", "desc": "Cycle preset column width" },
+      { "key": "Ctrl + Alt + Z", "desc": "Maximize the column" },
+      { "key": "Ctrl + Alt + B", "desc": "Toggle tabbed columns" },
+      {
+        "key": "Ctrl + Alt + C",
+        "desc": "Consume or expel a window to the left"
+      },
+      { "key": "Ctrl + Alt + X", "desc": "Close the focused window" },
+      {
+        "key": "Ctrl + Alt + Shift + V",
+        "desc": "Toggle floating; floating windows are resized and repositioned"
+      },
+      {
+        "key": "Ctrl + Alt + Shift + X",
+        "desc": "Reload the Niri configuration"
+      },
+      { "key": "Ctrl + Alt + Tab", "desc": "Focus the previous workspace" },
+      { "key": "Ctrl + AltGr + T", "desc": "Open Ghostty" }
+    ],
+    "Workspaces": [
+      {
+        "key": "Ctrl + Alt + Q / W / E / R / T / A / S / D / F / G",
+        "desc": "Focus workspaces 1 through 10"
+      },
+      {
+        "key": "Ctrl + Alt + Shift + Q / W / E / R / T / A / S / D / F / G",
+        "desc": "Move the focused column to workspaces 1 through 10"
+      }
+    ],
+    "Dux Shell": [
+      {
+        "key": "Ctrl + AltGr + L",
+        "desc": "Open or close the Spotlight app launcher"
+      },
+      {
+        "key": "Ctrl + AltGr + C",
+        "desc": "Open or close the clipboard manager"
+      },
+      {
+        "key": "Ctrl + AltGr + Shift + E",
+        "desc": "Open or close the process list"
+      },
+      { "key": "Ctrl + AltGr + W", "desc": "Open or close Dux settings" },
+      { "key": "Ctrl + AltGr + Shift + Q", "desc": "Open the power menu" },
+      { "key": "Ctrl + AltGr + X", "desc": "Lock the session" },
+      {
+        "key": "Ctrl + AltGr + G",
+        "desc": "Show shortcuts for the focused app"
+      },
+      { "key": "Ctrl + AltGr + Y", "desc": "Show this Niri shortcuts list" },
+      {
+        "key": "Ctrl + AltGr + Shift + S",
+        "desc": "Open the screen capture toolbar (when enabled)"
+      }
+    ],
+    "Audio & Media": [
+      { "key": "Ctrl + AltGr + U / D / M", "desc": "Volume up / down / mute" },
+      { "key": "Ctrl + AltGr + P / N", "desc": "Pause / next track" },
+      { "key": "Ctrl + AltGr + Shift + P", "desc": "Play or pause" },
+      { "key": "Ctrl + AltGr + I / Shift + I", "desc": "Previous / next track" }
+    ],
+    "Desktop Display": [
+      {
+        "key": "Ctrl + Alt + Y",
+        "desc": "Start the configured mirrored display (desktop only)"
+      },
+      {
+        "key": "Ctrl + Alt + Shift + Y",
+        "desc": "Stop the mirrored display (desktop only)"
+      }
+    ],
+    "Key Notes": [
+      {
+        "key": "Ctrl + Shift + H / J / K / L",
+        "desc": "Use letter keys for focus; physical arrow keys are disabled by keyd"
+      },
+      {
+        "key": "Ctrl + AltGr + L",
+        "desc": "Dux launcher shortcut in Niri-Dux; Ctrl + D remains available to applications such as Neovim"
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 {
   description = "Host and user declarations for desktop-nix-config";
 
-  inputs.core.url = "github:workwithdevia/desktop-nix-config";
+  inputs.desktop-nix-config.url = "github:workwithdevia/desktop-nix-config";
 
-  outputs = {core, ...}: core.lib.mkOutputs ./.;
+  outputs = inputs: inputs.desktop-nix-config.lib.mkOutputs ./.;
 }

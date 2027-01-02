@@ -1,5 +1,9 @@
-{pkgs}: let
+{
+  pkgs,
+  declarations,
+}: let
   agePluginSshagent = pkgs.callPackage ../modules/secrets/age-plugin-sshagent.nix {};
+  declarationsFlake = toString declarations;
 in {
   age-plugin-sshagent = agePluginSshagent;
 
@@ -19,6 +23,9 @@ in {
       pkgs.ssh-to-age
       pkgs.yq-go
     ];
+    runtimeEnv.IMPLEMENTATION_ROOT = "${../.}";
+    runtimeEnv.NIX_HOSTS_ROOT = declarationsFlake;
+    runtimeEnv.NIX_FLAKE_REF = declarationsFlake;
     text = builtins.readFile ../scripts/secrets/create-host-bootstrap.sh;
   };
 
@@ -36,6 +43,9 @@ in {
       pkgs.ssh-to-age
       pkgs.yq-go
     ];
+    runtimeEnv.IMPLEMENTATION_ROOT = "${../.}";
+    runtimeEnv.NIX_HOSTS_ROOT = declarationsFlake;
+    runtimeEnv.NIX_FLAKE_REF = declarationsFlake;
     text = builtins.readFile ../scripts/secrets/deploy-host-bootstrap.sh;
   };
 
@@ -45,13 +55,14 @@ in {
   check-host = pkgs.writeShellApplication {
     name = "check-host";
     runtimeInputs = [pkgs.nix];
+    runtimeEnv.NIX_FLAKE_REF = declarationsFlake;
     text = ''
       host="''${1:-desktop}"
       exec nix \\
         --extra-experimental-features "nix-command flakes" \\
         build \\
         --print-out-paths \\
-        ".#nixosConfigurations.''${host}.config.system.build.toplevel" \\
+        "''${NIX_FLAKE_REF}#nixosConfigurations.''${host}.config.system.build.toplevel" \\
         --no-link
     '';
   };

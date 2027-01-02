@@ -19,7 +19,7 @@ render() {
   markdown="$(flake_host_metadata_json | jq -r '
     def safe: tostring | gsub("\\|"; "\\\\|") | gsub("[\\r\\n]"; " ");
     "# Host inventory\n\n" +
-    "Generated from `hosts/<host>/host.toml` and checked against `nixosConfigurations`. Do not edit by hand; run `make host-inventory-update`.\n\n" +
+    "Generated from `../desktop-nix-host/hosts/<host>/host.toml` and checked against `nixosConfigurations`. Do not edit by hand; run `make host-inventory-update`.\n\n" +
     "| Host | Roles | Compositors | Shell | System | Users | Default profile | Features |\n|---|---|---|---|---|---|---|---|\n" +
     ([to_entries[] | "| `\(.key|safe)` | \((.value.roles|join(", "))|safe) | \(((.value.desktop.compositors // [])|join(" + ")|safe)) | \((.value.desktop.shell // "-")|safe) | \((.value.system // "-")|safe) | \(((.value.users // [])|join(", ")|safe)) | \((.value.defaultWorkProfile // "-")|safe) | \((((.value.features // {})|to_entries|map(select(.value==true)|.key))|join(", ")|safe)) |"] | join("\n")) + "\n"
   ')"

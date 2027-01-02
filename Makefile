@@ -30,7 +30,14 @@ HOST  ?= desktop
 # Deployment behavior: ask (default), no (dry-run only), or yes (apply automatically).
 APPLY ?= ask
 
-FLAKE := .
+DECLARATION_ROOT := $(abspath ../desktop-nix-host)
+FLAKE := $(DECLARATION_ROOT)
+LOCAL_FLAKE := path:$(DECLARATION_ROOT)
+REMOTE_FLAKE := github:workwithdevia/desktop-nix-host
+CORE_OVERRIDE := --override-input desktop-nix-config "path:$(CURDIR)"
+export NIX_FLAKE_REF := $(LOCAL_FLAKE)
+export NIX_HOSTS_ROOT := $(DECLARATION_ROOT)
+export IMPLEMENTATION_ROOT := $(CURDIR)
 
 # make environments HOST=x ENVIRONMENTS="sway-dux niri-dux" DEFAULT_ENVIRONMENT=niri-dux
 ENVIRONMENTS ?=
@@ -40,13 +47,14 @@ DEFAULT_ENVIRONMENT ?=
 NIX := nix --extra-experimental-features "nix-command flakes"
 
 # Run a command inside the environment declared in `flake.nix`
-DEV := nix develop -c
+DEV := nix develop "$(LOCAL_FLAKE)" $(CORE_OVERRIDE) -c
 
 # Build with `nix build` output (plain logs, without nom's TUI)
-BUILD := $(DEV) nix build --no-link -L
+BUILD := $(DEV) nix build $(CORE_OVERRIDE) --no-link -L
 
 # Host toplevel path in the flake (`\#` prevents make from treating it as a comment)
-TOPLEVEL = .\#nixosConfigurations.$(HOST).config.system.build.toplevel
+TOPLEVEL = $(LOCAL_FLAKE)\#nixosConfigurations.$(HOST).config.system.build.toplevel
+REMOTE_TOPLEVEL = $(REMOTE_FLAKE)\#nixosConfigurations.$(HOST).config.system.build.toplevel
 
 # ------------------------------------------------------------------------------
 # Help
@@ -87,11 +95,11 @@ host-inventory-check: ## Check generated host inventory for drift
 	$(DEV) bash ./scripts/ci/host-inventory.sh check
 
 environments: ## Choose a host's login environments (HOST, ENVIRONMENTS, DEFAULT_ENVIRONMENT)
-	@bash ./scripts/set-environments.sh $(HOST) $(foreach e,$(ENVIRONMENTS),--environment $(e)) \
+	@DECLARATION_ROOT="$(DECLARATION_ROOT)" bash ./scripts/set-environments.sh $(HOST) $(foreach e,$(ENVIRONMENTS),--environment $(e)) \
 		$(if $(DEFAULT_ENVIRONMENT),--default-environment $(DEFAULT_ENVIRONMENT))
 
-persistence-update: ## Regenerate hosts/<host>/persisted-paths.json
-	$(DEV) bash ./scripts/update-persisted-paths.sh
+persistence-update: ## Regenerate ../desktop-nix-host persistence snapshots
+	$(DEV) env DECLARATION_ROOT="$(DECLARATION_ROOT)" bash ./scripts/update-persisted-paths.sh
 
 build-affected: ## Build hosts affected by the current Git range
 	$(DEV) bash ./scripts/ci/build-affected-hosts.sh
@@ -102,22 +110,21 @@ build-affected: ## Build hosts affected by the current Git range
 
 switch: deploy ## Alias for the validated deployment workflow
 
-deploy-check: quality-fix ## Auto-fix, validate, build and simulate deployment
-	$(MAKE) lint
-	$(MAKE) check
-	$(MAKE) build HOST=$(HOST)
-	@system="$$( $(NIX) eval --raw $(TOPLEVEL).outPath )"; \
-		$(DEV) nvd diff /run/current-system "$$system"
-	sudo nixos-rebuild dry-activate --flake $(FLAKE)#$(HOST)
+deploy-check: ## Evaluate, build and simulate the GitHub host configuration
+	$(NIX) flake check "$(REMOTE_FLAKE)" --no-write-lock-file --no-build
+	$(NIX) build --no-link -L "$(REMOTE_TOPLEVEL)"
+	@system="$$( $(NIX) eval --raw "$(REMOTE_TOPLEVEL).outPath" --no-write-lock-file )"; \
+		$(NIX) develop "$(REMOTE_FLAKE)" -c nvd diff /run/current-system "$$system"
+	sudo nixos-rebuild dry-activate --flake "$(REMOTE_FLAKE)#$(HOST)"
 
 deploy: deploy-check ## Simulate deployment, then ask before applying it
 	@case "$(APPLY)" in \
-		yes) sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST) ;; \
+		yes) sudo nixos-rebuild switch --flake "$(REMOTE_FLAKE)#$(HOST)" ;; \
 		no) echo "Dry run completed. The running system was not changed." ;; \
 		ask) \
 			read -r -p "Apply the validated configuration to $(HOST)? [y/N] " answer || answer=; \
 			case "$$answer" in \
-				y|Y|yes|YES|Yes) sudo nixos-rebuild switch --flake $(FLAKE)#$(HOST) ;; \
+				y|Y|yes|YES|Yes) sudo nixos-rebuild switch --flake "$(REMOTE_FLAKE)#$(HOST)" ;; \
 				*) echo "Deployment cancelled. The running system was not changed." ;; \
 			esac ;; \
 		*) echo "Invalid APPLY value: $(APPLY). Use ask, no or yes." >&2; exit 2 ;; \
@@ -126,47 +133,56 @@ deploy: deploy-check ## Simulate deployment, then ask before applying it
 # ------------------------------------------------------------------------------
 provision-identity: ## Ensure a host has its physical SOPS SSH identity (HOST, SSH_TARGET)
 	@test -n "$(SSH_TARGET)" || { echo "Usage: make provision-identity HOST=laptop SSH_TARGET=operator@192.168.40.12" >&2; exit 2; }
-	$(NIX) run .#create-host-bootstrap -- "$(HOST)"
-	$(NIX) run .#deploy-host-bootstrap -- "$(HOST)" "$(SSH_TARGET)" --existing
+	$(NIX) run "$(REMOTE_FLAKE)#create-host-bootstrap" -- "$(HOST)"
+	$(NIX) run "$(REMOTE_FLAKE)#deploy-host-bootstrap" -- "$(HOST)" "$(SSH_TARGET)" --existing
 
 # Code quality and validation
 # ------------------------------------------------------------------------------
 
 format: ## Format Nix, shell, Markdown, and YAML with nix fmt
-	$(NIX) fmt
+	$(NIX) fmt .
+	$(NIX) fmt "$(LOCAL_FLAKE)"
 
 fmt: format ## Alias de `format`
 
 quality-fix: ## Apply automatic Nix cleanup and formatting
 	$(DEV) deadnix --edit
 	$(DEV) statix fix .
-	$(NIX) fmt
+	$(DEV) statix fix "$(FLAKE)"
+	$(NIX) fmt .
+	$(NIX) fmt "$(LOCAL_FLAKE)"
 
 lint: ## Static linting: statix + deadnix
 	$(DEV) statix check
-	$(DEV) deadnix --fail
+	$(DEV) statix check "$(FLAKE)"
+	$(DEV) deadnix --fail .
+	$(DEV) deadnix --fail "$(FLAKE)"
 
 secrets-audit: ## Scan the working tree for secrets with redacted output
 	@$(DEV) gitleaks dir --redact --verbose --no-banner . || { \
 		printf '%s\n' 'Secret scan failed. Review the redacted finding above; do not suppress it without verification.' >&2; \
 		exit 1; \
 	}
+	@$(DEV) gitleaks dir --redact --verbose --no-banner "$(FLAKE)" || { \
+		printf '%s\n' 'Host declarations secret scan failed. Review the redacted finding above; do not suppress it without verification.' >&2; \
+		exit 1; \
+	}
 
 check: secrets-audit ## Check the complete flake (evaluation + checks)
-	$(NIX) flake check
+	$(NIX) flake check "$(LOCAL_FLAKE)" $(CORE_OVERRIDE) --no-write-lock-file
 
 validate: quality-fix lint check ## Fix, lint, and check the repository
 
 diff: ## Build and read-only comparison with /run/current-system
-	@system="$$( $(NIX) eval --raw $(TOPLEVEL).outPath )"; \
+	@system="$$( $(NIX) eval $(CORE_OVERRIDE) --no-write-lock-file --raw $(TOPLEVEL).outPath )"; \
 		$(BUILD) $(TOPLEVEL) && \
 		$(DEV) nvd diff /run/current-system "$$system"
 
 specs: ## List the host's specialisations (HOST)
-	$(NIX) eval --json .#nixosConfigurations.$(HOST).config.specialisation --apply builtins.attrNames
+	$(NIX) eval $(CORE_OVERRIDE) --no-write-lock-file --json "$(LOCAL_FLAKE)#nixosConfigurations.$(HOST).config.specialisation" --apply builtins.attrNames
 
 persist-audit: ## Run the read-only persistence audit (needs features.persistAudit)
-	@command -v persist-audit >/dev/null || { echo "Enable features.persistAudit in hosts/<host>/host.toml and switch to it." >&2; exit 1; }
+	@command -v persist-audit >/dev/null || { echo "Enable features.persistAudit in ../desktop-nix-host/hosts/<host>/host.toml and switch to it." >&2; exit 1; }
 	@persist-audit
 
 lab-up: ## Start Juice Shop and DVWA on loopback only (SecurityAudit profile)
@@ -183,7 +199,7 @@ lab-down: ## Stop the local lab containers
 # ------------------------------------------------------------------------------
 
 update: ## Update flake inputs (nix flake update)
-	$(NIX) flake update
+	$(NIX) flake update --flake "$(LOCAL_FLAKE)"
 
 clean: ## Remove build symlinks and the local direnv cache
 	find . -maxdepth 1 -type l -name 'result*' -delete
@@ -194,4 +210,4 @@ gc: ## Garbage-collect old user and system Nix generations (requires sudo)
 	sudo nix-collect-garbage -d
 
 rebuild-boot: ## Install the profile for the next boot (requires sudo)
-	sudo nixos-rebuild boot --flake $(FLAKE)#$(HOST)
+	sudo nixos-rebuild boot --flake "$(REMOTE_FLAKE)#$(HOST)"
