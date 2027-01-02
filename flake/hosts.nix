@@ -7,13 +7,14 @@
 
   hostsRoot = declarations + "/hosts";
   usersRoot = declarations + "/users";
+  identitiesRoot = declarations + "/identities";
+  hostModulesRoot = ../modules/hosts;
+  userModulesRoot = ../modules/users;
 
-  discover = import ./discover.nix {
-    inherit lib;
-    extraRoot = declarations;
-  };
-  validate = import ./meta-schema.nix {inherit lib discover usersRoot;};
-  validateUser = import ./user-schema.nix {inherit lib usersRoot;};
+  discover = import ./discover.nix {inherit lib;};
+  validateHostUser = import ./host-user-schema.nix {inherit lib identitiesRoot;};
+  validate = import ./meta-schema.nix {inherit lib discover usersRoot validateHostUser;};
+  validateUser = import ./user-schema.nix {inherit lib;};
 
   readToml = path: builtins.fromTOML (builtins.readFile path);
 
@@ -29,6 +30,7 @@
 
   mkHost = hostname: metadata: let
     hostDir = hostsRoot + "/${hostname}";
+    hostModuleDir = hostModulesRoot + "/${hostname}";
 
     common = import ../modules/roles/common;
     roles = map (name: discover.roles.${name}) metadata.roles;
@@ -49,8 +51,7 @@
         )
         metadata.desktop.compositors;
     in {
-      # Dux remains available as a background compatibility host in GPUI mode:
-      # its Bitwarden SSH-agent plugin is still used by SOPS and Git.
+      # Dux remains available in GPUI mode for explicitly declared integrations.
       nixos = lib.unique (
         compositorNixos
         ++ lib.optional (metadata.desktop.shell == "gpui") ../modules/desktop/gpui/nixos.nix
@@ -75,7 +76,7 @@
       );
     };
 
-    diskoDir = hostDir + "/disko";
+    diskoDir = hostModuleDir + "/disko";
     diskoModules = lib.optionals (builtins.pathExists diskoDir) (
       [inputs.disko.nixosModules.disko]
       ++ map (file: diskoDir + "/${file}")
@@ -84,8 +85,8 @@
 
     # Machine facts that have to stay Nix; configuration.nix is an escape hatch.
     localModules = builtins.filter builtins.pathExists [
-      (hostDir + "/hardware-configuration.nix")
-      (hostDir + "/configuration.nix")
+      (hostModuleDir + "/hardware-configuration.nix")
+      (hostModuleDir + "/configuration.nix")
     ];
 
     userData =
@@ -128,7 +129,7 @@
               nixpkgs.config.allowUnfree = true;
             }
             (import ./users.nix {
-              inherit lib inputs discover metadata specialArgs hostDir usersRoot userData;
+              inherit lib inputs discover metadata specialArgs hostDir hostModuleDir userModulesRoot userData;
               roleModules = roleModules "home";
               desktopModules = desktop.home;
               featureModules = featureModules "home";
@@ -136,6 +137,6 @@
           ];
       };
 in {
-  inherit hostMetadata mkHost discover validate validateUser;
+  inherit hostMetadata mkHost discover validate validateUser validateHostUser;
   nixosConfigurations = lib.mapAttrs mkHost hostMetadata;
 }

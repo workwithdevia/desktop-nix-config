@@ -1,7 +1,11 @@
 # niri + GPUI glue. Dux keeps running in the background in GPUI sessions, so
 # its IPC shortcuts work; only the launcher belongs to GPUI Shell.
-{lib, ...}: let
-  dux = import ../niri-dux/home.nix {inherit lib;};
+{
+  config,
+  lib,
+  ...
+}: let
+  dux = import ../niri-dux/home.nix {inherit config lib;};
 in {
   my.desktop.niri.binds = lib.mkAfter (
     builtins.replaceStrings

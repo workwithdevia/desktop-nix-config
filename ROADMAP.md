@@ -14,6 +14,14 @@ affect system activation, personal data, credentials, or billing.
   The mount unit's journal had no retained entries. Determine the intended
   canonical data path and a non-destructive migration before changing
   persistence declarations; do not remove either stored directory speculatively.
+  A read-only check on 2027-01-01 found the active desktop session belongs to
+  `workwithdevia`, with DMS running and its `.config/dms` and
+  `.local/state/dms` mounts read-write from `/persist`. The historical
+  `home-operator` unit and legacy paths were absent in that session, so the
+  reported mount failure remains unverified rather than resolved. Current DMS
+  logs did show writes failing because `session.json` was a Home Manager link
+  into the Nix store; the module now seeds a mutable persistent file on the
+  next Home Manager activation. No activation or legacy-path migration was run.
 - Improve switch-failure diagnostics so the failing activation unit and
   relevant logs are easy to retrieve, without automatically retrying or
   switching generations.

@@ -3,6 +3,7 @@
   lib,
   discover,
   usersRoot,
+  validateHostUser,
 }: hostname: raw: let
   inherit (lib) mkOption types;
   file = "hosts/${hostname}/host.toml";
@@ -12,6 +13,7 @@
     "system"
     "stateVersion"
     "users"
+    "userSettings"
     "primaryUser"
     "roles"
     "homeTmpfsSize"
@@ -67,6 +69,11 @@
     stateVersion = str "NixOS and Home Manager state version.";
     hostAgeRecipient = nullable types.str;
     users = mkOption {type = types.nonEmptyListOf types.nonEmptyStr;};
+    userSettings = mkOption {
+      type = types.attrsOf types.attrs;
+      default = {};
+      description = "Host-specific identity and desktop settings for each user.";
+    };
     primaryUser = str "Main account: greeter, AgroLab and checks.";
     roles = mkOption {type = types.nonEmptyListOf (types.enum (builtins.attrNames discover.roles));};
     # Login sessions, as "<compositor>-<shell>". Replaces the [desktop] table.
@@ -81,6 +88,11 @@
         type = types.enum discover.desktopShells;
         default = "dux";
         description = "Desktop shell, independent from the selected compositor(s).";
+      };
+      visualProfile = mkOption {
+        type = types.enum ["performance" "effects"];
+        default = "performance";
+        description = "Desktop visual effects profile.";
       };
     };
     homeTmpfsSize = str "Size of the tmpfs for each /home.";
@@ -124,7 +136,7 @@
         navigationKeyboards = mkOption {
           type = types.listOf types.nonEmptyStr;
           default = [];
-          description = "Keyboards with the navigation layer remap.";
+          description = "Keyboards with Caps Lock and Alt-based navigation remaps.";
         };
         superShortcutKeyboards = mkOption {
           type = types.listOf types.nonEmptyStr;
@@ -240,6 +252,14 @@
   unknownUsers =
     builtins.filter (user: !(builtins.pathExists (usersRoot + "/${user}/user.toml")))
     meta.users;
+  userSettingNames = builtins.attrNames meta.userSettings;
+  usersWithoutSettings =
+    builtins.filter (user: !(meta.userSettings ? ${user})) meta.users;
+  settingsForUnknownUsers =
+    builtins.filter (user: !(builtins.elem user meta.users)) userSettingNames;
+  validatedUserSettings =
+    lib.genAttrs meta.users
+    (user: validateHostUser hostname user (meta.userSettings.${user} or {}));
 in
   if builtins.match "[a-zA-Z][a-zA-Z0-9-]*" hostname == null
   then fail "invalid host name"
@@ -249,6 +269,10 @@ in
   then fail "missing required fields: ${lib.concatStringsSep ", " missing}"
   else if unknownUsers != []
   then fail "users without users/<name>/user.toml: ${lib.concatStringsSep ", " unknownUsers}"
+  else if usersWithoutSettings != []
+  then fail "missing userSettings for: ${lib.concatStringsSep ", " usersWithoutSettings}"
+  else if settingsForUnknownUsers != []
+  then fail "userSettings declared for users not listed in users: ${lib.concatStringsSep ", " settingsForUnknownUsers}"
   else if !(lib.allUnique meta.users)
   then fail "users has duplicates"
   else if !(builtins.elem meta.primaryUser meta.users)
@@ -271,4 +295,11 @@ in
   then fail (lib.concatStringsSep "; " featureErrors)
   else if mirror != null && !(builtins.elem mirror.source outputNames && builtins.elem mirror.target outputNames)
   then fail "displays.mirror must refer to monitors in displays.outputs"
-  else builtins.deepSeq meta (meta // {isLaptop = builtins.elem "laptop" meta.roles;})
+  else
+    builtins.deepSeq (meta // {userSettings = validatedUserSettings;}) (
+      meta
+      // {
+        userSettings = validatedUserSettings;
+        isLaptop = builtins.elem "laptop" meta.roles;
+      }
+    )

@@ -19,7 +19,7 @@
     kernelModules = ["kvm-intel"];
   };
 
-  # Particiones y swap los define disko (hosts/laptop/disko/).
+  # Disk partitions and swap are defined by disko (modules/hosts/laptop/disko/).
   swapDevices = [];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

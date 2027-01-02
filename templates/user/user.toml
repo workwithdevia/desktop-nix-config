@@ -1,14 +1,10 @@
-# Copy to users/<name>/user.toml and edit. users/<name>/home.nix is optional.
+# Copy to users/<name>/user.toml and edit. Host-specific identity and plugins belong in host.toml.
 description = "Full name"
 uid = 1000
 shell = "zsh"
 groups = ["networkmanager", "wheel", "audio", "video"]
 authorizedKeys = []
 secrets = []
-# Optional, after [sops]: secrets used only on hosts with that feature.
+# Optional: secrets used only on hosts with that feature.
 # [featureSecrets]
 # gpuRemote = ["runpod-api-key", "salad-api-key"]
-
-[sops]
-identity = "<name>/age.identity" # public age-plugin-sshagent descriptor
-fingerprint = "SHA256:replace-me"

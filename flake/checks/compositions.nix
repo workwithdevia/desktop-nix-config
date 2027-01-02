@@ -37,9 +37,14 @@
   selections = individual ++ combined;
 
   check = selection: let
-    toplevel = hostName:
+    toplevel = hostName: let
+      metadata = hostMetadata.${hostName};
+    in
       builtins.unsafeDiscardStringContext
-      ((mkHost hostName (hostMetadata.${hostName} // {inherit (selection) desktop;})).extendModules {
+      ((mkHost hostName (metadata
+        // {
+          desktop = metadata.desktop // selection.desktop;
+        })).extendModules {
         # Work profiles are already covered by role-boundaries.
         modules = [{specialisation = lib.mkForce {};}];
       }).config.system.build.toplevel.drvPath;

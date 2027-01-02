@@ -11,13 +11,49 @@
   quote = builtins.toJSON;
   optional = lib.optionalString;
   width = toString config.my.desktop.niri.columnWidth;
+  windowRadius = toString config.my.desktop.appearance.windowRadius;
+  visualEffects = hostMetadata.desktop.visualProfile == "effects";
 
-  # The SwayFX theme stays the single source of gaps, radius, dim and shadow.
+  # The SwayFX theme remains the source for gaps, dimming and shadow styling.
   theme = lib.splitString "\n" (builtins.readFile ../sway/config/config.d/theme);
   themeValue = key:
     lib.removePrefix "${key} "
     (lib.findFirst (lib.hasPrefix "${key} ") (throw "sway theme: missing ${key}") theme);
-  opacity = 1.0 - builtins.fromJSON (themeValue "default_dim_inactive");
+  opacity =
+    if visualEffects
+    then 1.0 - builtins.fromJSON (themeValue "default_dim_inactive")
+    else 1.0;
+  animations =
+    if visualEffects
+    then ''
+      animations {
+          workspace-switch {
+              spring damping-ratio=1.0 stiffness=1000 epsilon=0.0001
+          }
+          window-open {
+              duration-ms 180
+              curve "ease-out-expo"
+          }
+          window-close {
+              duration-ms 150
+              curve "ease-out-quad"
+          }
+          horizontal-view-movement {
+              spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+          }
+          window-movement {
+              spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+          }
+          window-resize {
+              spring damping-ratio=1.0 stiffness=800 epsilon=0.0001
+          }
+      }
+    ''
+    else ''
+      animations {
+          off
+      }
+    '';
 
   # Ctrl+Shift+F in Sway: toggle floating, then 400x225 at 1500,800.
   floatingToggle = pkgs.writeShellScript "niri-toggle-floating" ''
@@ -37,6 +73,7 @@
   '';
 
   workspaceNames = lib.concatMap (o: o.workspaces) outputs;
+  workspaceKeys = ["Q" "W" "E" "R" "T" "A" "S" "D" "F" "G"];
 
   workspaceBlocks = o:
     lib.concatMapStrings (w: ''
@@ -53,38 +90,60 @@
     else toString n;
 
   workspaceBinds = lib.concatMapStrings (n: let
-    key = toString (lib.mod n 10);
+    key = builtins.elemAt workspaceKeys (n - 1);
   in ''
-    Ctrl+${key} { focus-workspace ${workspaceRef n}; }
-    Ctrl+Shift+${key} { move-column-to-workspace ${workspaceRef n} focus=false; }
+    Ctrl+Alt+${key} { focus-workspace ${workspaceRef n}; }
+    Ctrl+Alt+Shift+${key} { move-column-to-workspace ${workspaceRef n} focus=false; }
   '') (lib.range 1 10);
 
   mirrorBinds = optional (mirror != null) ''
-    Ctrl+M { spawn-sh "pkill wl-mirror; sleep 0.2; wl-mirror --fullscreen-output ${mirror.target} --fullscreen ${mirror.source}"; }
-    Ctrl+E { spawn "pkill" "wl-mirror"; }
+    Ctrl+Alt+Y { spawn-sh "pkill wl-mirror; sleep 0.2; wl-mirror --fullscreen-output ${mirror.target} --fullscreen ${mirror.source}"; }
+    Ctrl+Alt+Shift+Y { spawn "pkill" "wl-mirror"; }
   '';
+  # Match Niri's active-window ring to the selected GPUI/Dux palette.
+  focusPalette =
+    if config.my.desktop.dux.theme == "pink"
+    then
+      if config.my.desktop.dux.lightMode
+      then {
+        active = "#c2185b";
+        inactive = "#847375";
+      }
+      else {
+        active = "#e91e63";
+        inactive = "#9f8c8e";
+      }
+    else if config.my.desktop.dux.lightMode
+    then {
+      active = "#6750a4";
+      inactive = "#7a757f";
+    }
+    else {
+      active = "#d0bcff";
+      inactive = "#948f99";
+    };
 in {
   my.desktop.niri.binds = lib.mkBefore ''
-    Ctrl+Return { spawn "ghostty"; }
-    Mod5+Q { close-window; }
+    Ctrl+Mod5+T { spawn "ghostty"; }
+    Ctrl+Alt+X { close-window; }
 
-    Ctrl+Left { focus-column-left; }
-    Ctrl+Down { focus-window-down; }
-    Ctrl+Up { focus-window-up; }
-    Ctrl+Right { focus-column-right; }
-    Ctrl+Shift+H { move-column-left; }
-    Ctrl+Shift+J { move-window-down; }
-    Ctrl+Shift+K { move-window-up; }
-    Ctrl+Shift+L { move-column-right; }
+    Ctrl+Shift+H { focus-column-left; }
+    Ctrl+Shift+J { focus-window-down; }
+    Ctrl+Shift+K { focus-window-up; }
+    Ctrl+Shift+L { focus-column-right; }
+    Ctrl+Mod5+Shift+H { move-column-left; }
+    Ctrl+Mod5+Shift+J { move-window-down; }
+    Ctrl+Mod5+Shift+K { move-window-up; }
+    Ctrl+Mod5+Shift+L { move-column-right; }
 
-    Ctrl+F { fullscreen-window; }
-    Ctrl+Shift+F { spawn "${floatingToggle}"; }
-    Ctrl+R { switch-preset-column-width; }
-    Mod5+F { maximize-column; }
-    Mod5+B { toggle-column-tabbed-display; }
-    Mod5+S { consume-or-expel-window-left; }
-    Ctrl+Mod5+R { spawn "niri" "msg" "action" "load-config-file"; }
-    Ctrl+Tab { focus-workspace-previous; }
+    Ctrl+Alt+V { fullscreen-window; }
+    Ctrl+Alt+Shift+V { spawn "${floatingToggle}"; }
+    Ctrl+Alt+U { switch-preset-column-width; }
+    Ctrl+Alt+Z { maximize-column; }
+    Ctrl+Alt+B { toggle-column-tabbed-display; }
+    Ctrl+Alt+C { consume-or-expel-window-left; }
+    Ctrl+Alt+Shift+X { spawn "niri" "msg" "action" "load-config-file"; }
+    Ctrl+Alt+Tab { focus-workspace-previous; }
     ${workspaceBinds}${mirrorBinds}'';
 
   xdg.configFile."niri/config.kdl".text = ''
@@ -117,7 +176,7 @@ in {
 
     layout {
         gaps ${themeValue "gaps inner"}
-        // Stock niri scrolling: the next column peeks in the remaining width.
+        // Use Niri's native scrolling columns; neighboring columns can remain visible.
         center-focused-column "never"
         default-column-width { proportion ${width}; }
         preset-column-widths {
@@ -127,44 +186,30 @@ in {
             proportion ${width}
         }
         focus-ring {
-            off
+            on
+            width 2
+            active-color "${focusPalette.active}"
+            inactive-color "${focusPalette.inactive}"
         }
         border {
             off
         }
         shadow {
-            on
-            softness ${themeValue "shadow_blur_radius"}
+            ${optional visualEffects "on\n            "}softness ${themeValue "shadow_blur_radius"}
             color "${themeValue "shadow_color"}"
         }
     }
 
-    // SwayFX has no window animations.
-    animations {
-        off
-    }
-
-    blur {
-        passes ${themeValue "blur_passes"}
-    }
-
+    ${animations}
     window-rule {
-        geometry-corner-radius ${themeValue "corner_radius"}
+        geometry-corner-radius ${windowRadius}
         clip-to-geometry true
-        background-effect {
-            blur true
-        }
     }
 
     // Closest equivalent of default_dim_inactive.
     window-rule {
         match is-focused=false
         opacity ${toString opacity}
-    }
-
-    window-rule {
-        match app-id="^btop-float$"
-        open-fullscreen true
     }
 
     ${lib.concatMapStrings outputBlock outputs}

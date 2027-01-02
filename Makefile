@@ -124,6 +124,11 @@ deploy: deploy-check ## Simulate deployment, then ask before applying it
 	esac
 
 # ------------------------------------------------------------------------------
+provision-identity: ## Ensure a host has its physical SOPS SSH identity (HOST, SSH_TARGET)
+	@test -n "$(SSH_TARGET)" || { echo "Usage: make provision-identity HOST=laptop SSH_TARGET=operator@192.168.40.12" >&2; exit 2; }
+	$(NIX) run .#create-host-bootstrap -- "$(HOST)"
+	$(NIX) run .#deploy-host-bootstrap -- "$(HOST)" "$(SSH_TARGET)" --existing
+
 # Code quality and validation
 # ------------------------------------------------------------------------------
 

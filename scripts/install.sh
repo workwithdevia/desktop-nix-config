@@ -1,157 +1,319 @@
 #!/usr/bin/env bash
-# Script to format and install NixOS automatically
-# Must be run from the NixOS ISO
-#
-# Interactive usage:
-#   ./install.sh
-#
-# Non-interactive usage (CI/CD):
-#   ./install.sh --host desktop
-#   HOSTNAME=laptop ./install.sh
-
+# Install NixOS from a trusted LiveUSB. Bootstrap secrets are decrypted on the
+# administration PC and transferred over SSH; no SSH agent is forwarded.
 set -euo pipefail
 
-# 1. Configure variables
+if ((EUID != 0)); then
+  echo "ERROR: run the installer as root (for example: sudo nix run .#install -- ...)." >&2
+  exit 1
+fi
+
 REPO_URL="${REPO_URL:-https://github.com/workwithdevia/desktop-nix-config}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
-# Outside /mnt: disko mounts the new disks on top of /mnt.
-TARGET_DIR="$(mktemp -d)/nix-config"
+TARGET_PARENT="$(mktemp -d)"
+TARGET_DIR="$TARGET_PARENT/nix-config"
+bootstrap_dir=""
+cleanup() {
+  if [[ -n "$bootstrap_dir" ]]; then
+    rm -rf -- "$bootstrap_dir"
+  fi
+  rm -rf -- "$TARGET_PARENT"
+}
+trap cleanup EXIT
 NIX_FLAGS=(--extra-experimental-features "nix-command flakes")
 host_key=""
+bootstrap_plaintext=""
 selected_host="${HOSTNAME:-}"
 environment_args=()
 
-# Parse arguments
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --host)
-      if (($# < 2)); then
-        echo "❌ Error: missing host name after --host." >&2
+      (($# >= 2)) || {
+        echo "ERROR: missing host after --host." >&2
         exit 2
-      fi
-
+      }
       selected_host="$2"
       shift 2
       ;;
     --environment | --default-environment)
-      if (($# < 2)); then
-        echo "❌ Error: missing name after $1." >&2
+      (($# >= 2)) || {
+        echo "ERROR: missing environment after $1." >&2
         exit 2
-      fi
-
+      }
       environment_args+=("$1" "$2")
       shift 2
       ;;
     --host-key)
-      if (($# < 2)); then
-        echo "❌ Error: missing path after --host-key." >&2
+      (($# >= 2)) || {
+        echo "ERROR: missing path after --host-key." >&2
         exit 2
-      fi
-
+      }
       host_key="$2"
       shift 2
       ;;
+    --bootstrap-plaintext)
+      (($# >= 2)) || {
+        echo "ERROR: missing path after --bootstrap-plaintext." >&2
+        exit 2
+      }
+      bootstrap_plaintext="$2"
+      shift 2
+      ;;
     --help | -h)
-      echo "Usage: $0 --host-key <ssh_host_ed25519_key> [--host <hostname>]"
-      echo ""
-      echo "Options:"
-      echo "  --host <hostname>  Install the specified host (non-interactive)"
-      echo "  --host-key <file>  SSH host private key (with its .pub) that decrypts SOPS"
-      echo "  --environment <name>          Login environment (repeatable); default: as declared"
-      echo "  --default-environment <name>  Default login environment"
-      echo "  --help             Show this help"
+      cat <<'EOF'
+Usage: install --host HOST [--bootstrap-plaintext /run/user/UID/FILE] [--host-key FILE]
+
+Options:
+  --host HOST                  Target host declared under hosts/.
+  --bootstrap-plaintext FILE  Plain bootstrap payload transferred over SSH from
+                               the administration PC. Must live under /run or
+                               /dev/shm; it is copied to tmpfs and removed.
+  --host-key FILE              Legacy/manual host SSH key (no physical user keys).
+  --environment NAME           Login environment override (repeatable).
+  --default-environment NAME   Default login environment override.
+  --help                       Show this help.
+
+The Bitwarden age-plugin is used only on the administration PC. Do not use
+SSH agent forwarding to the LiveUSB. Transfer the one-time payload with the
+repository's deploy-host-bootstrap helper instead.
+EOF
       exit 0
       ;;
     *)
-      echo "Unknown option: $1"
-      exit 1
+      echo "Unknown option: $1" >&2
+      exit 2
       ;;
   esac
 done
 
-# 2. Validate HOSTNAME
 if [[ -z "$selected_host" ]]; then
   echo "=================================================="
-  echo "  NixOS Installation Assistant — desktop"
+  echo "  NixOS Installation Assistant"
   echo "=================================================="
-  echo ""
-  read -r -p "Enter the host name to install: " selected_host
+  read -r -p "Enter host name to install: " selected_host
 fi
-
-if [[ -z "$selected_host" ]]; then
-  echo "❌ Error: the host name cannot be empty."
+[[ -n "$selected_host" ]] || {
+  echo "ERROR: host name cannot be empty." >&2
   exit 1
-fi
-
-echo ""
-echo "🖥️  Selected host: $selected_host"
-echo "📂 Repository:    $REPO_URL ($REPO_BRANCH)"
-echo "💿 Destination:   $TARGET_DIR"
-echo ""
-
-if [[ ! -r "$host_key" || ! -r "$host_key.pub" ]]; then
-  echo "❌ Error: --host-key <file> is required (private key and .pub)." >&2
+}
+[[ "$selected_host" =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || {
+  echo "ERROR: invalid host name." >&2
   exit 1
-fi
+}
 
-# 3. Clone repository
-echo "--- Cloning configuration repository ---"
+for cmd in git nix sops ssh-keygen ssh-to-age jq mountpoint yq; do
+  command -v "$cmd" >/dev/null 2>&1 || {
+    echo "ERROR: required command not found: $cmd. Run through nix run .#install." >&2
+    exit 1
+  }
+done
+
+printf '\nHost: %s\nRepository: %s (%s)\n' "$selected_host" "$REPO_URL" "$REPO_BRANCH"
+echo '--- Cloning configuration repository ---'
 git clone --branch "$REPO_BRANCH" "$REPO_URL" "$TARGET_DIR"
 
-if [[ ! -f "$TARGET_DIR/hosts/$selected_host/host.toml" ]]; then
-  echo "❌ Error: host '$selected_host' does not exist in the repository." >&2
+host_toml="$TARGET_DIR/hosts/$selected_host/host.toml"
+[[ -f "$host_toml" ]] || {
+  echo "ERROR: host '$selected_host' does not exist." >&2
   exit 1
-fi
-
-if [[ ! -d "$TARGET_DIR/hosts/$selected_host/disko" ]]; then
-  echo "❌ Error: '$selected_host' has no disko/ directory; partition it manually." >&2
+}
+disko_disks="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --json \
+  --apply 'devices: builtins.attrNames devices.disk' \
+  "$TARGET_DIR#nixosConfigurations.$selected_host.config.disko.devices")" || {
+  echo "ERROR: host '$selected_host' has no evaluated disko configuration in the core modules." >&2
   exit 1
-fi
+}
+[[ "$disko_disks" != '[]' ]] || {
+  echo "ERROR: host '$selected_host' has no configured Disko disk devices in the core modules." >&2
+  exit 1
+}
 
 if ((${#environment_args[@]} > 0)); then
   set_environments="$TARGET_DIR/scripts/set-environments.sh"
-  if [[ ! -f "$set_environments" ]]; then
-    echo "❌ Error: this repository cannot select environments; edit host.toml." >&2
+  [[ -f "$set_environments" ]] || set_environments="${SET_ENVIRONMENTS_SCRIPT:?environment selection script not found}"
+  [[ -f "$set_environments" ]] || {
+    echo "ERROR: environment selection script is unavailable." >&2
     exit 1
-  fi
+  }
   DECLARATION_ROOT="$TARGET_DIR" bash "$set_environments" "$selected_host" "${environment_args[@]}"
-  echo "⚠️  Commit the same selection to your repository, or the next rebuild reverts it."
-  # Fail on an invalid selection before touching the disks.
-  nix "${NIX_FLAGS[@]}" eval --raw --no-write-lock-file \
+  nix "${NIX_FLAGS[@]}" eval --no-write-lock-file \
     "$TARGET_DIR#nixosConfigurations.$selected_host.config.system.build.toplevel.drvPath" >/dev/null
 fi
 
-# Before wiping disks: the host must be able to decrypt the passwords.
+host_users="$(TOML_FILE="$host_toml" nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --impure --raw --expr \
+  'builtins.concatStringsSep " " (builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
+
+runtime_root=/dev/shm
+[[ -d "$runtime_root" && -w "$runtime_root" ]] || {
+  echo "ERROR: no writable /dev/shm tmpfs directory." >&2
+  exit 1
+}
+bootstrap_dir="$(mktemp -d "$runtime_root/nixos-bootstrap.XXXXXX")"
+chmod 0700 "$bootstrap_dir"
+
+declare -A user_key_files=()
+declare -A user_key_paths=()
+host_user_count=0
+for _ in $host_users; do host_user_count=$((host_user_count + 1)); done
+
+if [[ -n "$bootstrap_plaintext" ]]; then
+  [[ -r "$bootstrap_plaintext" ]] || {
+    echo "ERROR: cannot read bootstrap payload: $bootstrap_plaintext" >&2
+    exit 1
+  }
+  case "$bootstrap_plaintext" in
+    /run/* | /dev/shm/*) ;;
+    *)
+      echo "ERROR: plaintext bootstrap must be transferred to /run or /dev/shm, not persistent storage." >&2
+      exit 1
+      ;;
+  esac
+
+  bootstrap_file="$bootstrap_dir/bootstrap-secrets.yaml"
+  install -m 0600 -- "$bootstrap_plaintext" "$bootstrap_file"
+  rm -f -- "$bootstrap_plaintext"
+
+  echo '--- Reading one-time payload received from the administration PC ---'
+  host_key="$bootstrap_dir/ssh_host_ed25519_key"
+  yq -er '.host.ssh_host_ed25519_key' "$bootstrap_file" >"$host_key"
+  chmod 0600 "$host_key"
+  ssh-keygen -y -P "" -f "$host_key" >"$host_key.pub" || {
+    echo "ERROR: host SSH private key must be an unencrypted Ed25519 key." >&2
+    exit 1
+  }
+
+  for user in $host_users; do
+    flake_ref="$TARGET_DIR#nixosConfigurations.$selected_host.config.home-manager.users.$user.my.sopsIdentity"
+    mode="$(nix "${NIX_FLAGS[@]}" eval --raw --no-write-lock-file "$flake_ref.mode")"
+    if [[ "$mode" != physical ]]; then
+      continue
+    fi
+
+    key_path="$(nix "${NIX_FLAGS[@]}" eval --raw --no-write-lock-file "$flake_ref.sshPrivateKey")"
+    key_name="${key_path##*/}"
+    key_relative="${key_path#/home/"$user"/.ssh/}"
+    [[ "$key_path" == "/home/$user/.ssh/"* && -n "$key_relative" && "$key_relative" != */* && "$key_relative" != "." && "$key_relative" != ".." ]] || {
+      echo "ERROR: physical SSH key must be a single file directly inside /home/$user/.ssh/." >&2
+      exit 1
+    }
+
+    user_key="$bootstrap_dir/$user-sops-ssh-key"
+    yq -er ".users[\"$user\"].sops_ed25519" "$bootstrap_file" >"$user_key" || {
+      echo "ERROR: bootstrap payload has no physical SOPS key for $user." >&2
+      exit 1
+    }
+    chmod 0600 "$user_key"
+    ssh-keygen -y -P "" -f "$user_key" >"$user_key.pub" || {
+      echo "ERROR: the physical SOPS SSH key for $user must be unencrypted Ed25519." >&2
+      exit 1
+    }
+    [[ "$(awk '{print $1}' "$user_key.pub")" == ssh-ed25519 ]] || {
+      echo "ERROR: the physical SOPS key for $user is not Ed25519." >&2
+      exit 1
+    }
+
+    physical_age_key="$(ssh-to-age -private-key -i "$user_key")"
+    user_secrets="$TARGET_DIR/hosts/$selected_host/users/$user.secrets.yaml"
+    if [[ ! -f "$user_secrets" ]]; then
+      if ((host_user_count > 1)); then
+        echo "ERROR: multi-user host requires hosts/$selected_host/users/$user.secrets.yaml; refusing shared secrets." >&2
+        exit 1
+      fi
+      user_secrets="$TARGET_DIR/hosts/$selected_host/secrets.yaml"
+    fi
+    [[ -f "$user_secrets" ]] || {
+      echo "ERROR: SOPS file for $user is missing." >&2
+      exit 1
+    }
+    env -u SOPS_AGE_KEY_FILE -u SOPS_AGE_KEY_CMD \
+      -u SOPS_AGE_SSH_PRIVATE_KEY_FILE -u SOPS_AGE_SSH_PRIVATE_KEY_CMD \
+      -u SSH_AUTH_SOCK SOPS_AGE_KEY="$physical_age_key" \
+      sops --config /dev/null decrypt "$user_secrets" >/dev/null || {
+      echo "ERROR: physical SSH key for $user cannot decrypt $user_secrets. Add its ssh-to-age recipient before installation." >&2
+      exit 1
+    }
+
+    user_key_files["$user"]="$user_key"
+    user_key_paths["$user"]="$key_path"
+    echo "OK: physical SOPS identity verified for $user."
+  done
+  ((${#user_key_files[@]} > 0)) || {
+    echo "ERROR: bootstrap payload supplied but no user is configured for physical SOPS." >&2
+    exit 1
+  }
+elif [[ -n "$host_key" && -r "$host_key" ]]; then
+  for user in $host_users; do
+    flake_ref="$TARGET_DIR#nixosConfigurations.$selected_host.config.home-manager.users.$user.my.sopsIdentity"
+    mode="$(nix "${NIX_FLAGS[@]}" eval --raw --no-write-lock-file "$flake_ref.mode")"
+    if [[ "$mode" == physical ]]; then
+      echo "ERROR: $user uses a physical SOPS key; --bootstrap-plaintext is required." >&2
+      exit 1
+    fi
+  done
+  [[ -r "$host_key.pub" ]] || ssh-keygen -y -P "" -f "$host_key" >"$host_key.pub"
+else
+  echo "ERROR: provide --bootstrap-plaintext from the administration PC or a legacy --host-key." >&2
+  exit 1
+fi
+
+[[ -r "$host_key" && -r "$host_key.pub" ]] || {
+  echo "ERROR: host SSH key material is incomplete." >&2
+  exit 1
+}
+
+# Before partitioning, confirm that the host key decrypts all password hashes.
 verify="$TARGET_DIR/scripts/secrets/verify-user-password.sh"
-# A declarations-only repository has no scripts: use the packaged copy.
 [[ -f "$verify" ]] || verify="${VERIFY_PASSWORD_SCRIPT:?verification script not found}"
-DECLARATION_ROOT="$TARGET_DIR" nix "${NIX_FLAGS[@]}" shell nixpkgs#sops nixpkgs#ssh-to-age -c \
-  bash "$verify" "$selected_host" "$host_key"
+DECLARATION_ROOT="$TARGET_DIR" bash "$verify" "$selected_host" "$host_key"
 
-# 4. Partition with disko
 echo "--- Starting disko partitioning for [$selected_host] ---"
-nix "${NIX_FLAGS[@]}" run github:nix-community/disko -- --mode disko --flake "$TARGET_DIR#$selected_host"
+nix "${NIX_FLAGS[@]}" run --no-write-lock-file github:nix-community/disko -- --mode disko --flake "$TARGET_DIR#$selected_host"
 
-# The key must exist before the first activation (neededForUsers).
+# The system host key must exist before first activation (neededForUsers).
 install -d -m 0755 /mnt/etc/ssh
 install -m 0600 "$host_key" /mnt/etc/ssh/ssh_host_ed25519_key
 install -m 0644 "$host_key.pub" /mnt/etc/ssh/ssh_host_ed25519_key.pub
 
-# 5. Install NixOS
-echo "--- Installing NixOS for [$selected_host] ---"
+# /home is tmpfs. Install physical user SOPS keys into impermanence backing storage.
+if ((${#user_key_files[@]} > 0)); then
+  mountpoint -q /mnt/persist || {
+    echo "ERROR: /mnt/persist is not mounted after disko; refusing to put user keys in ephemeral storage." >&2
+    exit 1
+  }
+  for user in "${!user_key_files[@]}"; do
+    flake_ref="$TARGET_DIR#nixosConfigurations.$selected_host.config"
+    uid_json="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --json "$flake_ref.users.users.$user.uid")"
+    uid="$(jq -r . <<<"$uid_json")"
+    primary_group="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --raw "$flake_ref.users.users.$user.group")"
+    gid_json="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --json "$flake_ref.users.groups.$primary_group.gid")"
+    gid="$(jq -r . <<<"$gid_json")"
+    persist_ssh_dir="/mnt/persist/home/$user/.ssh"
+    install -d -m 0700 -o "$uid" -g "$gid" "$persist_ssh_dir"
+    key_name="${user_key_paths[$user]##*/}"
+    install -m 0600 -o "$uid" -g "$gid" "${user_key_files[$user]}" "$persist_ssh_dir/$key_name"
+    install -m 0644 -o "$uid" -g "$gid" "${user_key_files[$user]}.pub" "$persist_ssh_dir/$key_name.pub"
+    echo "OK: installed persistent physical SOPS key for $user at /home/$user/.ssh/$key_name."
+  done
+fi
+
+echo '--- Installing NixOS ---'
 nixos-install --no-root-passwd --flake "$TARGET_DIR#$selected_host"
 
-# nixos-install does not fail when activation fails: it is checked here.
-users="$(TOML_FILE="$TARGET_DIR/hosts/$selected_host/host.toml" nix "${NIX_FLAGS[@]}" eval --impure --raw --expr 'builtins.concatStringsSep " " (builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
-for user in $users; do
-  if ! grep -qE "^$user:\\\$" /mnt/etc/shadow; then
-    echo "❌ Error: '$user' has no password in /mnt/etc/shadow. Do not reboot." >&2
+for user in $host_users; do
+  if ! awk -F: -v name="$user" '$1 == name && $2 != "" && $2 !~ /^[!*]/ {found=1} END {exit !found}' /mnt/etc/shadow; then
+    echo "ERROR: '$user' has no usable password hash in /mnt/etc/shadow. Do not reboot." >&2
     exit 1
   fi
 done
 
-echo ""
-echo "=================================================="
-echo "  ✅ Installation successful!"
-echo "  🔄 You can reboot your computer now."
-echo "=================================================="
+cat <<'EOF'
+
+==================================================
+  Installation successful.
+  Bitwarden was used on the administration PC only.
+  No SSH agent was forwarded to the LiveUSB.
+  The installed host uses its physical SSH key for Home Manager SOPS.
+  Reboot when ready.
+==================================================
+EOF

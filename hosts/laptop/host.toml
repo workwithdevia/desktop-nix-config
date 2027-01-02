@@ -11,10 +11,11 @@ timeZone = "America/Bogota"
 
 [desktop]
 compositors = ["niri"]
-shell = "gpui"
+shell = "dux"
+visualProfile = "performance"
 
 [profiles]
-build = ["Development", "Design", "SecurityAudit"]
+build = ["SecurityAudit"]
 default = "SecurityAudit"
 
 [features]
@@ -44,3 +45,12 @@ name = "eDP-1"
 width = 1920
 height = 1080
 workspaces = [1]
+
+[userSettings.operator.sops]
+mode = "physical"
+sshPrivateKey = "/home/operator/.ssh/sops_ed25519"
+fingerprint = "SHA256:ipJAbC1lRrQcYd0XVYgW9AtIXnojLYHAdfr93vDxC9g"
+enableBitwardenAgent = false
+
+[userSettings.operator.desktop.dux]
+plugins = ["dockerManager", "screenCaptureToolbar"]

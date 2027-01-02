@@ -7,7 +7,7 @@
     };
     columnWidth = lib.mkOption {
       type = lib.types.numbers.between 0.1 1.0;
-      default = 0.8;
+      default = 0.9;
       description = "Width of new columns, as a proportion of the output.";
     };
   };
