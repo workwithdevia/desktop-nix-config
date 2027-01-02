@@ -4,21 +4,21 @@ stateVersion = "26.11"
 # Public age recipient of this machine's SSH host key.
 hostAgeRecipient = "age1v3ryu5e0ylwu9qz05s0qwa49u55m7pv4xlmmtgjn092wf782vd7qkt6ynh"
 users = ["workwithdevia"]
-primaryUser = "workwithdevia" # greeter, AgroLab, per-user sudo rules
+primaryUser = "workwithdevia"                                                       # greeter, AgroLab, per-user sudo rules
 # At most one form factor (desktop, laptop) plus any functional roles.
 roles = ["desktop", "embedded"]
 homeTmpfsSize = "8G"
 timeZone = "America/Bogota"
 
 
-
 [desktop]
-compositors = ["sway"]
+compositors = ["niri"]
 shell = "dux"
+visualProfile = "effects"
 
 [profiles]
 build = ["Development", "Design", "SecurityAudit"] # work profiles to build
-default = "Development" # base system; the others become specialisations
+default = "Development"                            # base system; the others become specialisations
 
 [boot]
 timeout = 8 # seconds in systemd-boot
@@ -45,7 +45,14 @@ energyPreference = "balance_performance"
 
 [settings.agrolab]
 root = "/agrolab"
-directories = ["workspaces", "cache", "tmp", "datasets", "experiments", "assets"]
+directories = [
+  "workspaces",
+  "cache",
+  "tmp",
+  "datasets",
+  "experiments",
+  "assets",
+]
 
 [network]
 trustedSubnets = ["192.168.40.0/24"] # never banned by fail2ban
@@ -79,3 +86,12 @@ width = 1920
 height = 1080
 x = 1920
 workspaces = [2]
+
+[userSettings.workwithdevia.sops]
+mode = "physical"
+sshPrivateKey = "/home/workwithdevia/.ssh/sops_ed25519"
+fingerprint = "SHA256:/GY79+vpz3Ksluiz2mhqIpI/T+g73blCQPG5ozEPkp8"
+enableBitwardenAgent = true
+
+[userSettings.workwithdevia.desktop.dux]
+plugins = ["bitwarden", "dockerManager", "screenCaptureToolbar"]

@@ -35,3 +35,13 @@ outputs = []
 # width = 1920
 # height = 1080
 # workspaces = [1]
+
+# Identity provider and optional Dux integrations are scoped to each host user.
+[userSettings."@user@".sops]
+mode = "physical"
+sshPrivateKey = "/home/@user@/.ssh/sops_ed25519"
+fingerprint = "SHA256:replace-me"
+enableBitwardenAgent = false
+
+[userSettings."@user@".desktop.dux]
+plugins = []

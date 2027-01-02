@@ -19,11 +19,6 @@ secrets = [
   "openrouter-api-key",
 ]
 
-# SSH identity that unlocks the secrets. 'identity' is relative to users/.
-[sops]
-identity = "_shared/nix.age-plugin-sshagent.identity"
-fingerprint = "SHA256:p8yptFdQAi5MeDAwsjq+xM04/D7aZW3cQk2TTfL6a/w"
-
 [desktop.dux]
 theme = "pink"
 lightMode = true

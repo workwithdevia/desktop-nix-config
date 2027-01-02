@@ -1,8 +1,8 @@
 # Accounts and Home Manager profiles of one host.
 #
 # Home Manager layers, from general to specific:
-#   roles -> user.toml -> users/<user>/home.nix (optional) -> components,
-#   features and composition -> hosts/<host>/users/<user>.nix (optional)
+#   roles -> user.toml -> host userSettings -> user modules -> components,
+#   features and composition -> optional host-specific Home Manager modules
 {
   lib,
   inputs,
@@ -10,7 +10,8 @@
   metadata,
   specialArgs,
   hostDir,
-  usersRoot,
+  hostModuleDir,
+  userModulesRoot,
   userData,
   roleModules,
   desktopModules,
@@ -40,16 +41,16 @@ in {
     sharedModules = [inputs.sops-nix.homeManagerModules.sops];
 
     users = forEachUser (name: let
-      userHome = usersRoot + "/${name}/home.nix";
-      hostOverride = hostDir + "/users/${name}.nix";
+      userHome = userModulesRoot + "/${name}/home.nix";
+      hostOverride = hostModuleDir + "/users/${name}.nix";
       ownSecrets = hostDir + "/users/${name}.secrets.yaml";
     in {
       imports =
         roleModules
         ++ [
           (import ../modules/users/from-data.nix {
-            inherit usersRoot;
             user = userData.${name};
+            hostUser = metadata.userSettings.${name};
             inherit (metadata) features;
           })
         ]

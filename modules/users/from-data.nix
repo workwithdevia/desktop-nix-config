@@ -1,7 +1,7 @@
-# Turns a validated user.toml into Home Manager settings.
+# Turns shared user data and host-specific user settings into Home Manager options.
 {
-  usersRoot,
   user,
+  hostUser,
   features,
 }: {lib, ...}: {
   options.my.user.featureSecrets = lib.mkOption {
@@ -15,12 +15,9 @@
       lib.filterAttrs (name: _: features.${name} or false) user.featureSecrets;
 
     my.sopsIdentity = {
-      descriptor =
-        if user.sops.identity == null
-        then null
-        else usersRoot + "/${user.sops.identity}";
-      runtimeFile = user.sops.identityFile;
-      inherit (user.sops) fingerprint;
+      descriptor = hostUser.sops.descriptorPath;
+      runtimeFile = null;
+      inherit (hostUser.sops) mode fingerprint sshPrivateKey enableBitwardenAgent;
     };
 
     sops.secrets = lib.genAttrs user.secrets (_: {mode = "0400";});
@@ -32,6 +29,7 @@
     my.desktop.dux = {
       theme = lib.mkIf (user.desktop.dux.theme != null) user.desktop.dux.theme;
       lightMode = lib.mkIf user.desktop.dux.lightMode true;
+      plugins = hostUser.desktop.dux.plugins;
     };
   };
 }

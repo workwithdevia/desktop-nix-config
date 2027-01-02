@@ -7,6 +7,7 @@
   discover,
   validate,
   validateUser,
+  validateHostUser,
   declarations,
   persistedPaths,
   hostsFor,
@@ -19,7 +20,7 @@
     inherit pkgs lib nixosConfigurations persistedPaths declarations;
   };
   declaration-hygiene = import ./declaration-hygiene.nix {inherit pkgs lib declarations;};
-  extension-discovery = import ./extension-discovery.nix {inherit pkgs lib;};
+  declaration-module-boundary = import ./declaration-boundary.nix {inherit pkgs lib declarations;};
 }
 # Checks that need a real host as their base declaration.
 // lib.optionalAttrs (hostMetadata != {}) {
@@ -27,7 +28,7 @@
     inherit pkgs lib nixosConfigurations hostMetadata declarations discover homeManager sopsModule;
   };
   schema-validation = import ./schema.nix {
-    inherit pkgs lib validate validateUser declarations hostMetadata;
+    inherit pkgs lib validate validateUser validateHostUser declarations hostMetadata;
   };
   external-declarations = import ./external-declarations.nix {
     inherit pkgs lib declarations hostMetadata hostsFor;
@@ -37,7 +38,7 @@
   };
   persist-audit = import ./persist-audit.nix {inherit pkgs lib hostMetadata mkHost;};
   environments = import ./environments.nix {
-    inherit pkgs lib validate declarations hostMetadata mkHost discover;
+    inherit pkgs lib nixosConfigurations validate declarations hostMetadata mkHost discover;
   };
 }
 // import ./compositions.nix {inherit pkgs lib hostMetadata mkHost discover;}

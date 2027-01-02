@@ -3,13 +3,13 @@
     disk = {
       main = {
         type = "disk";
-        # Tu hardware-configuration usa ahci/sd_mod (SATA), no nvme → /dev/sda.
-        # Verifica con `lsblk`; lo más seguro es usar /dev/disk/by-id/ata-<modelo>_<serial>
+        # The hardware configuration uses ahci/sd_mod (SATA), not NVMe, so this is /dev/sda.
+        # Verify with `lsblk`; prefer /dev/disk/by-id/ata-<model>_<serial>.
         device = "/dev/sda";
         content = {
           type = "gpt";
           partitions = {
-            # Partición EFI (tu /boot es vfat → arranque UEFI, no hace falta partición BIOS)
+            # EFI partition (/boot is vfat, so this uses UEFI; no BIOS partition is needed).
             esp = {
               size = "512M";
               type = "EF00";
@@ -17,19 +17,19 @@
                 type = "filesystem";
                 format = "vfat";
                 mountpoint = "/boot";
-                # Mismas opciones que en tu hardware-configuration.nix
+                # Same options as in hardware-configuration.nix.
                 mountOptions = ["fmask=0077" "dmask=0077"];
               };
             };
-            # Swap (tu hardware-configuration tenía swapDevices). Ajusta el tamaño.
+            # Swap (hardware-configuration.nix had swapDevices). Adjust the size.
             swap = {
               size = "8G";
               content = {
                 type = "swap";
-                # resumeDevice = true; # solo si usas hibernación
+                # resumeDevice = true; # Only if you use hibernation.
               };
             };
-            # Raíz en ext4 con el resto del disco
+            # ext4 root using the rest of the disk.
             root = {
               size = "100%";
               content = {
