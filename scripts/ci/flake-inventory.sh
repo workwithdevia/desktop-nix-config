@@ -24,7 +24,7 @@ flake_host_names_json() {
   if [[ -n "${IMPLEMENTATION_ROOT:-}" ]]; then
     overrides+=(--override-input desktop-nix-config "path:$IMPLEMENTATION_ROOT")
   fi
-  result="$(nix "${overrides[@]}" eval --json --no-write-lock-file "$flake#nixosConfigurations" --apply builtins.attrNames)"
+  result="$(nix eval "${overrides[@]}" --json --no-write-lock-file "$flake#nixosConfigurations" --apply builtins.attrNames)"
   jq -e 'type == "array" and length > 0 and all(.[]; type == "string")' <<<"$result" >/dev/null || {
     echo "nixosConfigurations did not return a valid host list." >&2
     return 1
@@ -38,5 +38,5 @@ flake_host_metadata_json() {
   if [[ -n "${IMPLEMENTATION_ROOT:-}" ]]; then
     overrides+=(--override-input desktop-nix-config "path:$IMPLEMENTATION_ROOT")
   fi
-  nix "${overrides[@]}" eval --json --no-write-lock-file "$(flake_inventory_root)#lib.inventory"
+  nix eval "${overrides[@]}" --json --no-write-lock-file "$(flake_inventory_root)#lib.inventory"
 }
