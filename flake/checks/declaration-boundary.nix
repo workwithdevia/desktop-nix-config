@@ -1,4 +1,4 @@
-# Declaration roots are data only; Nix manifests come from modules/.
+# Declaration roots may contain only host Disko layouts and their root flake.
 {
   pkgs,
   lib,
@@ -19,6 +19,15 @@
     (declarations + "/users")
     (declarations + "/identities")
   ];
+  hostsRoot = declarations + "/hosts";
+  hostEntries =
+    if builtins.pathExists hostsRoot
+    then builtins.readDir hostsRoot
+    else {};
+  diskoRoots = lib.filter builtins.pathExists (
+    map (host: hostsRoot + "/${host}/disko")
+    (lib.filter (host: hostEntries.${host} == "directory") (builtins.attrNames hostEntries))
+  );
   filesUnder = directory: let
     entries = builtins.readDir directory;
   in
@@ -35,7 +44,12 @@
     if isCoreRoot
     then lib.concatMap filesUnder declarationRoots
     else filesUnder declarations;
-  allowedNixFiles = lib.optional (!isCoreRoot) (toString (declarations + "/flake.nix"));
+  allowedNixFiles =
+    lib.optional (!isCoreRoot) (toString (declarations + "/flake.nix"))
+    ++ map toString (
+      lib.filter (path: lib.hasSuffix ".nix" (toString path))
+      (lib.concatMap filesUnder diskoRoots)
+    );
   forbiddenNixFiles =
     lib.filter (path: lib.hasSuffix ".nix" (toString path))
     nixFiles;
@@ -45,7 +59,7 @@
 in
   assert unexpectedNixFiles
   == []
-  || throw "Nix code is not allowed in declaration data except for the root flake.nix: ${lib.concatMapStringsSep ", " toString unexpectedNixFiles}";
+  || throw "Nix code is allowed only in the declarations flake.nix and hosts/<host>/disko/: ${lib.concatMapStringsSep ", " toString unexpectedNixFiles}";
   assert outsideModuleRoot == [] || throw "module manifests must be loaded from modules/";
     pkgs.runCommand "declaration-module-boundary" {} ''
       touch "$out"

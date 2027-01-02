@@ -69,7 +69,7 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 
 ### Home Manager
 
-`modules/home/` contains user configuration and packages. `roles/common/home.nix` imports the shared shell, terminal, editor, and packages. Chromium, VS Code, and Neovim are active on both hosts; Brave, Firefox, and Zed are retained as unimported modules. `modules/roles/<role>/` contains role settings and `users/<name>/user.toml` contains shared account and personal data. Host-specific SOPS identity modes and Dux plugin selections live in `hosts/<host>/host.toml` under `[userSettings.<name>]`. Each compositor component (`modules/desktop/{sway,niri}/home.nix`) translates `hostMetadata.displays` and `hostMetadata.keyboard`. Dux Shell settings and cheatsheets are managed by Home Manager in `modules/desktop/dux/`; its mutable `session.json` is seeded from `config/session.json` because DMS rewrites it at runtime. Settings and cheatsheets are linked from Nix at their XDG paths. Calendar UI configuration is in `modules/desktop/dux/dcal.nix`; its service remains in NixOS.
+`modules/home/` contains user configuration and packages. `roles/common/home.nix` imports the shared shell, terminal, editor, and packages. Chromium, VS Code, and Neovim are active on both hosts; Brave, Firefox, and Zed are retained as unimported modules. `modules/roles/<role>/` contains role settings. Shared account and personal data come from `../desktop-nix-host/users/<name>/user.toml`; host-specific SOPS identity modes and Dux plugin selections come from `../desktop-nix-host/hosts/<host>/host.toml` under `[userSettings.<name>]`. Each compositor component (`modules/desktop/{sway,niri}/home.nix`) translates `hostMetadata.displays` and `hostMetadata.keyboard`. Dux Shell settings and cheatsheets are managed by Home Manager in `modules/desktop/dux/`; its mutable `session.json` is seeded from `config/session.json` because DMS rewrites it at runtime. Settings and cheatsheets are linked from Nix at their XDG paths. Calendar UI configuration is in `modules/desktop/dux/dcal.nix`; its service remains in NixOS.
 
 `modules/home/packages/default.nix` imports only common packages: CLI, common applications, Wayland utilities, and fonts. Mode packages are kept separate:
 
@@ -81,17 +81,31 @@ WinApps is not installed on the laptop. The host-boundary assertion verifies thi
 
 ## System construction
 
-- `flake.nix`: declares inputs and delegates `outputs` to `flake/outputs.nix`.
+- `flake.nix`: declares implementation dependencies and delegates `outputs` to
+  `flake/outputs.nix`. The declarations repository is the host flake root and
+  calls `lib.mkOutputs` with its own checkout.
 - `flake/outputs.nix`: composes the flake outputs.
 - `flake/hosts.nix`: contains host metadata and `mkHost`; `flake/users.nix` wires accounts and Home Manager. Existing `specialArgs` names are retained, and `hostMetadata` is also passed.
 - `flake/checks.nix`: exports host builds and assertions for roles, labels, Home Manager, WinApps, and `podman-compose`.
 - `modules/nixos/core/persistence.nix`: defines the home tmpfs and `environment.persistence`, and collects the `my.persistence` paths declared by components; do not change its persistent paths without comparing before and after.
 - `flake/formatter.nix`: defines the composed formatter, invoked by `nix fmt`.
 - `flake/packages.nix`: exports flake utilities, including `.#install`; its build runs ShellCheck through `writeShellApplication`.
-- `hosts/<host>/host.toml`: host declaration. Host hardware and `disko/` modules are loaded from `modules/hosts/<host>/`.
-- `users/<name>/user.toml`: account and personal data; optional Home Manager modules are loaded from `modules/users/<name>/home.nix`.
-- `flake.lock`: pins input revisions; do not update it unless the task requests dependency updates.
-- `hosts/<host>/secrets.yaml`: encrypted secrets managed by sops-nix. There is no top-level `secrets/` directory. Never print, decrypt, or add secrets to the repository.
+- `../desktop-nix-host/hosts/<host>/host.toml`: host declaration. Disko layouts
+  load from `hosts/<host>/disko/`; hardware configuration and exceptional
+  host modules load from `modules/hosts/<host>/`.
+- `../desktop-nix-host/users/<name>/user.toml`: account and personal data;
+  optional Home Manager modules are loaded from `modules/users/<name>/home.nix`.
+- `flake.lock`: pins implementation input revisions; host declaration changes
+  update only the declarations repository's lock.
+- `../desktop-nix-host/hosts/<host>/secrets.yaml`: encrypted secrets managed by
+  sops-nix. There is no top-level `secrets/` directory. Never print, decrypt,
+  or add plaintext secrets to either repository.
+- `.sops.yaml` remains in this implementation repository; recipient rules were
+  not moved or changed.
+
+Run host evaluations and checks from `~/desktop-nix-host`. For local
+implementation validation, the Makefile supplies that checkout and overrides
+the host flake's implementation input with this worktree.
 
 Home Manager supports two SOPS identity modes, configured per host-user. Both current hosts use physical mode, which derives AGE from that user's persistent `/home/<user>/.ssh/sops_ed25519` at runtime. Each host's `system-secrets.yaml` is encrypted for both its host SSH recipient and the administration Bitwarden recipient, allowing an administrator with the Bitwarden socket to recover installation data. Each provisioned physical SOPS key is stored as a nested AGE envelope in that host's system secrets. A user's physical identity decrypts only that host's Home Manager `secrets.yaml`. Physical-mode Home Manager does not install `age-plugin-sshagent`, link the administration descriptor, or provide a Bitwarden SOPS alias; only the explicit host-bootstrap tools use Bitwarden to decrypt `system-secrets.yaml` and the one-time bootstrap. The Bitwarden Dux plugin, its bar widget and `enableBitwardenAgent` are separate host-user settings and can remain enabled to provide the administration socket without selecting Bitwarden for routine SOPS operations.
 
@@ -104,25 +118,26 @@ The convention for inactive modules remains “not imported.” They have not be
 Common validation commands:
 
 ```sh
-nix flake check
 nix fmt -- --check
 nix develop -c statix check
 nix develop -c deadnix .
+```
+
+Run host checks and builds from `~/desktop-nix-host`:
+
+```sh
+cd ~/desktop-nix-host
+nix flake check
 nix build --no-link .#checks.x86_64-linux.role-boundaries
 nix build --no-link .#checks.x86_64-linux.gpu-remote-readonly
 nix build --no-link .#install
-```
-
-Build a host:
-
-```sh
 nix build --no-link .#nixosConfigurations.desktop.config.system.build.toplevel
 nix build --no-link .#nixosConfigurations.laptop.config.system.build.toplevel
 ```
 
-The `Makefile` provides `make build`, `make build-all`, `make diff` (read-only comparison with `/run/current-system`), `make specs`, `make persist-audit`, `make lab-up`, `make lab-down`, `make check`, `make format`, and `make lint`. `make format` delegates to `nix fmt`, which applies Alejandra to Nix, shfmt to `scripts/`, and Prettier to Markdown/YAML, excluding `hosts/*/secrets.yaml`. `make clean` removes only root-level `result*` symlinks and the local `.direnv` cache; `make gc` garbage-collects generations, and `make rebuild-boot` registers the system for the next boot. The default `HOST` is `desktop`.
+The `Makefile` provides `make build`, `make build-all`, `make diff` (read-only comparison with `/run/current-system`), `make specs`, `make persist-audit`, `make lab-up`, `make lab-down`, `make check`, `make format`, and `make lint`. `make format` delegates to `nix fmt`, which applies Alejandra to Nix, shfmt to `scripts/`, and Prettier to Markdown/YAML in this implementation checkout. Encrypted declarations live outside the formatter's source tree. `make clean` removes only root-level `result*` symlinks and the local `.direnv` cache; `make gc` garbage-collects generations, and `make rebuild-boot` registers the system for the next boot. The default `HOST` is `desktop`.
 
-`make deploy`, `make switch`, `nixos-rebuild switch`, `make rebuild-boot`, `make gc`, flake updates, and any partitioning or installation operation modify the system or may delete data. Do not run them without explicit authorisation. `make clean` is local and neither garbage-collects generations nor changes system configuration.
+`make deploy`, `make switch`, `nixos-rebuild switch`, `make rebuild-boot`, `make gc`, flake updates, and any partitioning or installation operation modify the system or may delete data. Do not run them without explicit authorisation. Deployment targets use the GitHub host flake; local build/check targets use the local declarations and implementation worktrees. `make clean` is local and neither garbage-collects generations nor changes system configuration.
 
 If a switch fails after building, check `/run/current-system`, `systemctl --failed`, and the specific failed unit before retrying. A non-zero exit does not prove that the old generation remains active; transient rebuild-unit logs may also be unavailable after exit.
 
@@ -140,4 +155,7 @@ If a switch fails after building, check `/run/current-system`, `systemctl --fail
 
 SecurityAudit describes a set of tools installed for local or explicitly authorised audits. The presence of security tools does not grant authorisation to assess third-party systems.
 
-The generated host inventory is `docs/generated/host-inventory.md`; use `make host-inventory-update` to refresh it and `make host-inventory-check` to validate it.
+The generated host inventory is `docs/generated/host-inventory.md`; it is
+derived from the declarations in `../desktop-nix-host`. Use
+`make host-inventory-update` to refresh it and `make host-inventory-check` to
+validate it.

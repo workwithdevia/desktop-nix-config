@@ -8,10 +8,10 @@ Usage:
   create-host-bootstrap HOST [HOST_SSH_PRIVATE_KEY]
 
 Existing host example (no host private key required on the administration PC):
-  nix run .#create-host-bootstrap -- laptop
+  cd ~/desktop-nix-host && nix run .#create-host-bootstrap -- laptop
 
 New installation example (provide the host's original private key):
-  nix run .#create-host-bootstrap -- laptop /secure/path/ssh_host_ed25519_key
+  cd ~/desktop-nix-host && nix run .#create-host-bootstrap -- laptop /secure/path/ssh_host_ed25519_key
 
 Run on the administration PC with the Bitwarden SSH agent unlocked.
 The helper decrypts system-secrets.yaml through the committed age-plugin-sshagent
@@ -52,13 +52,26 @@ for cmd in age age-plugin-sshagent awk cmp git grep install jq mktemp mv nix rea
   }
 done
 
-root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "Run from inside desktop-nix-config." >&2
+if [[ -n "${IMPLEMENTATION_ROOT:-}" ]]; then
+  root="$(realpath -e -- "$IMPLEMENTATION_ROOT")" || {
+    echo "Invalid implementation root: $IMPLEMENTATION_ROOT" >&2
+    exit 1
+  }
+else
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    echo "Run from inside desktop-nix-config." >&2
+    exit 1
+  }
+fi
+cd "$root"
+declaration_root="${NIX_HOSTS_ROOT:-$(dirname "$root")/desktop-nix-host}"
+declaration_root="$(realpath -e -- "$declaration_root")"
+flake_ref="${NIX_FLAKE_REF:-$declaration_root}"
+[[ -d "$declaration_root/hosts" && -d "$declaration_root/identities" ]] || {
+  echo "Declarations repository is missing hosts/ or identities/: $declaration_root" >&2
   exit 1
 }
-cd "$root"
-flake_ref="path:$root"
-host_dir="$root/hosts/$host"
+host_dir="$declaration_root/hosts/$host"
 system_secrets="$host_dir/system-secrets.yaml"
 [[ -f "$host_dir/host.toml" && -f "$system_secrets" ]] || {
   echo "Host declaration or system-secrets.yaml missing for $host." >&2
@@ -114,7 +127,7 @@ empty_sops_config="$tmp/empty.sops.yaml"
 : >"$empty_sops_config"
 
 # Resolve the administration identity independently from any host user's physical SSH key.
-descriptor_root="$(realpath -- "$root/identities")"
+descriptor_root="$(realpath -- "$declaration_root/identities")"
 descriptor="$(realpath -- "$descriptor_root/administration/bitwarden.age-plugin-sshagent.identity")" || {
   echo "Administration Bitwarden age-plugin descriptor not found under identities/." >&2
   exit 1
@@ -470,9 +483,9 @@ else
   printf 'Payload omits the host key and is intended for an already-installed host (--existing).\n'
 fi
 printf 'Commit and push the encrypted SOPS changes after reviewing them.\n'
-printf 'Deploy to an installed host: nix run .#deploy-host-bootstrap -- %s %s@HOST_IP --existing\n' "$host" "$primary_user"
+printf 'Deploy to an installed host: nix run "%s#deploy-host-bootstrap" -- %s %s@HOST_IP --existing\n' "$declaration_root" "$host" "$primary_user"
 if [[ -n "$host_key" ]]; then
-  printf 'Deploy to a new LiveUSB: nix run .#deploy-host-bootstrap -- %s nixos@LIVEUSB_IP\n' "$host"
+  printf 'Deploy to a new LiveUSB: nix run "%s#deploy-host-bootstrap" -- %s nixos@LIVEUSB_IP\n' "$declaration_root" "$host"
 else
   printf 'For a new installation, rerun with the original host SSH private key as the optional second argument.\n'
 fi

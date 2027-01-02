@@ -30,21 +30,22 @@ for cmd in sops ssh-to-age mkpasswd nix git; do
   command -v "$cmd" >/dev/null || die "missing $cmd"
 done
 
-root="${DECLARATION_ROOT:-}"
-if [[ -z "$root" ]]; then
-  root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-  if [[ ! -f "$root/.sops.yaml" || ! -d "$root/hosts" ]]; then
-    root="$(git rev-parse --show-toplevel)" || die "run this inside the declarations repository"
-  fi
-fi
-cd "$root"
+implementation_root="${IMPLEMENTATION_ROOT:-$(git rev-parse --show-toplevel)}" || die "run this inside desktop-nix-config"
+implementation_root="$(git -C "$implementation_root" rev-parse --show-toplevel)" || die "invalid implementation repository: $implementation_root"
+declaration_root="${DECLARATION_ROOT:-${NIX_HOSTS_ROOT:-$(dirname "$implementation_root")/desktop-nix-host}}"
+declaration_root="$(realpath -e -- "$declaration_root")"
+[[ -d "$declaration_root/hosts" ]] || die "missing hosts directory in declarations repository: $declaration_root"
+cd "$declaration_root"
+export SOPS_CONFIG="${SOPS_CONFIG:-$implementation_root/.sops.yaml}"
+[[ -r "$SOPS_CONFIG" ]] || die "SOPS config not found or unreadable: $SOPS_CONFIG"
+
 # YAML anchor of your editing key in .sops.yaml.
 anchor="${SOPS_EDITOR_ANCHOR:-desktop-agent}"
-if [[ -z "${SOPS_EDITOR_ANCHOR:-}" ]] && ! grep -qF "&$anchor " .sops.yaml; then
+if [[ -z "${SOPS_EDITOR_ANCHOR:-}" ]] && ! grep -qF "&$anchor " "$SOPS_CONFIG"; then
   anchor=editor
 fi
 [[ "$anchor" =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid SOPS_EDITOR_ANCHOR"
-grep -qF "&$anchor " .sops.yaml || die "no '&$anchor' key in .sops.yaml; set SOPS_EDITOR_ANCHOR"
+grep -qF "&$anchor " "$SOPS_CONFIG" || die "no '&$anchor' key in $SOPS_CONFIG; set SOPS_EDITOR_ANCHOR"
 [[ "$host" =~ ^[a-zA-Z0-9-]+$ && -f "hosts/$host/host.toml" ]] || die "unknown host: $host"
 [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid user name"
 users="$(TOML_FILE="$PWD/hosts/$host/host.toml" nix --extra-experimental-features nix-command eval --impure --json --expr '(builtins.fromTOML (builtins.readFile (builtins.getEnv "TOML_FILE"))).users')"
@@ -86,9 +87,9 @@ RULE="  - path_regex: $rule" RECIPIENT="$recipient" ANCHOR="$anchor" awk '
     print "          - *" ENVIRON["ANCHOR"]
     print "          - " ENVIRON["RECIPIENT"]
   }
-' .sops.yaml >"$tmp"
-grep -qF "$recipient" "$tmp" || die "could not update .sops.yaml"
-cat "$tmp" >.sops.yaml
+' "$SOPS_CONFIG" >"$tmp"
+grep -qF "$recipient" "$tmp" || die "could not update $SOPS_CONFIG"
+cat "$tmp" >"$SOPS_CONFIG"
 
 # 2. Only the hash, encrypted.
 if [[ -f "$file" ]]; then
@@ -110,5 +111,6 @@ else
 fi
 
 # Flakes only see files tracked by git (this does not commit).
-git add -- .sops.yaml "$file" "hosts/$host/host.toml"
-echo "Done: $file contains the encrypted hash for $user. Review 'git diff --cached' and commit."
+git -C "$implementation_root" add -- .sops.yaml
+git -C "$declaration_root" add -- "$file" "hosts/$host/host.toml"
+echo "Done: $file contains the encrypted hash for $user. Review both repositories' staged diffs."

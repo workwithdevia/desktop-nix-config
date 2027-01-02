@@ -13,8 +13,8 @@ Usage:
   deploy-host-bootstrap HOST SSH_TARGET --existing
 
 Examples:
-  nix run .#deploy-host-bootstrap -- laptop nixos@192.168.1.120
-  nix run .#deploy-host-bootstrap -- laptop operator@192.168.1.50 --existing
+  cd ~/desktop-nix-host && nix run .#deploy-host-bootstrap -- laptop nixos@192.168.1.120
+  cd ~/desktop-nix-host && nix run .#deploy-host-bootstrap -- laptop operator@192.168.1.50 --existing
 
 For an existing host, the SSH identity is installed in the user's .ssh directory.
 The target's .ssh directory must be persisted by Impermanence under /persist.
@@ -55,19 +55,32 @@ for cmd in age age-plugin-sshagent awk chmod git install mktemp nix realpath rm 
   }
 done
 
-root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo 'Run from inside desktop-nix-config.' >&2
+if [[ -n "${IMPLEMENTATION_ROOT:-}" ]]; then
+  root="$(realpath -e -- "$IMPLEMENTATION_ROOT")" || {
+    echo "Invalid implementation root: $IMPLEMENTATION_ROOT" >&2
+    exit 1
+  }
+else
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    echo 'Run from inside desktop-nix-config.' >&2
+    exit 1
+  }
+fi
+cd "$root"
+declaration_root="${NIX_HOSTS_ROOT:-$(dirname "$root")/desktop-nix-host}"
+declaration_root="$(realpath -e -- "$declaration_root")"
+flake_ref="${NIX_FLAKE_REF:-$declaration_root}"
+[[ -d "$declaration_root/hosts" && -d "$declaration_root/identities" ]] || {
+  echo "Declarations repository is missing hosts/ or identities/: $declaration_root" >&2
   exit 1
 }
-cd "$root"
-flake_ref="path:$root"
 remote_installer="$root/scripts/secrets/install-user-sops-identity.sh"
 [[ -r "$remote_installer" ]] || {
   echo "Missing remote installer: $remote_installer" >&2
   exit 1
 }
 
-descriptor_root="$(realpath -e -- "$root/identities")"
+descriptor_root="$(realpath -e -- "$declaration_root/identities")"
 descriptor="$(realpath -e -- "$descriptor_root/administration/bitwarden.age-plugin-sshagent.identity")"
 [[ "$descriptor" == "$descriptor_root/"* && -r "$descriptor" ]] || {
   echo 'Administration Bitwarden descriptor resolves outside identities/ or is unreadable.' >&2
@@ -133,7 +146,7 @@ if ((existing == 0)); then
   exit 0
 fi
 
-host_toml="$root/hosts/$host/host.toml"
+host_toml="$declaration_root/hosts/$host/host.toml"
 [[ -r "$host_toml" ]] || {
   echo "Missing hosts/$host/host.toml." >&2
   exit 1

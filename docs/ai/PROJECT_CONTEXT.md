@@ -36,7 +36,9 @@ This document records user-confirmed operational context. It is not a substitute
 
 ## Secrets and credentials
 
-- The repository has used SOPS-encrypted host secrets under `hosts/<hostname>/secrets.yaml` in prior work. Verify current locations.
+- SOPS-encrypted host declarations and secrets are kept in the sibling
+  `~/desktop-nix-host` repository, which is the host flake root and imports the
+  implementation through its pinned input. Verify the current checkout.
 - Never reveal decrypted values, private keys, tokens, API keys, or credential contents. Prefer checking file names, metadata, and Nix references.
 
 ## Current task defaults

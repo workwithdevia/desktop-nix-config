@@ -23,6 +23,7 @@ trap cleanup EXIT
 NIX_FLAGS=(--extra-experimental-features "nix-command flakes")
 host_key=""
 bootstrap_plaintext=""
+declarations_dir="${NIX_HOSTS_DIR:-}"
 selected_host="${HOSTNAME:-}"
 environment_args=()
 
@@ -60,12 +61,21 @@ while [[ $# -gt 0 ]]; do
       bootstrap_plaintext="$2"
       shift 2
       ;;
+    --declarations-dir)
+      (($# >= 2)) || {
+        echo "ERROR: missing path after --declarations-dir." >&2
+        exit 2
+      }
+      declarations_dir="$2"
+      shift 2
+      ;;
     --help | -h)
       cat <<'EOF'
-Usage: install --host HOST [--bootstrap-plaintext /run/user/UID/FILE] [--host-key FILE]
+Usage: install --host HOST --declarations-dir DIR [--bootstrap-plaintext /run/user/UID/FILE] [--host-key FILE]
 
 Options:
-  --host HOST                  Target host declared under hosts/.
+  --host HOST                  Target host declared in the declarations repository.
+  --declarations-dir DIR       Local checkout of ~/desktop-nix-host.
   --bootstrap-plaintext FILE  Plain bootstrap payload transferred over SSH from
                                the administration PC. Must live under /run or
                                /dev/shm; it is copied to tmpfs and removed.
@@ -101,6 +111,15 @@ fi
   echo "ERROR: invalid host name." >&2
   exit 1
 }
+[[ -n "$declarations_dir" ]] || {
+  echo "ERROR: provide --declarations-dir or set NIX_HOSTS_DIR to a local declarations checkout." >&2
+  exit 1
+}
+declarations_dir="$(realpath -e -- "$declarations_dir")"
+[[ -f "$declarations_dir/hosts/$selected_host/host.toml" ]] || {
+  echo "ERROR: host '$selected_host' is not declared in $declarations_dir." >&2
+  exit 1
+}
 
 for cmd in git nix sops ssh-keygen ssh-to-age jq mountpoint yq; do
   command -v "$cmd" >/dev/null 2>&1 || {
@@ -113,19 +132,24 @@ printf '\nHost: %s\nRepository: %s (%s)\n' "$selected_host" "$REPO_URL" "$REPO_B
 echo '--- Cloning configuration repository ---'
 git clone --branch "$REPO_BRANCH" "$REPO_URL" "$TARGET_DIR"
 
-host_toml="$TARGET_DIR/hosts/$selected_host/host.toml"
+declarations_root="$TARGET_PARENT/desktop-nix-host"
+mkdir -p "$declarations_root"
+cp -a -- "$declarations_dir/." "$declarations_root/"
+rm -rf -- "$declarations_root/.git"
+export SOPS_CONFIG="$TARGET_DIR/.sops.yaml"
+host_toml="$declarations_root/hosts/$selected_host/host.toml"
 [[ -f "$host_toml" ]] || {
   echo "ERROR: host '$selected_host' does not exist." >&2
   exit 1
 }
 disko_disks="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --json \
   --apply 'devices: builtins.attrNames devices.disk' \
-  "$TARGET_DIR#nixosConfigurations.$selected_host.config.disko.devices")" || {
-  echo "ERROR: host '$selected_host' has no evaluated disko configuration in the core modules." >&2
+  "$declarations_root#nixosConfigurations.$selected_host.config.disko.devices")" || {
+  echo "ERROR: host '$selected_host' has no evaluated Disko configuration in its host declarations." >&2
   exit 1
 }
 [[ "$disko_disks" != '[]' ]] || {
-  echo "ERROR: host '$selected_host' has no configured Disko disk devices in the core modules." >&2
+  echo "ERROR: host '$selected_host' has no configured Disko disk devices in its host declarations." >&2
   exit 1
 }
 
@@ -136,9 +160,9 @@ if ((${#environment_args[@]} > 0)); then
     echo "ERROR: environment selection script is unavailable." >&2
     exit 1
   }
-  DECLARATION_ROOT="$TARGET_DIR" bash "$set_environments" "$selected_host" "${environment_args[@]}"
+  DECLARATION_ROOT="$declarations_root" bash "$set_environments" "$selected_host" "${environment_args[@]}"
   nix "${NIX_FLAGS[@]}" eval --no-write-lock-file \
-    "$TARGET_DIR#nixosConfigurations.$selected_host.config.system.build.toplevel.drvPath" >/dev/null
+    "$declarations_root#nixosConfigurations.$selected_host.config.system.build.toplevel.drvPath" >/dev/null
 fi
 
 host_users="$(TOML_FILE="$host_toml" nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --impure --raw --expr \
@@ -184,7 +208,7 @@ if [[ -n "$bootstrap_plaintext" ]]; then
   }
 
   for user in $host_users; do
-    flake_ref="$TARGET_DIR#nixosConfigurations.$selected_host.config.home-manager.users.$user.my.sopsIdentity"
+    flake_ref="$declarations_root#nixosConfigurations.$selected_host.config.home-manager.users.$user.my.sopsIdentity"
     mode="$(nix "${NIX_FLAGS[@]}" eval --raw --no-write-lock-file "$flake_ref.mode")"
     if [[ "$mode" != physical ]]; then
       continue
@@ -214,13 +238,13 @@ if [[ -n "$bootstrap_plaintext" ]]; then
     }
 
     physical_age_key="$(ssh-to-age -private-key -i "$user_key")"
-    user_secrets="$TARGET_DIR/hosts/$selected_host/users/$user.secrets.yaml"
+    user_secrets="$declarations_root/hosts/$selected_host/users/$user.secrets.yaml"
     if [[ ! -f "$user_secrets" ]]; then
       if ((host_user_count > 1)); then
         echo "ERROR: multi-user host requires hosts/$selected_host/users/$user.secrets.yaml; refusing shared secrets." >&2
         exit 1
       fi
-      user_secrets="$TARGET_DIR/hosts/$selected_host/secrets.yaml"
+      user_secrets="$declarations_root/hosts/$selected_host/secrets.yaml"
     fi
     [[ -f "$user_secrets" ]] || {
       echo "ERROR: SOPS file for $user is missing." >&2
@@ -244,7 +268,7 @@ if [[ -n "$bootstrap_plaintext" ]]; then
   }
 elif [[ -n "$host_key" && -r "$host_key" ]]; then
   for user in $host_users; do
-    flake_ref="$TARGET_DIR#nixosConfigurations.$selected_host.config.home-manager.users.$user.my.sopsIdentity"
+    flake_ref="$declarations_root#nixosConfigurations.$selected_host.config.home-manager.users.$user.my.sopsIdentity"
     mode="$(nix "${NIX_FLAGS[@]}" eval --raw --no-write-lock-file "$flake_ref.mode")"
     if [[ "$mode" == physical ]]; then
       echo "ERROR: $user uses a physical SOPS key; --bootstrap-plaintext is required." >&2
@@ -265,7 +289,8 @@ fi
 # Before partitioning, confirm that the host key decrypts all password hashes.
 verify="$TARGET_DIR/scripts/secrets/verify-user-password.sh"
 [[ -f "$verify" ]] || verify="${VERIFY_PASSWORD_SCRIPT:?verification script not found}"
-DECLARATION_ROOT="$TARGET_DIR" bash "$verify" "$selected_host" "$host_key"
+IMPLEMENTATION_ROOT="$TARGET_DIR" DECLARATION_ROOT="$declarations_root" \
+  bash "$verify" "$selected_host" "$host_key"
 
 echo "--- Starting disko partitioning for [$selected_host] ---"
 nix "${NIX_FLAGS[@]}" run --no-write-lock-file github:nix-community/disko -- --mode disko --flake "$TARGET_DIR#$selected_host"
@@ -282,7 +307,7 @@ if ((${#user_key_files[@]} > 0)); then
     exit 1
   }
   for user in "${!user_key_files[@]}"; do
-    flake_ref="$TARGET_DIR#nixosConfigurations.$selected_host.config"
+    flake_ref="$declarations_root#nixosConfigurations.$selected_host.config"
     uid_json="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --json "$flake_ref.users.users.$user.uid")"
     uid="$(jq -r . <<<"$uid_json")"
     primary_group="$(nix "${NIX_FLAGS[@]}" eval --no-write-lock-file --raw "$flake_ref.users.users.$user.group")"

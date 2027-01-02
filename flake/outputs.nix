@@ -61,9 +61,7 @@ in {
 
   formatter.${system} = import ./formatter.nix {inherit pkgs;};
 
-  packages.${system} = import ./packages.nix {
-    inherit pkgs;
-  };
+  packages.${system} = import ./packages.nix {inherit pkgs declarations;};
 
   checks.${system} = import ./checks {
     inherit pkgs lib nixosConfigurations hostMetadata mkHost discover validate validateUser validateHostUser declarations persistedPaths hostsFor;

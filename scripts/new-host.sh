@@ -70,7 +70,7 @@ done
 [[ -n "$default_profile" ]] || default_profile="${profiles[0]}"
 [[ "$shell" == "dux" || "$shell" == "gpui" ]] || die "unknown shell: $shell"
 
-root="$(git rev-parse --show-toplevel)" || die "run this inside the repository"
+root="$(git rev-parse --show-toplevel)" || die "run this inside the declarations repository"
 cd "$root"
 [[ "$name" =~ ^[a-zA-Z][a-zA-Z0-9-]*$ ]] || die "invalid host name: $name"
 [[ ! -e "hosts/$name" && ! -L "hosts/$name" ]] || die "hosts/$name already exists"
@@ -83,7 +83,7 @@ host_module_dir="$implementation_root/modules/hosts/$name"
 [[ ! -e "$host_module_dir" && ! -L "$host_module_dir" ]] || die "$host_module_dir already exists"
 
 catalogue="$(nix --extra-experimental-features "nix-command flakes" \
-  eval --json --no-write-lock-file .#lib.catalogue)" || die "cannot read the catalogue"
+  eval --json --no-write-lock-file "$implementation_root#lib.catalogue")" || die "cannot read the catalogue"
 
 has() { jq -e --arg v "$2" "$1" <<<"$catalogue" >/dev/null; }
 validate_choices() {
@@ -174,11 +174,14 @@ hardware_tmp=""
 
 cat <<NEXT
 Created host data in $declaration_dir and implementation modules in $host_module_dir.
-The flake does not see them until they are added to their respective Git repositories.
+This script does not stage or commit changes in either repository.
 Before building it:
   1. Review $declaration_dir/host.toml (profiles, host-user SOPS identities,
      Dux plugins, compositors, shell, displays and keyboard).
   2. Configure hardware and disks in $host_module_dir.
-  3. Create $declaration_dir/secrets.yaml with sops and add its rule in .sops.yaml.
-  4. Add the declaration and implementation paths to Git, then run nix flake check.
+  3. Create $declaration_dir/secrets.yaml with sops, using the implementation
+     repository's .sops.yaml rules.
+  4. Review both repositories, then run nix flake check from the declarations
+     repository. Stage newly created files in both repositories before
+     evaluation so the flakes see them; staging does not create a commit.
 NEXT

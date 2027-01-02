@@ -16,6 +16,7 @@
         "Pictures"
         "Videos"
         ".megaCmd"
+        "desktop-nix-host"
         "repos"
         "desktop-nix-config"
         ".ssh"

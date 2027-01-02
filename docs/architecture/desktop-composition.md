@@ -1,7 +1,7 @@
 # Composition of a host
 
-`hosts/<host>/host.toml` is validated by `flake/meta-schema.nix`. Unknown keys
-and invalid values stop evaluation.
+`../desktop-nix-host/hosts/<host>/host.toml` is validated by
+`flake/meta-schema.nix`. Unknown keys and invalid values stop evaluation.
 
 - `roles`: at most one form factor (`desktop`, `laptop`) plus any functional
   role (`embedded`, `security`). Roles enable features; `[features]` in
@@ -33,13 +33,18 @@ shared DMS IPC shortcuts; its Screen Capture shortcut is emitted only when the
 matching plugin is selected.
 
 `nix flake check` compares persisted paths with
-`hosts/<host>/persisted-paths.json`. After an intentional change, run
+`../desktop-nix-host/hosts/<host>/persisted-paths.json`. After an intentional
+change, run
 `make persistence-update`.
 
 ## Adding pieces
 
-- Host: `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <u>` previews the generated files; add `--apply` to write them. Repeat `--compositor` to install both.
-- User: copy `templates/user/user.toml` to `users/<name>/user.toml`, then add
+- Host: from `~/desktop-nix-host`, run
+  `nix run .#new-host -- <name> --role <role> --compositor sway --shell gpui --user <u> --implementation-root ../desktop-nix-config`
+  to preview generated files; add `--apply` to write them. Repeat
+  `--compositor` to install both.
+- User: copy `templates/user/user.toml` to
+  `../desktop-nix-host/users/<name>/user.toml`, then add
   host-specific SOPS and Dux plugin settings to `[userSettings.<name>]` in
   `host.toml`.
 - Feature: `modules/features/<name>/default.nix` with

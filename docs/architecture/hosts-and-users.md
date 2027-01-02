@@ -1,26 +1,32 @@
 # Declarations and implementation
 
-Declarations are data (`hosts/`, `users/`, `identities/`, `.sops.yaml`).
-Implementation is `modules/` and `flake/`. Host-specific Nix implementation lives in
-`modules/hosts/<host>/`; user Home Manager modules live in
+Host and user declarations live in the separate `~/desktop-nix-host` repository
+(`hosts/`, `users/`, and `identities/`), alongside host-specific Disko layouts
+under `hosts/<host>/disko/`. That repository is the host flake root and calls
+the implementation's existing `lib.mkOutputs` interface with its own checkout.
+`.sops.yaml` remains in the implementation repository.
+Implementation is `modules/` and `flake/`. Hardware and exceptional
+host-specific Nix implementation lives in `modules/hosts/<host>/`; Disko
+layouts are host declarations under `hosts/<host>/disko/`. User Home Manager modules live in
 `modules/users/<user>/`. Adding a host or user does not require changing shared
 modules, though a new host needs its own implementation modules.
 
-| What changes                            | Where it goes                                          |
-| --------------------------------------- | ------------------------------------------------------ |
-| Roles, work profiles, features/settings | `hosts/<host>/host.toml`                               |
-| Host-specific identity and plugins      | `[userSettings.<user>]` in `host.toml`                 |
-| Desktop effects/performance profile     | `[desktop].visualProfile` in `host.toml`               |
-| Keyboard remap device IDs               | `[keyboard.remap]` in `host.toml`                      |
-| Hardware and disks                      | `modules/hosts/<host>/` (`*.nix`, `disko/`)            |
-| Account, secret names, theme/light mode | `users/<user>/user.toml`                               |
-| Public administration identity          | `identities/administration/`                           |
-| Extra user-specific implementation      | `modules/users/<user>/home.nix` (optional)             |
-| Exceptional host-user implementation    | `modules/hosts/<host>/users/<user>.nix` (optional)     |
-| Optional capability                     | `modules/features/<name>/`                             |
-| Feature docs and examples               | `README.md`, `example.toml` next to the feature module |
-| Bundle of features or form factor       | `modules/roles/<name>/`                                |
-| Work-mode package set                   | `modules/profiles/<name>/`                             |
+| What changes                            | Where it goes                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| Roles, work profiles, features/settings | `hosts/<host>/host.toml`                                                             |
+| Host-specific identity and plugins      | `[userSettings.<user>]` in `host.toml`                                               |
+| Desktop effects/performance profile     | `[desktop].visualProfile` in `host.toml`                                             |
+| Keyboard remap device IDs               | `[keyboard.remap]` in `host.toml`                                                    |
+| Hardware configuration and overrides    | `modules/hosts/<host>/` (`hardware-configuration.nix`, optional `configuration.nix`) |
+| Disk layout                             | `hosts/<host>/disko/*.nix` in the declarations repository                            |
+| Account, secret names, theme/light mode | `users/<user>/user.toml`                                                             |
+| Public administration identity          | `identities/administration/`                                                         |
+| Extra user-specific implementation      | `modules/users/<user>/home.nix` (optional)                                           |
+| Exceptional host-user implementation    | `modules/hosts/<host>/users/<user>.nix` (optional)                                   |
+| Optional capability                     | `modules/features/<name>/`                                                           |
+| Feature docs and examples               | `README.md`, `example.toml` next to the feature module                               |
+| Bundle of features or form factor       | `modules/roles/<name>/`                                                              |
+| Work-mode package set                   | `modules/profiles/<name>/`                                                           |
 
 ## Rules
 
@@ -55,25 +61,28 @@ modules, though a new host needs its own implementation modules.
 
 ## Separate declarations repository
 
-When the separate declarations repository is ready, initialize it with
-`nix flake init -t github:workwithdevia/desktop-nix-config#declarations`.
-The flake calls `core.lib.mkOutputs ./.`; the
-[template README](../../templates/declarations/README.md) covers bootstrap,
-identity handling and risks. Declarations contain data only; all Nix modules,
-including host- and user-specific code, stay in this repository. To install
-from the declarations repository, set `REPO_URL` for `install`.
+The separate declarations repository is checked out at `~/desktop-nix-host`.
+Evaluate hosts from that repository; its root flake imports the pinned
+implementation from the `desktop-nix-config` input. Declaration changes do not
+change the implementation repository's lock. Host and user TOML files remain
+in the declarations repository. Disko layouts are the only host-specific Nix
+modules stored there; shared modules and exceptional host/user implementation
+stay in the implementation repository. The
+[declarations template README](../../templates/declarations/README.md) covers
+portable bootstrap, identity handling and risks.
 
-| Boundary    | Rule                                                                           |
-| ----------- | ------------------------------------------------------------------------------ |
-| Paths       | Descriptor paths are relative to `identities/`; runtime SSH paths are absolute |
-| Inputs      | The personal flake has one input, `core`; core inputs stay locked              |
-| Purity      | Runtime identity files are never read during evaluation                        |
-| Nix code    | Features, roles, profiles and host modules stay in the core repository         |
-| Persistence | The core persists `~/repos` and `~/desktop-nix-config`                         |
+| Boundary    | Rule                                                                              |
+| ----------- | --------------------------------------------------------------------------------- |
+| Paths       | Descriptor paths are relative to `identities/`; runtime SSH paths are absolute    |
+| Inputs      | The host flake pins `desktop-nix-config`; implementation inputs stay locked       |
+| Purity      | Runtime identity files are never read during evaluation                           |
+| Nix code    | Shared modules stay in the core; host Disko layouts live in `hosts/<host>/disko/` |
+| Persistence | The core persists `~/desktop-nix-host`, `~/repos` and `~/desktop-nix-config`      |
 
 ## Secrets per user
 
-`hosts/<host>/secrets.yaml` is shared. A user with their own editing key uses
+`hosts/<host>/secrets.yaml` is shared. A user with their own
+editing key uses
 `hosts/<host>/users/<user>.secrets.yaml` instead, with a matching rule in
 `.sops.yaml`. It must hold every secret that `user.toml` declares for that host.
 
